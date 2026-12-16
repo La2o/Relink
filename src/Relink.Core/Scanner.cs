@@ -113,7 +113,7 @@ public class Scanner(params IProjectReader[] readers)
             outgoing.OrderBy(f => f.Project).ThenBy(f => f.Asset).ToList(), issues) { Reused = reused, ProjectHashes = hashes };
     }
 
-    static Stream Open(FileStream file, IProjectReader reader, CancellationToken token)
+    internal static Stream Open(FileStream file, IProjectReader reader, CancellationToken token)
     {
         Span<byte> header = stackalloc byte[4];
         var n = file.Read(header);

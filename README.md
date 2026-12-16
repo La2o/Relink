@@ -18,7 +18,7 @@
 
 ## Downloads
 
-The public downloads are v0.4.0. Missing-file recovery, faster repeat searches, REAPER and playlist support are in the local v0.6.0 preview.
+The public downloads are v0.4.0. The local v0.7.0 preview adds project copying across drives and includes missing-file recovery, faster searches, REAPER and playlist support.
 
 | Platform | Windows preview v0.4.0 | Downloads | What to do |
 | --- | --- | --- | --- |
@@ -45,6 +45,18 @@ Imagine you’ve used a song in a video. If you move the song, your video editor
 2. Click **Preview a practice move**, then **Review move**. Relink shows which projects it can fix and which you’ll need to check.
 3. Tick the box and click **Move practice files**. The example moves the music into a folder called Archive.
 4. Click **Undo this move**, then **Put files back** to see how undo works.
+
+## Copy a project to another folder or drive
+
+1. Choose **Copy a project**. To practice with sample files, click **Try a copy**.
+2. Pick your project file. Choose where to put the copy and give the new folder a name.
+3. Click **Preview copy**. Check each file on the list, especially before sharing a copy. If a file is missing, reconnect its drive or use **Find missing files** first.
+4. Check the box and click **Copy and verify**. Keep both drives connected until you see **Copy verified**.
+5. Choose **Show folder**. Open the copied project in its editing app and check the result. The other files are in a folder called **Media**.
+
+Relink keeps the original files and fixes supported links in the copy. Choose the final destination before copying because some apps store the full location. Keep the originals. Plugins, online files and unsupported links may still be needed.
+
+![A practice copy of a web page and three audio files](docs/Copy.png)
 
 ## Already moved your files?
 

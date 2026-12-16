@@ -12,6 +12,7 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
         relink-cli TARGET --root FOLDER [--root FOLDER ...] [--json] [--index]
                           [--to NEW_PATH [--save NEW_PLAN.json | --apply [--allow-review]]]
         relink-cli --recover PROJECTS --search MEDIA [--json] [--index] [--apply --confirm CODE]
+        relink-cli --collect PROJECT --to NEW_FOLDER [--json] [--apply --confirm CODE]
         relink-cli --clear-index
         relink-cli --history [--json]
         relink-cli --undo MOVE_ID [--json]
@@ -19,6 +20,8 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
         Scan selected folders for references. NEW_PATH includes the file or folder name.
         No files move unless you include --apply. It moves the item and fixes supported links.
         Close your editing apps first. Use --allow-review to leave flagged links for you to fix.
+        --collect previews a new copy of a project and its local files, even on another drive.
+        Review all paths before using --apply --confirm CODE. The originals stay in place.
         --index reuses saved links on this computer. --clear-index forgets those links.
         --recover finds missing files in the MEDIA folder. Review the paths, then repeat
         with --apply --confirm CODE to fix single matches only. Use the app to choose duplicates.
@@ -59,6 +62,38 @@ try
     bool json = false, apply = false, allowReview = false;
     using var cancel = new CancellationTokenSource();
     Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancel.Cancel(); };
+    if (args[0] == "--collect")
+    {
+        if (args.Length < 4 || args[2] != "--to") throw new ArgumentException("Use --collect PROJECT --to NEW_FOLDER.");
+        string? confirmation = null;
+        for (int i = 4; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--json": json = true; break;
+                case "--apply": apply = true; break;
+                case "--confirm" when i + 1 < args.Length: confirmation = args[++i]; break;
+                default: throw new ArgumentException("Invalid copy options. See --help.");
+            }
+        }
+        var package = ProjectPackage.Preview(args[1], args[3], cancel.Token);
+        if (apply || confirmation != null)
+        {
+            if (!apply || confirmation != package.Confirmation)
+                throw new ArgumentException("Review the latest file list and repeat with --apply --confirm and the new code.");
+            package = package.Copy(cancel.Token);
+        }
+        if (json) Console.WriteLine(JsonSerializer.Serialize(package, RelinkJson.Default.ProjectPackage));
+        else
+        {
+            Console.WriteLine($"Copy to {package.Destination}");
+            foreach (var item in package.Files) Console.WriteLine($"  {item.Source} -> {item.RelativePath}");
+            Console.WriteLine($"{package.Files.Length} files, {package.SourceBytes:N0} source bytes, {package.UpdatedLinks} links to update.");
+            if (package.Verified) Console.WriteLine("Copy verified. Your originals are unchanged.");
+            else Console.WriteLine($"Check every file before copying. Repeat with --apply --confirm {package.Confirmation}");
+        }
+        return 0;
+    }
     if (args[0] == "--recover")
     {
         if (args.Length < 4 || args[2] != "--search") throw new ArgumentException("Use --recover PROJECTS --search MEDIA.");

@@ -123,6 +123,15 @@ if ($LASTEXITCODE -or @($remaining.files.links | Where-Object format -ne Blender
 if ($LASTEXITCODE -or (Get-RelinkSnapshot $lost) -cne $projectSnapshot -or
     (Get-RelinkSnapshot $found) -cne $mediaSnapshot) { throw 'Recovery undo did not restore original files' }
 Write-Output 'Recovered 31 links in 12 projects and restored all originals without moving media'
+# Create a copy using the installed app after previewing with the ZIP.
+$projectCopy = Join-Path $env:RUNNER_TEMP 'Verified project'
+$collect = @('--collect', "$trial\Projects\index.html", '--to', $projectCopy, '--json')
+$preview = & "$zip\relink-cli.exe" @collect | ConvertFrom-Json
+if ($LASTEXITCODE -or $preview.files.Count -ne 4 -or $preview.verified -or (Test-Path $projectCopy)) { throw 'Copy preview failed' }
+$copy = & "$dir\relink-cli.exe" @collect --apply --confirm $preview.confirmation | ConvertFrom-Json
+if ($LASTEXITCODE -or !$copy.verified -or $copy.updatedLinks -ne 3 -or (Get-RelinkSnapshot $trial) -cne $before) { throw 'Package verification failed' }
+$copied = & "$zip\relink-cli.exe" $projectCopy --root $projectCopy --json | ConvertFrom-Json
+if ($LASTEXITCODE -or $copied.findings.Count -ne 3 -or $copied.outgoing.Count -or $false -in $copied.findings.exists) { throw 'Broken copied links' }
 # Verify reuse across processes and safe index removal on the temporary account.
 & "$dir\relink-cli.exe" --clear-index
 if ($LASTEXITCODE) { throw 'Could not reset the search index' }

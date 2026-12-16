@@ -166,7 +166,7 @@ public sealed partial class MainWindow : Window
     {
         if (folder) return (await StorageProvider.OpenFolderPickerAsync(new() { Title = title ?? "Choose a folder to check", AllowMultiple = false }))
             .FirstOrDefault()?.TryGetLocalPath();
-        return (await StorageProvider.OpenFilePickerAsync(new() { Title = "Choose a file to check", AllowMultiple = false }))
+        return (await StorageProvider.OpenFilePickerAsync(new() { Title = title ?? "Choose a file to check", AllowMultiple = false }))
             .FirstOrDefault()?.TryGetLocalPath();
     }
     async void Choose(bool folder)

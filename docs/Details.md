@@ -19,6 +19,14 @@ Repeated mentions of a stored value in the same field count once per project. Re
 Scans recurse through the selected folders. Unsupported formats, .git, .svn, node_modules, links, offline items and network references are excluded. Scan limits after decompression are 16 MiB for web, playlists and JSON, 64 MiB for REAPER, 256 MiB for XML and 1 GiB for Blender. Repair requires UTF-8 and limits project files and expanded XML to 64 MiB. A clean scan cannot rule out undetected dependencies.
 
 
+## Project copies
+
+**Copy a project** collects one supported project and the local files found by its readers. It follows nested supported files, including linked style sheets and playlists. It handles cycles, copies a shared path once and numbers different files with the same name. The project goes at the top of a new folder with dependencies under `Media`. Read the source list carefully. A project can refer to files outside its own folder.
+
+Missing local files, linked or offline sources, unsupported Blender projects, unreadable projects and an occupied destination stop collection. Only detected local links are covered. Relink leaves remote URLs alone. It cannot collect plugins, opaque data or links its readers cannot resolve. No source files are deleted or edited, so copies do not add undo records.
+
+The preview shows source sizes. Rewritten project sizes may differ. Relink rescans before copying, stages a new folder on the chosen volume, rewrites supported links for the final location and checks the copied file contents using SHA-256. It verifies rewritten projects against the intended bytes. The final folder appears after verification. Cancellation removes the partial copy where possible. A power loss can leave an unfinished folder named `.relink-` followed by random characters. Check the destination before retrying.
+
 ## Faster repeat searches
 
 The desktop app enables a local index for regular searches. **Search settings** lets you clear saved links or turn off indexing. The command line opts in with `--index` for a scan or recovery search and respects the app’s off switch. Run `relink-cli --clear-index` to remove the index without touching settings or undo history.
@@ -65,6 +73,13 @@ To perform an actual move on your own workspace, review the preview first. Repla
 .\relink-cli.exe .\Music --root .\Projects --to .\Sound --apply
 .\relink-cli.exe --history
 .\relink-cli.exe --undo MOVE_ID
+```
+
+To collect one project on another drive, choose a new folder path and review the complete file list. Substitute the code printed by the preview. Any changed selection requires a new confirmation.
+
+```powershell
+.\relink-cli.exe --collect .\Projects\Trailer.prproj --to "E:\Trailer copy"
+.\relink-cli.exe --collect .\Projects\Trailer.prproj --to "E:\Trailer copy" --apply --confirm CODE
 ```
 
 To find files moved outside Relink, preview the matches first. Replace CODE with the confirmation code printed by that search. The second command updates supported single matches only. Use the desktop app to choose among duplicate names or repair a subset. If anything changes, review a new preview.

@@ -40,6 +40,7 @@ internal static partial class Program
             Run(root.FullName);
             TestRecovery(root.FullName);
             TestIndex(root.FullName);
+            TestPackage(root.FullName);
         }
         finally { root.Delete(true); }
         var examples = Path.Combine(AppContext.BaseDirectory, "Examples");
@@ -172,6 +173,20 @@ internal static partial class Program
         AwaitScreen("Projects restored");
         Check(Recovery.Find(repair.Source, repair.Destination).Files.Sum(f => f.Links.Count) == 36,
             "practice repair undo restores all old paths");
+        Click("Done");
+        Click("Copy a project");
+        Frame("Copy a project");
+        Check(!controls.Single(t => t.Text == "Preview copy").IsEffectivelyEnabled, "copy needs a project and destination");
+        Click("Try a copy");
+        AwaitScreen("Copy and verify");
+        Check(!controls.Single(t => t.Text == "Copy and verify").IsEffectivelyEnabled, "explicit file list review");
+        Click("I’ve checked the file list.");
+        Click("Copy and verify");
+        AwaitScreen("Copy verified");
+        var copy = Directory.GetDirectories(Path.Combine(Directory.GetParent(service.HistoryDirectory)!.FullName, "Trials"), "Web copy *").Single();
+        var copied = new Scanner().Inspect(copy, [copy]);
+        Check(copied.Findings.Count == 3 && copied.Findings.All(f => f.Exists) && copied.Outgoing.Count == 0 &&
+            service.History().Count() == 2, "practice copy is independent and leaves history alone");
         Click("Done");
         window.Width = 740;
         window.Height = 540;
