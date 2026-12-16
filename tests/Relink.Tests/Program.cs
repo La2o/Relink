@@ -34,7 +34,7 @@ internal static partial class Program
         if (args.Contains("--native"))
             Check(!System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported, "running the natively compiled tests");
         var root = Directory.CreateTempSubdirectory("Relink-tests-");
-        try { Run(root.FullName); }
+        try { Run(root.FullName); TestRecovery(root.FullName); }
         finally { root.Delete(true); }
         var examples = Path.Combine(AppContext.BaseDirectory, "Examples");
         var scan = new Scanner().Inspect(Path.Combine(examples, "Assets", "Music"), [examples]);
@@ -121,13 +121,45 @@ internal static partial class Program
         AwaitScreen("Move complete");
         var receipt = service.History().Single();
         Check(receipt.State == MoveState.Applied && receipt.Updates == 31 && Directory.Exists(scan.Target), "interactive trial preserves shipped example");
-        Click("All moves");
+        Click("All changes");
         Frame("History");
         Click("Undo");
         Frame("Undo");
         Click("Put files back");
         AwaitScreen("Files restored");
         Check(service.History().Single().State == MoveState.Undone, "interactive undo from history");
+        Click("Done");
+        Click("Find missing files");
+        Frame("Recovery");
+        Click("Try a repair");
+        AwaitScreen("Select single matches");
+        Frame("Matches");
+        Check(!controls.Single(t => t.Text == "Review repairs").IsEffectivelyEnabled, "no automatic file selection");
+        Click("Review");
+        Frame("Choose match");
+        Click("Use this file");
+        Frame("Chosen");
+        Check(controls.Any(t => t.Text == "1 file selected"), "explicit match choice");
+        Click("Clear selection");
+        Click("Select single matches");
+        Click("Review repairs");
+        Frame("Confirm repair");
+        Check(controls.Any(t => t.Text == "Fix 31 links in 12 projects?"), "batch recovery preview excludes Blender");
+        Click("Fix selected links");
+        AwaitScreen("Links fixed");
+        var repair = service.History().First();
+        Check(repair.LinksOnly && repair.Manual == 5 && repair.Updates == 31 &&
+            Recovery.Find(repair.Source, repair.Destination).Files.SelectMany(f => f.Links).All(f => f.Link.Uncertain),
+            "practice recovery fixes all supported links");
+        Click("Done");
+        Click("Undo changes");
+        Frame("Mixed history");
+        Click("Undo");
+        Frame("Undo repair");
+        Click("Restore projects");
+        AwaitScreen("Projects restored");
+        Check(Recovery.Find(repair.Source, repair.Destination).Files.Sum(f => f.Links.Count) == 36,
+            "practice repair undo restores all old paths");
         Click("Done");
         window.Width = 740;
         window.Height = 540;

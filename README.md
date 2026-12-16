@@ -5,7 +5,7 @@
 
 <p align="center">
   <strong>See which projects use a file before you move it.</strong><br>
-  Relink helps your projects find their files again after you move or rename them.<br>
+  Already moved a folder? Find missing files and fix links across multiple projects.<br>
   Created by <a href="https://github.com/La2o">La2o</a> · <a href="https://ko-fi.com/ygsnaffy">Support on Ko-fi</a> · <a href="COMMERCIAL.md">Commercial licensing</a>
 </p>
 
@@ -27,9 +27,9 @@
 
 **Start with the installer.** It puts Relink in your Start menu. Leave the second box checked if you want to use Relink when you right-click a file or folder.
 
-**Updating from v0.3.0?** Close Relink and run the new installer. Your saved folders and undo history stay in place. For the portable version, extract the ZIP into a new folder and keep all the files together.
+**Updating Relink?** Close Relink and run the new installer. Your saved folders and undo history stay in place. For the portable version, extract the ZIP into a new folder and keep all the files together.
 
-Both downloads now use native C# and need no extra runtime. This Windows preview is unsigned. Keep a backup of important work and try the example first.
+Both downloads use native C# and need no extra runtime. This Windows preview is unsigned. Keep a backup of important work and try the example first.
 
 <sub>GitHub counts repeat downloads and includes checksum files in the totals. Relink does not track what you do in the app.</sub>
 
@@ -43,6 +43,20 @@ Imagine you’ve used a song in a video. If you move the song, your video editor
 2. Click **Preview a practice move**, then **Review move**. Relink shows which projects it can fix and which you’ll need to check.
 3. Tick the box and click **Move practice files**. The example moves the music into a folder called Archive.
 4. Click **Undo this move**, then **Put files back** to see how undo works.
+
+## Already moved your files?
+
+In v0.5.0, you can repair links even if you moved the files yourself. If an external drive is unplugged, plug it back in first.
+
+1. Click **Find missing files**. To try this with practice files, click **Try a repair**.
+2. For your own files, choose the folder where you keep your projects. Then choose the folder where the missing files are now. Click **Search folders**.
+3. **Check the paths.** The same name can belong to different files. Click **Review** to compare locations, sizes and dates, then choose **Use this file** or **Skip this file**. **Select single matches** selects files with only one matching name on each side.
+4. Click **Review repairs**. Check the new locations and project names. Keep a backup, close your editing apps, then click **Fix selected links**. Your media stays where it is.
+5. Open the projects to check them. To reverse the repair before making other edits, choose **Undo this repair** and **Restore projects**.
+
+![Review missing files and possible matches before repairing any links](docs/Matches.png)
+
+Relink searches by the original file name, including the extension. If you renamed the files, or the right copy isn't listed, skip those links and check them in the editing app. Blender links always need a manual check.
 
 ## Move or rename your own files
 
@@ -69,7 +83,7 @@ Relink can fix common links in **Premiere Pro, Ableton Live, OBS Studio and web 
 
 ## Changed your mind?
 
-Choose **Undo a move** on the start screen. Find the move, click **Undo**, then **Put files back**. Relink puts the item back and restores the projects it changed.
+Choose **Undo changes** on the start screen. Find the change and click **Undo**. For a move, click **Put files back**. For a link repair, click **Restore projects**.
 
 Undo works even after you close Relink. If you’ve changed the files since the move, Relink will stop to protect your newer work. If a move was interrupted, close your editing apps and look for **Finish restoring**.
 

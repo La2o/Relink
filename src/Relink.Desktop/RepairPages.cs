@@ -10,7 +10,9 @@ namespace Relink.Desktop;
 public sealed partial class MainWindow
 {
     // Keep shipped fixtures intact. A trial uses a new workspace beside the undo log.
-    void CopyExample()
+    void CopyExample() => CopyExample(false);
+
+    void CopyExample(bool recovery)
     {
         try
         {
@@ -18,7 +20,7 @@ public sealed partial class MainWindow
             var copy = Path.Combine(parent, "Trials", Guid.NewGuid().ToString("N")[..10]);
             foreach (string relative in new[] { "Projects", Path.Combine("Assets", "Music") })
             {
-                var output = Directory.CreateDirectory(Path.Combine(copy, relative)).FullName;
+                var output = Directory.CreateDirectory(Path.Combine(copy, recovery && relative != "Projects" ? "Found music" : relative)).FullName;
                 foreach (var path in Directory.EnumerateFiles(Path.Combine(exampleRoot, relative)))
                 {
                     if (System.IO.File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)) continue;
@@ -28,6 +30,11 @@ public sealed partial class MainWindow
             Directory.CreateDirectory(Path.Combine(copy, "Archive"));
             example = true;
             trialRoot = copy;
+            if (recovery)
+            {
+                FindMissing(Path.Combine(copy, "Projects"), Path.Combine(copy, "Found music"));
+                return;
+            }
             selected = Path.Combine(copy, "Assets", "Music");
             RunScan();
         }
@@ -104,12 +111,15 @@ public sealed partial class MainWindow
     string ItemLocation(Receipt receipt, string path)
     {
         if (!IsTrial(receipt)) return path;
-        var root = Path.GetDirectoryName(Path.GetDirectoryName(receipt.Source)!)!;
+        var root = Path.GetDirectoryName(receipt.LinksOnly ? receipt.Source : Path.GetDirectoryName(receipt.Source)!)!;
         return Path.Combine("Practice", Path.GetRelativePath(root, path));
     }
 
     Control MoveRoute(Receipt receipt, bool undo)
     {
+        if (receipt.LinksOnly)
+            return Box(Stack(6, Heading("Project folder", 16), Location(ItemLocation(receipt, receipt.Source)),
+                Detail("Your media files stay where they are.", Green)), pad: new(18), border: Line);
         var from = ItemLocation(receipt, receipt.Source);
         var to = ItemLocation(receipt, receipt.Destination);
         return undo ? Route(to, from) : Route(from, to);
@@ -119,13 +129,13 @@ public sealed partial class MainWindow
     {
         job?.Cancel();
         job = null;
-        Subheader("Undo a move", Welcome);
-        var list = Stack(14, Heading("Your moves"),
-            Detail("Choose Undo to put a file or folder back and restore the projects Relink changed. You’ll get to check the details first."));
+        Subheader("Undo changes", Welcome);
+        var list = Stack(14, Heading("Your changes"),
+            Detail("Choose Undo to restore your projects and reverse any move. You’ll get to check the details first."));
         try
         {
             var records = migrations.History().ToList();
-            if (records.Count == 0) list.Children.Add(Box(Detail("You haven’t moved anything with Relink yet. Your moves will appear here."), pad: new(22), border: Line));
+            if (records.Count == 0) list.Children.Add(Box(Detail("Your moves and link repairs will appear here."), pad: new(22), border: Line));
             foreach (var record in records)
             {
                 bool complete = record.State == MoveState.Undone;
@@ -133,30 +143,30 @@ public sealed partial class MainWindow
                     record.State == MoveState.Applied ? "Undo" : "Finish restoring", () => ConfirmUndo(record), Back);
                 action.VerticalAlignment = VerticalAlignment.Center;
                 string location = ItemLocation(record, record.Destination);
-                var name = (IsTrial(record) ? "Practice   ·   " : "") + NameOf(record.Source);
+                var name = (IsTrial(record) ? "Practice   ·   " : "") + (record.LinksOnly ? "Fixed missing links" : NameOf(record.Source));
                 var info = Stack(5, Label(name, 16, Ink, true),
-                    Detail((complete ? "Restored to " + ItemLocation(record, record.Source) : "Moved to " + location)),
+                    Detail(record.LinksOnly ? ItemLocation(record, record.Source) : complete ? "Restored to " + ItemLocation(record, record.Source) : "Moved to " + location),
                     Detail($"{record.Created.ToLocalTime():g}   ·   {Plural(record.Projects.Count, "project")}"));
                 info.Margin = new(0, 0, 16, 0);
                 list.Children.Add(Box(Columns("*,Auto", info, action), pad: new(19, 15), border: Line));
             }
         }
-        catch (Exception e) { Message("Couldn’t load your moves. " + e.Message); }
+        catch (Exception e) { Message("Couldn’t load your history. " + e.Message); }
         Body(list);
         Footer(Label("Saved on this computer", 14, Muted), ActionButton("Done", Welcome, Check, true));
     }
 
     void ConfirmUndo(Receipt receipt)
     {
-        Subheader("Undo a move", History);
-        var list = Stack(16, Heading($"Put “{NameOf(receipt.Source)}” back?"),
+        Subheader("Undo changes", History);
+        var list = Stack(16, Heading(receipt.LinksOnly ? "Restore the original project links?" : $"Put “{NameOf(receipt.Source)}” back?"),
             MoveRoute(receipt, true),
-            Detail("Close your editing apps. If any of these files have changed since the move, Relink will stop to protect your work."),
+            Detail("Close your editing apps. If any of these files have changed since the repair, Relink will stop to protect your work."),
             Heading($"Relink will restore {Plural(receipt.Projects.Count, "project")}", 17));
         foreach (var p in receipt.Projects) list.Children.Add(Detail(ItemLocation(receipt, p.BeforePath), Ink));
         Body(list);
-        Footer(Label(IsTrial(receipt) ? "Practice files only" : "You’re about to undo this move.", 14, Muted),
-            Row(10, ActionButton("Cancel", History), ActionButton("Put files back",
+        Footer(Label(IsTrial(receipt) ? "Practice files only" : "You’re about to undo this change.", 14, Muted),
+            Row(10, ActionButton("Cancel", History), ActionButton(receipt.LinksOnly ? "Restore projects" : "Put files back",
                 () => RunChange(() => migrations.Undo(receipt.Id), true, null), Back, true)));
     }
 
@@ -185,13 +195,15 @@ public sealed partial class MainWindow
             var receipt = await Task.Run(operation);
             current = null;
             goBack = Welcome;
-            var title = undo ? "Files restored" : "Move complete";
+            var title = receipt.LinksOnly ? (undo ? "Projects restored" : "Links fixed") : undo ? "Files restored" : "Move complete";
             var summary = Stack(17,
                 Row(11, Icon(Check, Green, 27), Heading(title)),
                 MoveRoute(receipt, undo),
-                Detail(undo ? $"Relink put everything back and restored {Plural(receipt.Projects.Count, "project")}."
+                Detail(undo ? $"Relink restored {Plural(receipt.Projects.Count, "project")}."
                     : $"Relink fixed {Plural(receipt.Updates, "link")} in {Plural(receipt.Projects.Count, "project")}.", Ink));
-            if (!undo && plan != null && (receipt.Manual > 0 || plan.Scan.Issues.Count != 0))
+            if (!undo && receipt.LinksOnly && receipt.Manual > 0 && plan != null)
+                summary.Children.Add(UnchangedLinks(plan));
+            if (!undo && !receipt.LinksOnly && plan != null && (receipt.Manual > 0 || plan.Scan.Issues.Count != 0))
             {
                 var next = Stack(9, Heading(IsTrial(receipt) ? "What would you do next?" : "What to check next", 17),
                     Detail(ManualNote(receipt.Manual, plan.Scan.Issues.Count), Amber));
@@ -205,30 +217,30 @@ public sealed partial class MainWindow
                 summary.Children.Add(Detail("Open your projects to check that the files work. If you want to undo, do it before saving any new changes."));
             if (!IsTrial(receipt))
             {
-                var folder = Path.GetDirectoryName(undo ? receipt.Source : receipt.Destination);
+                var folder = receipt.LinksOnly ? receipt.Source : Path.GetDirectoryName(undo ? receipt.Source : receipt.Destination);
                 if (folder != null) summary.Children.Add(ActionButton("Show folder", () => OpenFolder(folder), Folder));
             }
             Body(summary);
-            Footer(ActionButton("All moves", History, ClockIcon, flat: true), Row(8,
-                undo ? new Border() : ActionButton("Undo this move", () => ConfirmUndo(receipt), Back),
+            Footer(ActionButton("All changes", History, ClockIcon, flat: true), Row(8,
+                undo ? new Border() : ActionButton(receipt.LinksOnly ? "Undo this repair" : "Undo this move", () => ConfirmUndo(receipt), Back),
                 ActionButton("Done", Welcome, Check, true)));
         }
         catch (Exception e)
         {
-            Subheader(undo ? "Couldn’t put the files back" : "Couldn’t finish the move", Welcome);
+            Subheader(undo ? "Couldn’t put the files back" : "Couldn’t finish the repair", Welcome);
             var advice = e.Message switch
             {
                 var text when text.Contains("changed", StringComparison.OrdinalIgnoreCase) =>
-                    undo ? "Some files changed after the move. Relink stopped to protect your newer work. Keep your backups."
-                         : "A file changed since the search. Check for projects again before moving anything.",
+                    undo ? "Some files changed. Relink stopped to protect your newer work. Keep your backups."
+                         : "A file changed since the search. Run the search again.",
                 var text when text.Contains("occupied") || text.Contains("already exists") =>
                     "Something already has that name. Check the folder before trying again.",
                 var text when text.Contains("rolled back") => "Relink put the files back. Close any open projects and try again.",
-                _ => "Close your editing apps. Check your moves for an unfinished restore before you try again."
+                _ => "Close your editing apps. Check your history for an unfinished restore before you try again."
             };
             Body(Stack(18, Heading("What you can do"), Detail(advice, Ink),
                 new Expander { Header = "Show details", Content = Detail(e.Message) }));
-            Footer(ActionButton("Start over", Welcome, Back), ActionButton("See my moves", History, ClockIcon, true));
+            Footer(ActionButton("Start over", Welcome, Back), ActionButton("See history", History, ClockIcon, true));
         }
         finally { busy = false; }
     }

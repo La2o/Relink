@@ -17,11 +17,19 @@ Repeated mentions of a stored value in the same field count once per project. Re
 Scans recurse through the selected folders. Unsupported formats, .git, .svn, node_modules, links, offline items and network references are excluded. Scan limits after decompression are 16 MiB for web and JSON, 256 MiB for XML and 1 GiB for Blender. Repair requires UTF-8 and limits project files and expanded XML to 64 MiB. A clean scan cannot rule out undetected dependencies.
 
 
+## Recovering missing links
+
+Choose a project folder and a folder to search for replacement files. Both searches include subfolders. Relink groups missing links by their full original location and searches by file name and extension. A single match means one missing location and one candidate share that name in the selected folders. Names alone cannot prove that two files are the same. Review matches before fixing links. Different missing paths with the same name and multiple replacement candidates always require individual choices.
+
+Unavailable drives, moved folders and stale alternative paths in project files can all appear as missing files. Reconnect drives first. The app skips unsupported links, including relative references it cannot preserve across drives and uncertain Blender references. Search results only cover readable folders and supported fields.
+
+Before editing, Relink repeats the search and compares missing locations, project hashes, candidate locations, sizes and modification times. It checks the proposed links, backs up each affected project and tries to restore the batch if any write fails. Repair and undo both leave media files in place. Use **Undo changes → Undo → Restore projects** to restore the original project bytes. Later edits to those projects stop undo.
+
 ## What happens during a move
 
 Relink rescans, checks project hashes, prepares and reparses each edit, and backs up the original projects before moving. It verifies the displaced file during each replacement. If an update fails, it attempts to roll back the batch. There must be at least one supported update. Use a local destination on the same volume. Linked and offline items in the moved tree are refused. Scans may read large files and repair hashes the entire moved selection.
 
-Choose **Undo a move → Undo → Put files back** to put the files back and restore the original project bytes. Relink remembers moves after you close the app. Undo stops if the old location is occupied, a backup is damaged, or project or asset contents changed. For interrupted operations, close your editing applications and use **Finish restoring** under **Undo a move**. Do not discard backups if recovery stops. Undo restores the file contents. File dates, permissions and hard links may differ.
+Choose **Undo changes → Undo → Put files back** to put the files back and restore the original project bytes. Relink remembers moves after you close the app. Undo stops if the old location is occupied, a backup is damaged, or project or asset contents changed. For interrupted operations, close your editing applications and use **Finish restoring** under **Undo a move**. Do not discard backups if recovery stops. Undo restores the file contents. File dates, permissions and hard links may differ.
 
 On Windows, `%LOCALAPPDATA%\Relink` holds folder settings, trial copies and **History**. The history folder contains private project backups and path records. It stays on disk after uninstall. Deleting it removes your ability to undo.
 
@@ -47,6 +55,15 @@ To perform an actual move on your own workspace, review the preview first. Repla
 .\relink-cli.exe .\Music --root .\Projects --to .\Sound --apply
 .\relink-cli.exe --history
 .\relink-cli.exe --undo MOVE_ID
+```
+
+To find files moved outside Relink, preview the matches first. Replace CODE with the confirmation code printed by that search. The second command updates supported single matches only. Use the desktop app to choose among duplicate names or repair a subset. If anything changes, review a new preview.
+
+```powershell
+.\relink-cli.exe --recover .\Projects --search .\Media
+.\relink-cli.exe --recover .\Projects --search .\Media --apply --confirm CODE
+.\relink-cli.exe --history
+.\relink-cli.exe --undo REPAIR_ID
 ```
 
 Use `--json` for machine-readable results. Exit codes are 0 for success, 1 for errors, 2 for a partial scan and 130 for cancellation.

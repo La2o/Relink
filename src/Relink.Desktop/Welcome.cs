@@ -18,7 +18,7 @@ public sealed partial class MainWindow
         if (welcomeArt == null || welcomeCard == null) return;
         var compact = Bounds.Height > 0 && Bounds.Height < 650;
         welcomeArt.IsVisible = !compact;
-        welcomeCard.Padding = new(24, compact ? 19 : 32);
+        welcomeCard.Padding = new(24, compact ? 14 : 24);
     }
     const string ClockIcon = "M3 11 A9 9 0 1 1 5 18 M3 5 V11 H9 M12 7 V12 L16 14";
     const string HelpIcon = "M22 12 A10 10 0 1 1 2 12 A10 10 0 1 1 22 12 M9 9 C9 4 17 6 15 10 C14 12 12 11 12 14 M12 17 V17.2";
@@ -75,7 +75,7 @@ public sealed partial class MainWindow
         credit.Padding = new(0);
         var brand = Row(10, Brand(33), Label("Relink", 21, Ink, true), credit);
         var tools = Row(5, ActionButton("Help", Help, HelpIcon, flat: true),
-            ActionButton("Undo a move", History, ClockIcon));
+            ActionButton("Undo changes", History, ClockIcon));
         header.Content = Box(Columns("*,Auto", brand, tools), radius: 0, pad: new(31, 13));
 
         var chooseFile = ActionButton("Choose a file", () => Choose(false), Ui.File);
@@ -83,7 +83,7 @@ public sealed partial class MainWindow
         chooseFile.Height = chooseFolder.Height = 46;
         chooseFile.MinWidth = chooseFolder.MinWidth = 180;
         welcomeArt = Picture();
-        var choose = Stack(20, welcomeArt, Stack(9,
+        var choose = Stack(15, welcomeArt, Stack(9,
             Center(Heading("What do you want to move?", 28)),
             Center(Detail("Drop a file or folder here to see which projects use it.", Ink))),
             Center(Row(12, chooseFile, chooseFolder)),
@@ -94,10 +94,14 @@ public sealed partial class MainWindow
         var trial = Stack(5, Heading("New to Relink?", 17), Detail("Try moving a music folder and putting it back using practice files."));
         trial.Margin = new(0, 0, 12, 0);
         var tryIt = Box(Columns("54,*,Auto", play, trial,
-            ActionButton("Try an example", CopyExample, Arrow)), pad: new(22, 19), border: Line);
+            ActionButton("Try an example", CopyExample, Arrow)), pad: new(18, 12), border: Line);
         welcomeCard = Box(choose, radius: 18, border: Line);
         FitWelcome();
-        var main = Stack(18, welcomeCard, tryIt);
+        var recover = Box(Columns("54,*,Auto",
+            Center(Box(Icon(SearchIcon, Green, 22), "#E7F7F0", 22, new(10))),
+            Stack(4, Heading("Already moved your files?", 17), Detail("Find missing files and reconnect them to your projects.")),
+            ActionButton("Find missing files", () => RecoveryFolders(), Arrow)), pad: new(18, 12), border: Line);
+        var main = Stack(12, welcomeCard, recover, tryIt);
         main.MaxWidth = 766;
         Body(main);
         main.VerticalAlignment = VerticalAlignment.Center;
@@ -121,8 +125,10 @@ public sealed partial class MainWindow
                 Step("3", "Plan the move", "Choose a new folder or type a new name. Relink shows what it can fix and which projects you’ll need to check yourself."),
                 Step("4", "Close your editing apps and confirm", "Keep a separate backup. Let Relink move the files and fix the links. Open your projects afterwards to check that everything works.")),
                 pad: new(22), border: Line),
+            Heading("Already moved your files?", 18),
+            Detail("Choose “Find missing files”. Pick your project folder and the folder where the files are now. Check each match before fixing the links. Matching names can belong to different files."),
             Heading("Need to put things back?", 18),
-            Detail("Choose “Undo a move” on the start screen. Relink puts the files back and restores the projects it changed. If you edit those files afterwards, Relink will stop so you don’t lose your work.")));
+            Detail("Choose “Undo changes” on the start screen. Relink restores your projects. If it moved any files, it puts them back too. If you edit those files afterwards, Relink will stop so you don’t lose your work.")));
         Footer(ActionButton("Back to start", Welcome, Back, flat: true), ActionButton("Try an example", CopyExample, Arrow, true));
     }
 }

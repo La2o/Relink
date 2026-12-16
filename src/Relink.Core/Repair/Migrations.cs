@@ -6,7 +6,11 @@ namespace Relink.Core;
 public enum MoveState { Prepared, Applied, Restoring, Undone, Aborted }
 public record ProjectBackup(string BeforePath, string AfterPath, string BeforeHash, string AfterHash);
 public record Receipt(string Id, DateTimeOffset Created, string Source, string Destination, bool Folder,
-    int Updates, int Manual, List<ProjectBackup> Projects, string Fingerprint, MoveState State);
+    int Updates, int Manual, List<ProjectBackup> Projects, string Fingerprint, MoveState State)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool LinksOnly { get; init; }
+}
 
 public sealed class Migrations(string? historyDirectory = null)
 {
@@ -86,10 +90,33 @@ public sealed class Migrations(string? historyDirectory = null)
         if (!allowReview && (plan.Manual > 0 || fresh.Issues.Count > 0))
             throw new InvalidOperationException("Some paths require manual review. Review them before proceeding.");
 
+        return Commit(plan, false, token);
+    }
+
+    public Receipt Repair(Recovery preview, IReadOnlyDictionary<string, string> choices,
+        CancellationToken token = default)
+    {
+        using var writer = Lock();
+        var fresh = Recovery.Find(preview.Projects, preview.SearchFolder, token);
+        if (fresh.Confirmation != preview.Confirmation)
+            throw new IOException("Projects or matches changed. Search again before fixing links.");
+        var plan = fresh.Preview(choices);
+        if (plan.Updates == 0) throw new InvalidOperationException("Choose at least one supported link to fix.");
+        foreach (var change in plan.Changes.Where(c => c.Status == Outcome.Update))
+        {
+            CheckPath(change.AssetAfter);
+            if (Paths.Inside(change.AssetAfter, HistoryDirectory))
+                throw new IOException("Choose a file outside the undo history.");
+        }
+        return Commit(plan, true, token);
+    }
+
+    Receipt Commit(MigrationPlan plan, bool linksOnly, CancellationToken token)
+    {
         string id = Guid.NewGuid().ToString("N");
         string dir = Job(id);
         MakePrivateDirectory(dir);
-        try { return Execute(plan, id, dir, token); }
+        try { return Execute(plan, id, dir, linksOnly, token); }
         finally
         {
             // Undo only needs the originals. Never retain copies from failed preflights.
@@ -109,7 +136,7 @@ public sealed class Migrations(string? historyDirectory = null)
         }
     }
 
-    Receipt Execute(MigrationPlan plan, string id, string dir, CancellationToken token)
+    Receipt Execute(MigrationPlan plan, string id, string dir, bool linksOnly, CancellationToken token)
     {
         var scan = plan.Scan;
         var from = scan.Target;
@@ -136,7 +163,7 @@ public sealed class Migrations(string? historyDirectory = null)
             projects.Add(new(path, group.First().ProjectAfter, hash, Hash(next)));
         }
 
-        var tree = Fingerprint(from, projects, false, token);
+        var tree = linksOnly ? "" : Fingerprint(from, projects, false, token);
         for (int i = 0; i < projects.Count; i++)
         {
             var p = projects[i];
@@ -146,15 +173,23 @@ public sealed class Migrations(string? historyDirectory = null)
         }
         token.ThrowIfCancellationRequested();
         var receipt = new Receipt(id, DateTimeOffset.UtcNow, from, dest, scan.Folder,
-            plan.Updates, plan.Manual, projects, tree, MoveState.Prepared);
+            plan.Updates, plan.Manual, projects, tree, MoveState.Prepared) { LinksOnly = linksOnly };
         Record(receipt, MoveState.Prepared);
-        try { Move(from, dest, scan.Folder); }
+        try { if (!linksOnly) Move(from, dest, scan.Folder); }
         catch { Record(receipt, MoveState.Aborted); throw; }
 
         try
         {
             foreach (var c in plan.Changes.Where(c => c.Status == Outcome.Update))
-                if (!Path.Exists(c.AssetAfter)) throw new IOException($"Asset missing after move. {c.AssetAfter}");
+            {
+                if (linksOnly)
+                {
+                    CheckPath(c.AssetAfter);
+                    if (Path.Exists(c.Original.Asset) || !File.Exists(c.AssetAfter))
+                        throw new IOException($"File locations changed. {c.Original.Asset}");
+                }
+                else if (!Path.Exists(c.AssetAfter)) throw new IOException($"Asset missing after move. {c.AssetAfter}");
+            }
             for (int i = 0; i < projects.Count; i++)
             {
                 var p = projects[i];
@@ -169,7 +204,7 @@ public sealed class Migrations(string? historyDirectory = null)
             {
                 throw new IOException($"Repair interrupted. Open History and recover {id}. {failure.Message} {recovery.Message}", failure);
             }
-            throw new IOException($"Move rolled back. {failure.Message}", failure);
+            throw new IOException((linksOnly ? "Repair" : "Move") + $" rolled back. {failure.Message}", failure);
         }
     }
 
@@ -178,7 +213,7 @@ public sealed class Migrations(string? historyDirectory = null)
         using var writer = Lock();
         var receipt = Read(id);
         if (receipt.State is not (MoveState.Applied or MoveState.Prepared or MoveState.Restoring))
-            throw new InvalidOperationException("This move is no longer pending.");
+            throw new InvalidOperationException("This change is no longer pending.");
         return Restore(receipt);
     }
 
@@ -186,11 +221,20 @@ public sealed class Migrations(string? historyDirectory = null)
     {
         var dir = Job(r.Id);
         // A crash may have occurred before the rename, or just after reversing it.
-        var returned = r.State != MoveState.Applied && !Path.Exists(r.Destination) && Path.Exists(r.Source);
-        string root = returned ? r.Source : r.Destination;
-        RequireVacant(returned ? r.Destination : r.Source);
-        if (Fingerprint(root, r.Projects, !returned) != r.Fingerprint)
-            throw new IOException("Moved contents changed. Undo would move new or edited files.");
+        bool returned = false;
+        if (r.LinksOnly)
+        {
+            if (r.Fingerprint != "" || r.Projects.Any(p => p.BeforePath != p.AfterPath))
+                throw new InvalidDataException("Invalid link repair record.");
+        }
+        else
+        {
+            returned = r.State != MoveState.Applied && !Path.Exists(r.Destination) && Path.Exists(r.Source);
+            string root = returned ? r.Source : r.Destination;
+            RequireVacant(returned ? r.Destination : r.Source);
+            if (Fingerprint(root, r.Projects, !returned) != r.Fingerprint)
+                throw new IOException("Moved contents changed. Undo would move new or edited files.");
+        }
         for (int i = 0; i < r.Projects.Count; i++)
         {
             var p = r.Projects[i];
@@ -213,7 +257,7 @@ public sealed class Migrations(string? historyDirectory = null)
                 if (HashFile(p.AfterPath) != p.BeforeHash)
                     Replace(p.AfterPath, p.AfterHash, Path.Combine(dir, $"{i}.original"), p.BeforeHash);
             }
-            Move(r.Destination, r.Source, r.Folder);
+            if (!r.LinksOnly) Move(r.Destination, r.Source, r.Folder);
         }
         return Record(r, MoveState.Undone);
     }

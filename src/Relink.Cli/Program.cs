@@ -11,13 +11,16 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
 
         relink-cli TARGET --root FOLDER [--root FOLDER ...] [--json]
                           [--to NEW_PATH [--save NEW_PLAN.json | --apply [--allow-review]]]
+        relink-cli --recover PROJECTS --search MEDIA [--json] [--apply --confirm CODE]
         relink-cli --history [--json]
         relink-cli --undo MOVE_ID [--json]
 
         Scan selected folders for references. NEW_PATH includes the file or folder name.
         No files move unless you include --apply. It moves the item and fixes supported links.
         Close your editing apps first. Use --allow-review to leave flagged links for you to fix.
-        --undo restores projects and reverses the move. Use --history to find the ID.
+        --recover finds missing files in the MEDIA folder. Review the paths, then repeat
+        with --apply --confirm CODE to fix single matches only. Use the app to choose duplicates.
+        --undo restores projects and reverses a move if needed. Use --history to find the ID.
         Exit codes 0 complete, 1 error, 2 incomplete scan, 130 cancelled.
         """);
     return args.Length == 0 ? 1 : 0;
@@ -29,7 +32,7 @@ try
     static void PrintReceipt(Receipt r)
     {
         Console.WriteLine($"{r.Id}  {r.State}  {r.Created:u}");
-        Console.WriteLine($"  {r.Source} -> {r.Destination}");
+        Console.WriteLine(r.LinksOnly ? $"  Fixed links in {r.Source}" : $"  {r.Source} -> {r.Destination}");
         Console.WriteLine($"  {r.Updates} paths in {r.Projects.Count} projects, {r.Manual} manual");
     }
     if (args[0] is "--history" or "--undo")
@@ -45,6 +48,50 @@ try
     List<string> roots = [];
     string? dest = null, save = null;
     bool json = false, apply = false, allowReview = false;
+    using var cancel = new CancellationTokenSource();
+    Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancel.Cancel(); };
+    if (args[0] == "--recover")
+    {
+        if (args.Length < 4 || args[2] != "--search") throw new ArgumentException("Use --recover PROJECTS --search MEDIA.");
+        string? confirmation = null;
+        for (int i = 4; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--apply": apply = true; break;
+                case "--json": json = true; break;
+                case "--confirm" when ++i < args.Length: confirmation = args[i]; break;
+                default: throw new ArgumentException("Invalid recovery options. See --help.");
+            }
+        }
+        var recovery = Recovery.Find(args[1], args[3], cancel.Token);
+        var singles = recovery.Singles();
+        if (apply || confirmation != null)
+        {
+            if (!apply || confirmation != recovery.Confirmation)
+                throw new ArgumentException("Review the current results and use --apply --confirm with the new code.");
+            var receipt = migrations.Repair(recovery, singles, cancel.Token);
+            if (json) Console.WriteLine(JsonSerializer.Serialize(receipt, RelinkJson.Default.Receipt));
+            else PrintReceipt(receipt);
+            return 0;
+        }
+        if (json) Console.WriteLine(JsonSerializer.Serialize(recovery, RelinkJson.Default.Recovery));
+        else
+        {
+            foreach (var drive in recovery.UnavailableDrives) Console.Error.WriteLine($"Drive unavailable: {drive} Reconnect it first if possible.");
+            foreach (var file in recovery.Files)
+            {
+                Console.WriteLine($"{file.Original}  [{(singles.ContainsKey(file.Original) ? "single match" : "skipped")}]");
+                foreach (var match in file.Matches) Console.WriteLine($"  Found  {match.Path}");
+                foreach (var link in file.Links)
+                    Console.WriteLine($"  {(singles.TryGetValue(file.Original, out var choice) && recovery.Suggest(link, choice) != null ? "Fix" : "Skip")}  {link.Project}");
+            }
+            foreach (var issue in recovery.Issues) Console.Error.WriteLine($"Skipped or partial: {issue.Path}  {issue.Reason}");
+            Console.WriteLine($"{recovery.Files.Count} missing paths, {recovery.Preview(singles).Updates} links to fix. No changes made.");
+            if (singles.Count > 0) Console.WriteLine($"Check the matches, then repeat with --apply --confirm {recovery.Confirmation}");
+        }
+        return recovery.Issues.Count == 0 ? 0 : 2;
+    }
     for (int i = 1; i < args.Length; i++)
     {
         string Value() => ++i < args.Length && !args[i].StartsWith("--")
@@ -63,8 +110,6 @@ try
     if (save != null && dest == null) throw new ArgumentException("--save requires --to.");
     if (apply && (dest == null || save != null)) throw new ArgumentException("--apply requires --to and cannot be combined with --save.");
     if (allowReview && !apply) throw new ArgumentException("--allow-review requires --apply.");
-    using var cancel = new CancellationTokenSource();
-    Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancel.Cancel(); };
     var scan = new Scanner().Inspect(args[0], roots, cancel.Token);
     var plan = dest == null ? null : Planner.Preview(scan, dest);
     if (apply)

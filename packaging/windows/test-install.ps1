@@ -61,10 +61,10 @@ Invoke-RelinkSetup $installer
 Test-RelinkStartup $dir
 Test-RelinkRemoval
 
-$prior = Join-Path $env:RUNNER_TEMP 'Relink-0.3.0.exe'
-Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v0.3.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
-if ((Get-FileHash -LiteralPath $prior).Hash -ne '5aacc2a9f46cd1aa20597f89f3c2f2365fa41ef68f59ab1d76460204bd55e47f') {
-    throw 'Wrong v0.3.0 installer checksum'
+$prior = Join-Path $env:RUNNER_TEMP 'Relink-0.4.0.exe'
+Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v0.4.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
+if ((Get-FileHash -LiteralPath $prior).Hash -ne 'ec993eb76a3d145053555b5a7fc9322a5a8b0f2e1d860550b3dd0e42f18fa766') {
+    throw 'Wrong v0.4.0 installer checksum'
 }
 Invoke-RelinkSetup $prior
 $trial = Join-Path $env:RUNNER_TEMP 'trial with spaces'
@@ -76,7 +76,7 @@ $settings = Join-Path $profileDir 'folders.json'
 ConvertTo-Json -InputObject @($trial) | Set-Content -LiteralPath $settings -Encoding utf8NoBOM
 Invoke-RelinkSetup $installer
 Test-RelinkUndo $dir $oldId
-Write-Output 'Upgraded from v0.3.0 and restored every original file'
+Write-Output 'Upgraded from v0.4.0 and restored every original file'
 foreach ($item in $owned) {
     if (-not (Test-Path -LiteralPath $item)) { throw "Missing installation item $item" }
 }
@@ -101,6 +101,28 @@ if ($LASTEXITCODE -or $plan.updates -ne 31 -or $plan.manual -ne 5 -or -not $plan
 if ($LASTEXITCODE -ne 1 -or (Get-RelinkSnapshot $trial) -cne $before) { throw 'Review required before moving' }
 $newId = Invoke-RelinkTrial $dir
 Test-RelinkUndo $zip $newId
+
+# A separate copy simulates media moved outside Relink. Only projects should change.
+$lost = Join-Path $env:RUNNER_TEMP 'projects to recover'
+$found = Join-Path $env:RUNNER_TEMP 'new media folder'
+Copy-Item -LiteralPath "$trial\Projects" -Destination $lost -Recurse
+Copy-Item -LiteralPath "$trial\Assets\Music" -Destination $found -Recurse
+$projectSnapshot = Get-RelinkSnapshot $lost
+$mediaSnapshot = Get-RelinkSnapshot $found
+$findArgs = @('--recover', $lost, '--search', $found, '--json')
+$report = & "$zip\relink-cli.exe" @findArgs | ConvertFrom-Json
+if ($LASTEXITCODE -or $report.files.Count -ne 9 -or -not $report.confirmation) { throw 'Missing file search failed' }
+& "$dir\relink-cli.exe" @findArgs --apply --confirm WRONG 2>$null
+if ($LASTEXITCODE -ne 1 -or (Get-RelinkSnapshot $lost) -cne $projectSnapshot) { throw 'Confirmation check failed' }
+$repair = & "$dir\relink-cli.exe" @findArgs --apply --confirm $report.confirmation | ConvertFrom-Json
+if ($LASTEXITCODE -or !$repair.linksOnly -or $repair.updates -ne 31 -or $repair.manual -ne 5 -or
+    $repair.projects.Count -ne 12 -or (Get-RelinkSnapshot $lost) -ceq $projectSnapshot) { throw 'Batch recovery failed' }
+$remaining = & "$zip\relink-cli.exe" @findArgs | ConvertFrom-Json
+if ($LASTEXITCODE -or @($remaining.files.links | Where-Object format -ne Blender).Count) { throw 'Unrepaired links' }
+& "$zip\relink-cli.exe" --undo $repair.id
+if ($LASTEXITCODE -or (Get-RelinkSnapshot $lost) -cne $projectSnapshot -or
+    (Get-RelinkSnapshot $found) -cne $mediaSnapshot) { throw 'Recovery undo did not restore original files' }
+Write-Output 'Recovered 31 links in 12 projects and restored all originals without moving media'
 Test-RelinkStartup $dir
 Test-RelinkStartup $zip
 if ((Get-Content -LiteralPath $settings -Raw | ConvertFrom-Json) -ne $trial) { throw 'Lost saved folder' }
