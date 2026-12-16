@@ -5,14 +5,18 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
 {
     Console.WriteLine("""
         Relink was created by La2o • https://github.com/La2o/Relink
+        For a guided walkthrough, open Relink and choose "Try an example".
+        To check a file without moving it, replace TARGET with its name and FOLDER
+        with the folder where you keep your projects.
+
         relink-cli TARGET --root FOLDER [--root FOLDER ...] [--json]
                           [--to NEW_PATH [--save NEW_PLAN.json | --apply [--allow-review]]]
         relink-cli --history [--json]
         relink-cli --undo MOVE_ID [--json]
 
         Scan selected folders for references. NEW_PATH includes the file or folder name.
-        Default is preview only. --apply moves the selection and repairs supported links.
-        Close project applications first. --allow-review accepts unresolved paths or scan issues.
+        No files move unless you include --apply. It moves the item and fixes supported links.
+        Close your editing apps first. Use --allow-review to leave flagged links for you to fix.
         --undo restores projects and reverses the move. Use --history to find the ID.
         Exit codes 0 complete, 1 error, 2 incomplete scan, 130 cancelled.
         """);

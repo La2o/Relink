@@ -4,8 +4,8 @@
 </h1>
 
 <p align="center">
-  <strong>Find out what will break before moving a file or folder.</strong><br>
-  Preview the changes, repair project references and undo the move if you need to.<br>
+  <strong>See which projects use a file before you move it.</strong><br>
+  Relink helps your projects find their files again after you move or rename them.<br>
   Created by <a href="https://github.com/La2o">La2o</a> · <a href="https://ko-fi.com/ygsnaffy">Support on Ko-fi</a> · <a href="COMMERCIAL.md">Commercial licensing</a>
 </p>
 
@@ -13,101 +13,70 @@
   <a href="https://github.com/La2o/Relink/releases"><img src="https://img.shields.io/github/v/release/La2o/Relink?include_prereleases&amp;style=flat&amp;labelColor=172744&amp;color=2069eb&amp;label=preview" alt="Latest preview"></a>
   <a href="https://github.com/La2o/Relink/actions/workflows/ci.yml"><img src="https://github.com/La2o/Relink/actions/workflows/ci.yml/badge.svg?branch=main" alt="Desktop and CLI tests"></a>
   <a href="https://github.com/La2o/Relink/releases"><img src="https://img.shields.io/github/downloads/La2o/Relink/total?style=flat&amp;labelColor=172744&amp;color=007f78&amp;label=all%20downloads&amp;displayAssetName=false" alt="All release asset downloads"></a>
-  <a href="https://github.com/La2o/Relink/releases/tag/v0.2.0"><img src="https://img.shields.io/github/downloads/La2o/Relink/v0.2.0/total?style=flat&amp;labelColor=172744&amp;color=6446ce&amp;label=latest%20preview%20downloads&amp;displayAssetName=false" alt="Latest preview downloads"></a>
-</p>
-
-<p align="center">
-  <a href="#downloads"><strong>Download</strong></a> · <a href="#try-it">Quick start</a> · <a href="#repair-and-undo">Repair and undo</a> · <a href="#formats">Formats</a> · <a href="#command-line">CLI</a> · <a href="CONTRIBUTING.md">Contribute</a>
+  <a href="https://github.com/La2o/Relink/releases/tag/v0.3.0"><img src="https://img.shields.io/github/downloads/La2o/Relink/v0.3.0/total?style=flat&amp;labelColor=172744&amp;color=6446ce&amp;label=latest%20preview%20downloads&amp;displayAssetName=false" alt="Latest preview downloads"></a>
 </p>
 
 ## Downloads
 
-| Platform | Windows preview v0.2.0 | All releases | Getting started |
+| Platform | Windows preview v0.3.0 | Downloads | What to do |
 | --- | --- | --- | --- |
-| Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v0.2.0/Relink-Windows-x64-Setup.exe) | ![Setup downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Install for your account and optionally add the Explorer action. |
-| Windows x64 | [Portable ZIP](https://github.com/La2o/Relink/releases/download/v0.2.0/Relink-Windows-x64.zip) | ![ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP, then open `Relink.exe`. |
+| Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v0.3.0/Relink-Windows-x64-Setup.exe) | ![Setup downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Best for most people. Open it and click **Install**. |
+| Windows x64 | [Portable ZIP](https://github.com/La2o/Relink/releases/download/v0.3.0/Relink-Windows-x64.zip) | ![ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP, then open `Relink.exe`. |
 
-[SHA-256 checksums](https://github.com/La2o/Relink/releases/download/v0.2.0/SHA256SUMS.txt) · [All releases](https://github.com/La2o/Relink/releases)
+[SHA-256 checksums](https://github.com/La2o/Relink/releases/download/v0.3.0/SHA256SUMS.txt) · [All releases](https://github.com/La2o/Relink/releases)
 
-Both packages include the desktop app, CLI, .NET runtime and sample workspace. The binaries are unsigned. This preview has been tested with synthetic projects. Keep independent backups and try it on copies before using it on important work.
+**Start with the installer.** It puts Relink in your Start menu. Leave the second box checked if you want to use Relink when you right-click a file or folder.
 
-<sub>GitHub counts each asset download, including repeat downloads. Totals include checksum files. The application has no download or usage telemetry.</sub>
+This Windows preview is unsigned. Keep a backup of important work and try the example first.
 
-![Relink showing 15 sample projects that reference a Music folder](docs/Overview.png)
+<sub>GitHub counts repeat downloads and includes checksum files in the totals. Relink does not track what you do in the app.</sub>
 
-## Try it
+## Try it without using your own files
 
-1. Open Relink. Select **Preview changes → Try on a copy** to test repair and undo with the 15 bundled example files. The example media are placeholders.
-2. For your own files, right-click a file or folder in Explorer and choose **What depends on this?** On Windows 11, check **Show more options**. You can also drop a single file or folder onto Relink.
-3. In **Scan folders**, choose the locations where your projects live. Include the selected folder if you want to find projects inside it. Relink remembers these folders on this device.
-4. Expand an application row to see project files and assets. Select the scan status for coverage and unreadable files.
-5. Select **Preview changes**. Enter a full, unused destination including the final name, or choose a new parent folder. **Create migration plan** exports a simulation to a new JSON file without moving anything. Plans contain local paths.
+Imagine you’ve used a song in a video. If you move the song, your video editor might no longer find it. Relink can find the projects that use the song and tell them where you moved it.
 
-Setup installs to `%LOCALAPPDATA%\Programs\Relink` and adds a Start menu shortcut. Remove it through Installed apps. For a portable copy, run `.\Explorer.ps1` in PowerShell from the extracted directory to add the optional Explorer action. Run `.\Explorer.ps1 -Remove` before relocating a portable copy.
+![Relink start screen with Choose a file, Choose a folder and Try an example](docs/Start.png)
 
-## Repair and undo
+1. Open Relink and click **Try an example**. You’ll get a private copy of a practice music folder.
+2. Click **Preview a practice move**, then **Review move**. Relink shows which projects it can fix and which you’ll need to check.
+3. Tick the box and click **Move practice files**. The example moves the music into a folder called Archive.
+4. Click **Undo this move**, then **Put files back** to see how undo works.
 
-Close your editing apps. Choose **Review repair**, check the projects and destination, then **Move and repair**. Relink performs the move itself. Do not move the files first.
+## Move or rename your own files
 
-- **Update** means the existing path would stop resolving. Relink rewrites supported path fields, preserving unrelated content and gzip compression.
-- **Unchanged** means the path still resolves, such as a relative link moving with its project.
-- **Missing** means the asset was already absent or inaccessible. **Review** covers uncertain matches or values Relink cannot rewrite safely. These paths are skipped. Continuing with unresolved items or scan issues requires acknowledgment.
+**Start before you move anything.** Let Relink do the moving.
 
-Relink rescans, checks project hashes, prepares and reparses each edit, and backs up the original projects before moving. It verifies the displaced file during each replacement. If an update fails, it attempts to roll back the batch. There must be at least one supported update. Use a local destination on the same volume. Linked and offline items in the moved tree are refused. Scans may read large files and repair hashes the entire moved selection.
+1. **Pick what you want to move.** Drag a file or folder into Relink. You can also right-click it in File Explorer and choose **What depends on this?** On Windows 11, look under **Show more options**.
+2. **Tell Relink where to look.** Add the folders where you save your projects. If you’re moving a song used in a video, add the folder where you save your video edits. Click **Find projects**. Relink remembers these folders next time.
+3. **Check the results.** Click an app to see the project names. If something is missing, choose **Change search folders**. Relink can only check the folders you choose.
+4. **Click Plan a move.** Pick the folder you want to move the item into. To rename it where it is, just change the name. You can stop here or click **Save summary** to keep a list of the changes.
+5. **Click Review move.** Save your work and close your editing apps. Check the old and new locations. When you’re ready, click **Move and fix links** or **Rename and fix links**.
 
-Choose **History → Undo → Restore and undo** to put the files back and restore the original project bytes. History persists across restarts. Undo stops if the old location is occupied, a backup is damaged, or project or asset contents changed. For interrupted operations, close your editing applications and use **Recover** in History. Do not discard backups if recovery stops. File metadata and hard-link relationships are outside the undo guarantee.
+![Twelve practice projects use the music folder and three Blender projects need a check](docs/Overview.png)
 
-On Windows, `%LOCALAPPDATA%\Relink` holds folder settings, trial copies and **History**. The history folder contains private project backups and path records. It stays on disk after uninstall. Deleting it removes your ability to undo.
+## What do the results mean?
 
-## Formats
+| What you see | What to do |
+| --- | --- |
+| **Fix links** | Relink can update these projects when you confirm the move. |
+| **Still works** | The project should find the file without a change. |
+| **Check in Blender** or **Check by hand** | Open the project yourself and make sure it can still find the file. Relink leaves those links alone. |
+| **No projects found here** | Check whether you added all your project folders. Other projects may still use this file. |
 
-| Reader | Paths checked | Repair limits |
-| --- | --- | --- |
-| Premiere Pro | Media FilePath, ActualMediaFilePath and RelativePath in plain or gzip XML | Simple UTF-8 text fields only. No dynamic links or opaque plugin data. |
-| Ableton Live | FileRef Path and project-relative RelativePath in plain or gzip .als sets | Relative paths use the set directory. Nested sets, older encodings and pack paths may be missed. |
-| Blender | Candidate embedded paths in plain, gzip or Zstandard .blend files | Scan only. Packed, stale or unused paths may appear. |
-| Web | HTML src, href, poster, object data, CSS url() and inline styles | Counts files individually. Skips custom HTML bases, root URLs, remote URLs and generated code. |
-| OBS Studio | Local source settings, slideshows and playlists in scene collection JSON | Counts collections. Relative paths use the collection directory. |
+Relink can fix common links in **Premiere Pro, Ableton Live, OBS Studio and web pages**. It can spot possible links in **Blender**. You’ll need to fix those yourself. For now, Relink only moves files on the same drive and only when there’s a link it can fix.
 
-Repeated mentions of a stored value in the same field count once per project. Repair covers all matching occurrences. Absolute and relative fields for one asset may both appear. Preview also checks references pointing out of a moving project. Applications can have fallback paths.
+## Changed your mind?
 
-Scans recurse through the selected folders. Unsupported formats, .git, .svn, node_modules, links, offline items and network references are excluded. Scan limits after decompression are 16 MiB for web and JSON, 256 MiB for XML and 1 GiB for Blender. Repair requires UTF-8 and limits project files and expanded XML to 64 MiB. A clean scan cannot rule out undetected dependencies.
+Choose **Undo a move** on the start screen. Find the move, click **Undo**, then **Put files back**. Relink puts the item back and restores the projects it changed.
 
-## Command line
+Undo works even after you close Relink. If you’ve changed the files since the move, Relink will stop to protect your newer work. If a move was interrupted, close your editing apps and look for **Finish restoring**.
 
-Repeat `--root` for multiple project folders. By default the CLI only scans and simulates. These PowerShell examples use the portable folder.
+## More help
 
-```powershell
-.\relink-cli.exe .\Examples\Assets\Music --root .\Examples
-.\relink-cli.exe .\Examples\Assets\Music --root .\Examples --to .\Examples\Assets\Sound --save .\music.plan.json
-```
-
-To perform an actual move on your own workspace, review the preview first. Replace the example locations and ID below. Add `--allow-review` only if you accept leaving flagged paths unresolved. Saved plans cannot be executed.
-
-```powershell
-.\relink-cli.exe .\Music --root .\Projects --to .\Sound
-.\relink-cli.exe .\Music --root .\Projects --to .\Sound --apply
-.\relink-cli.exe --history
-.\relink-cli.exe --undo MOVE_ID
-```
-
-Use `--json` for machine-readable results. Exit codes are 0 for success, 1 for errors, 2 for a partial scan and 130 for cancellation.
-
-## Build and test
-
-Install the .NET 10 SDK. The engine and Avalonia desktop app target Windows, Linux and macOS. Run the tests without a display. Omit the screenshots directory to run core checks only.
-
-```powershell
-dotnet build
-dotnet run --project tests/Relink.Tests -- artifacts/screens
-dotnet run --project src/Relink.Desktop
-dotnet run --project src/Relink.Cli -- Examples/Assets/Music --root Examples
-```
-
-On Windows x64, run `.\Publish-Windows.ps1` with PowerShell 7 to generate the installer, ZIP and SHA-256 checksums. The script can use a local NSIS compiler or fetch a checksum-verified portable copy.
+[File types and limits](docs/Details.md) · [Command line](docs/Details.md#command-line) · [Build and test](docs/Details.md#build-and-test) · [Contribute](CONTRIBUTING.md)
 
 ## Licensing and support
 
-The [source-available terms](LICENSE.md) allow free personal and noncommercial use. Business use and paid client work require a [paid commercial agreement](COMMERCIAL.md). Contributors retain their rights and must accept the [contributor agreement](CLA.md) before their changes are merged. Third-party components retain their own licenses.
+Relink is [free for personal and other noncommercial use](LICENSE.md). If you use it for work or paying clients, you need a [paid commercial license](COMMERCIAL.md). Contributors keep their rights and must accept the [contributor agreement](CLA.md) before their work is merged. Third-party components keep their own licenses.
 
 If Relink saves you time, you can [support development on Ko-fi](https://ko-fi.com/ygsnaffy). Donations are optional and do not grant commercial rights.

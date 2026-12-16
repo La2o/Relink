@@ -53,7 +53,7 @@ internal static partial class Program
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
             .SetupWithoutStarting();
         var window = new MainWindow(autoStart: false, service: service);
-        window.ShowScan(scan, true);
+        window.Welcome();
         window.Show();
         void Frame(string name)
         {
@@ -62,7 +62,7 @@ internal static partial class Program
             bitmap.Save(Path.Combine(dir, name + ".png"));
             Check(bitmap.PixelSize.Width >= 740, name);
         }
-        Frame("Overview");
+        Frame("Start");
         var controls = window.GetVisualDescendants().OfType<TextBlock>();
         var logo = controls.First(t => t.Text == "Relink").FindAncestorOfType<StackPanel>()!.Children[0];
         using (var bmp = new RenderTargetBitmap(new(256, 256), new(96 * 256 / logo.Bounds.Width, 96 * 256 / logo.Bounds.Height)))
@@ -85,19 +85,25 @@ internal static partial class Program
             window.MouseUp(point, MouseButton.Left);
             Dispatcher.UIThread.RunJobs();
         }
+        Check(controls.Any(t => t.Text == "Choose a file") && !controls.Any(t => t.Text == "Music"), "start with a choice, not sample results");
+        Click("Help");
+        Frame("Help");
+        Click("Back to start");
+        Frame("Home");
+        Click("Try an example");
+        AwaitScreen("Preview a practice move");
+        Frame("Overview");
         Click("Premiere Pro");
         Frame("Projects");
         Check(controls.Any(t => t.Text == "Launch film.prproj"), "expand real project list");
-        Click("Preview changes");
+        Click("Preview a practice move");
         Frame("Move");
-        Check(controls.Any(t => t.Text == "Create migration plan"), "open simulation");
-        Click("Try on a copy");
-        Frame("Trial");
-        Click("Review repair");
+        Check(controls.Any(t => t.Text == "Save summary"), "offer a readable summary");
+        Click("Review move");
         Frame("Review");
-        Check(!controls.Single(t => t.Text == "Move and repair").IsEffectivelyEnabled, "unresolved paths require consent");
-        Click("Continue with these items left for manual review");
-        Click("Move and repair");
+        Check(!controls.Single(t => t.Text == "Move practice files").IsEffectivelyEnabled, "unresolved paths require consent");
+        Click("I understand that some links might stop working.");
+        Click("Move practice files");
         void AwaitScreen(string title)
         {
             for (int n = 0; n < 500 && !controls.Any(t => t.Text == title); n++)
@@ -109,23 +115,50 @@ internal static partial class Program
                 throw new Exception("Unexpected screen: " + string.Join(" | ", controls.Select(t => t.Text)));
             Frame(title);
         }
-        AwaitScreen("Repair complete");
+        AwaitScreen("Move complete");
         var receipt = service.History().Single();
         Check(receipt.State == MoveState.Applied && receipt.Updates == 31 && Directory.Exists(scan.Target), "interactive trial preserves shipped example");
-        Click("History");
+        Click("All moves");
         Frame("History");
         Click("Undo");
         Frame("Undo");
-        Click("Restore and undo");
-        AwaitScreen("Undo complete");
+        Click("Put files back");
+        AwaitScreen("Files restored");
         Check(service.History().Single().State == MoveState.Undone, "interactive undo from history");
+        Click("Done");
         window.Width = 740;
         window.Height = 540;
-        window.ShowScan(scan, true);
+        using (window.CaptureRenderedFrame()) { }
         Frame("Compact");
-        Click("Scan folders");
+        var practice = controls.Single(t => t.Text == "Try an example");
+        Check(practice.TranslatePoint(new Point(0, 0), window)!.Value.Y < window.Height - 65, "practice visible in small windows");
+        Check(controls.Any(t => t.Text == "Choose a folder"), "return to start after undo");
+        window.ShowScan(scan);
+        Frame("Real");
+        Click("Change search folders");
         Frame("Folders");
-        Check(controls.Any(t => t.Text == "Add folder"), "open scope editor");
+        Check(controls.Any(t => t.Text == "Add a folder"), "open scope editor");
+        Click("Back");
+        Frame("Return");
+        Click("Plan a move");
+        Frame("Choose");
+        var input = window.GetVisualDescendants().OfType<TextBox>().Single();
+        var review = controls.Single(t => t.Text == "Review move");
+        Check(!review.IsEffectivelyEnabled, "no invented destination");
+        input.Text = "Music remixes";
+        Frame("Rename");
+        Check(review.IsEffectivelyEnabled, "rename without entering a path");
+        Click("Review move");
+        Frame("Real confirmation");
+        Check(controls.Any(t => t.Text == "Rename and fix links"), "explicit confirmation for a rename");
+        Click("Back");
+        Frame("Back to edit");
+        input = window.GetVisualDescendants().OfType<TextBox>().Single();
+        Check(input.Text == "Music remixes", "back keeps the new name");
+        review = controls.Single(t => t.Text == "Review move");
+        input.Text = "../Invalid";
+        Frame("Invalid");
+        Check(!review.IsEffectivelyEnabled, "prevent invalid name");
         window.Close();
     }
 
@@ -182,6 +215,10 @@ internal static partial class Program
         Reject<ArgumentException>(() => Planner.Preview(plan.Scan, FileIn("Music/child")), "nested destination");
         Reject<ArgumentException>(() => Planner.Preview(scan, FileIn("song.als")), "collision");
         var save = FileIn("move.plan.json");
+        var summary = FileIn("move.txt");
+        Reports.SaveSummary(summary, plan);
+        Check(File.ReadAllText(summary).Contains("Links to fix           7") && File.ReadAllText(summary).Contains("Check this yourself"), "plain-language report");
+        Reject<IOException>(() => Reports.SaveSummary(summary, plan), "summary never overwrites a file");
         Reports.Save(save, plan);
         using var json = JsonDocument.Parse(File.ReadAllText(save));
         Check(json.RootElement.GetProperty("simulationOnly").GetBoolean(), "JSON plan");

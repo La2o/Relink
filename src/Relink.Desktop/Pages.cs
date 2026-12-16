@@ -9,11 +9,15 @@ namespace Relink.Desktop;
 
 public sealed partial class MainWindow
 {
-    void Subheader(string title, Action back)
+    void Subheader(string title, Action back, Control? extra = null)
     {
         Message();
-        header.Content = Box(Row(14, Hint(ActionButton("", back, Back, flat: true), "Back"), Label(title, 19, Ink, true)),
-            radius: 0, pad: new(26, 12));
+        welcomeCard = null;
+        welcomeArt = null;
+        goBack = back;
+        var left = Row(13, Hint(ActionButton("Back", back, Back, flat: true), "Go back"),
+            new Border { Width = 1, Height = 22, Background = Paint(Line) }, Label(title, 18, Ink, true));
+        header.Content = Box(Columns("*,Auto", left, extra ?? new Border()), radius: 0, pad: new(18, 12, 32, 12));
     }
 
     void EditFolders()
@@ -23,159 +27,242 @@ public sealed partial class MainWindow
         void BackToScan()
         {
             if (current != null) Results();
-            else StartExample();
+            else Welcome();
         }
-        Subheader("Scan folders", BackToScan);
+        Subheader("Search folders", BackToScan);
         var draft = folders.ToList();
-        if (draft.Count == 0 && !example && Directory.GetParent(selected) is { Parent: not null } parent)
+        if (draft.Count == 0 && Directory.GetParent(selected) is { Parent: not null } parent)
             draft.Add(parent.FullName);
         var list = Stack(10);
-        var save = ActionButton(example ? "Save folders" : "Save and scan", () =>
+        var save = ActionButton("Find projects", () =>
         {
             try
             {
                 Scope.Save(draft);
                 folders = draft.ToArray();
-                if (example)
-                {
-                    BackToScan();
-                    Message("Folders saved. Select a file or folder to check your own projects.", true);
-                }
-                else RunScan();
+                RunScan();
             }
             catch (Exception e) { Message(e.Message); }
-        }, Check, true);
+        }, Arrow, true);
         void RefreshFolders()
         {
             list.Children.Clear();
             foreach (string path in draft)
             {
-                var remove = ActionButton("Remove", () => { draft.Remove(path); RefreshFolders(); }, flat: true);
-                list.Children.Add(Box(Columns("35,*,Auto", Icon(Folder, Blue, 22), Detail(path, Ink), remove),
-                    pad: new(16, 10), border: Line));
+                var remove = Hint(ActionButton("Remove from list", () => { draft.Remove(path); RefreshFolders(); }, flat: true),
+                    "Stop searching this folder. No files are deleted.");
+                list.Children.Add(Box(Columns("42,*,Auto", Icon(Folder, Blue, 23),
+                    Stack(4, Label(NameOf(path), 15, Ink, true), Location(path)), remove),
+                    pad: new(18, 12), border: Line));
             }
-            save.IsEnabled = draft.Count > 0 || example;
+            if (draft.Count == 0) list.Children.Add(Detail("Add at least one folder to start the search.", Amber));
+            save.IsEnabled = draft.Count > 0;
         }
         RefreshFolders();
-        var add = ActionButton("Add folder", async () =>
+        var add = ActionButton("Add a folder", async () =>
         {
             try
             {
-                if (await Browse(true) is { } path && !draft.Contains(path, Paths.Comparer)) draft.Add(path);
+                if (await Browse(true, "Choose a folder where you save projects") is not { } path) return;
+                if (!draft.Contains(path, Paths.Comparer)) draft.Add(path);
                 RefreshFolders();
             }
             catch (Exception e) { Message(e.Message); }
         }, Plus);
-        var intro = Stack(9, Label("Where are your projects?", 23, Ink, true),
-            Detail("Choose the folders that contain project files. Relink searches their subfolders every time you scan. These locations are saved on this device."));
-        if (!example) intro.Children.Add(Detail("Checking references to " + selected, Ink));
-        Body(Stack(20, intro, list, add, Detail("Supported files include .prproj, .als, .blend, .html, .htm, .css and OBS scene collections in .json files.")));
-        Footer(Label("Only selected locations are searched", 13, Muted), Row(8,
-            ActionButton("Cancel", BackToScan), save));
+        var intro = Stack(9, Heading("Where do you save your projects?"),
+            Detail($"Relink will look for projects that use “{NameOf(selected)}”. For example, if you’re moving music used in a video, add the folder where you save your video projects.", Ink));
+        Body(Stack(22, intro, Stack(10, Heading("Folders to search", 17), list, add),
+            Detail("Relink also checks folders inside these locations. It remembers your choices on this computer for next time.")));
+        Footer(Label("Only these folders will be searched.", 14, Muted), save);
     }
 
     void ShowDetails()
     {
         var scan = current!;
-        Subheader("Scan details", Results);
-        var details = Stack(12, Label("Folders searched", 20, Ink, true));
-        foreach (var root in scan.Roots) details.Children.Add(Detail(root, Ink));
-        details.Children.Add(Detail("Counts include distinct stored paths per field and project. A project can also be inside the selected folder and reference files outside it. Web counts are source files. Blender paths are candidates and need review."));
-        details.Children.Add(Detail("Unknown formats, remote URLs, website root paths, .git, .svn and node_modules are excluded. A scan cannot rule out other dependencies."));
-        details.Children.Add(Label(Plural(scan.Issues.Count, "scan issue"), 18, Ink, true));
-        foreach (var issue in scan.Issues.Take(100))
+        Subheader("Search details", Results);
+        var details = Stack(12, Heading("Where Relink looked", 21));
+        foreach (var root in scan.Roots) details.Children.Add(Detail(DisplayPath(root), Ink));
+        details.Children.Add(Detail("A project can use the same file in several places. Relink counts each saved location once per project and type of link."));
+        details.Children.Add(Detail("Relink can miss files on the web, files in other folders and projects it can’t read. For Blender, open the project and check its files yourself."));
+        if (scan.Issues.Count > 0)
+            details.Children.Add(Heading($"Couldn’t fully check {Plural(scan.Issues.Count, "item")}", 18));
+        foreach (var issue in scan.Issues)
             details.Children.Add(Box(Stack(6, Detail(issue.Path, Ink), Detail(issue.Reason, Amber)), pad: new(15), border: Line));
-        if (scan.Issues.Count > 100) details.Children.Add(Detail("Showing the first 100. The JSON plan includes all issues."));
         Body(details);
-        Footer(Label($"{scan.Inspected} files checked", 13, Muted), ActionButton("Done", Results, Check, true));
+        Footer(Label($"{Plural(scan.Inspected, "file")} checked", 14, Muted), ActionButton("Done", Results, Check, true));
+    }
+
+    async void Export(MigrationPlan plan)
+    {
+        try
+        {
+            var file = await StorageProvider.SaveFilePickerAsync(new() {
+                Title = "Save a summary of this move", SuggestedFileName = "Relink summary.txt",
+                FileTypeChoices = [new("Text document") { Patterns = ["*.txt"] },
+                    new("Detailed plan (JSON)") { Patterns = ["*.json"] }], DefaultExtension = "txt" });
+            if (file?.TryGetLocalPath() is not { } filePath) return;
+            await Task.Run(() =>
+            {
+                if (filePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase)) Reports.Save(filePath, plan);
+                else Reports.SaveSummary(filePath, plan);
+            });
+            Message($"Saved the summary to {filePath}. Nothing was moved.", true);
+        }
+        catch (IOException) { Message("Couldn’t save the summary. Try a different name or folder."); }
+        catch (Exception e) { Message(e.Message); }
     }
 
     public void Preview(string? destination = null)
     {
         var scan = current!;
-        Subheader("Preview changes", Results);
-        var name = Path.GetFileName(selected);
-        var proposed = scan.Folder ? name + " - moved" : Path.GetFileNameWithoutExtension(name) + " - moved" + Path.GetExtension(name);
-        var input = new TextBox { Text = destination ?? Path.Combine(Path.GetDirectoryName(selected) ?? selected, proposed),
-            FontSize = 13, CornerRadius = new(7), VerticalContentAlignment = VerticalAlignment.Center, Height = 39 };
-        var browse = ActionButton("Choose parent", async () =>
-        {
-            try { if (await Browse(true) is { } folder) input.Text = Path.Combine(folder, name); }
-            catch (Exception e) { Message(e.Message); }
-        }, Folder);
-        var top = Stack(9, Label("Move from", 13, Muted, true), Detail(DisplayPath(selected), Ink),
-            Label("New path including the name", 13, Muted, true), Columns("*,10,Auto", input, new Border(), browse));
-        var changes = Stack(12);
+        Subheader("Plan a move", Results, example ? Tag("Practice") : null);
+        var name = NameOf(selected);
+        var sourceParent = Path.GetDirectoryName(selected);
+        if (sourceParent == null) { Results(); Message("Choose a file or folder inside the drive."); return; }
+        var parent = destination != null ? Path.GetDirectoryName(destination)! :
+            example ? Path.Combine(scan.Roots[0], "Archive") : sourceParent;
+        var extension = scan.Folder ? "" : Path.GetExtension(name);
+        var initialName = destination == null ? name : Path.GetFileName(destination);
+        var input = new TextBox { Text = initialName[..^extension.Length],
+            FontSize = 15, CornerRadius = new(7), VerticalContentAlignment = VerticalAlignment.Center, Height = 42 };
+        Avalonia.Automation.AutomationProperties.SetName(input, "New name");
+        var chosen = Stack(3, Label(NameOf(parent), 15, Ink, true), Location(DisplayPath(parent)));
+        var changes = Stack(11);
         MigrationPlan? plan = null;
-        var save = ActionButton("Create migration plan", async () =>
+        var save = Hint(ActionButton("Save summary", () => { if (plan != null) Export(plan); }, Save, flat: true),
+            "Save a list of the changes without moving your files.");
+        var review = ActionButton("Review move", Review, Arrow, true);
+        void Review()
         {
-            if (plan == null) return;
-            var snapshot = plan;
+            if (plan != null && CanMove(plan)) ConfirmRepair(plan);
+        }
+        var browse = ActionButton("Choose a folder", async () =>
+        {
             try
             {
-                var file = await StorageProvider.SaveFilePickerAsync(new() {
-                    Title = "Save a new migration plan", SuggestedFileName = "Relink.plan.json",
-                    FileTypeChoices = [new("JSON plan") { Patterns = ["*.json"] }], DefaultExtension = "json" });
-                if (file?.TryGetLocalPath() is not { } filePath) return;
-                await Task.Run(() => Reports.Save(filePath, snapshot));
-                Message($"Saved {filePath}", true);
+                if (await Browse(true, "Choose where to put " + name) is not { } path) return;
+                parent = Paths.Full(path);
+                chosen.Children.Clear();
+                chosen.Children.Add(Label(NameOf(parent), 15, Ink, true));
+                chosen.Children.Add(Location(parent));
+                Calculate();
             }
             catch (Exception e) { Message(e.Message); }
-        }, Save);
-        var repair = ActionButton(example ? "Try on a copy" : "Review repair", () =>
-        {
-            if (example) { CopyExample(); return; }
-            if (plan != null && input.Text != null && Paths.Full(input.Text) == plan.Destination)
-                ConfirmRepair(plan);
-        }, Arrow, true);
+        }, Folder, true);
+        var form = Stack(12,
+            Label("Move to", 14, Muted, true), Columns("*,16,Auto", chosen, new Border(), browse),
+            Divider(), Label("Name", 14, Muted, true),
+            Columns("*,Auto", input, Label(extension.Length == 0 ? "" : "  " + extension, 15, Muted)),
+            Detail("To rename it here, just change the name above."));
         void ShowPage()
         {
             if (plan == null) return;
             changes.Children.Clear();
-            int review = plan.Changes.Count - plan.Updates - plan.Preserved;
-            changes.Children.Add(Label($"{plan.Updates} to update   ·   {plan.Preserved} unchanged   ·   {review} to review", 17, Ink, true));
-            if (scan.Issues.Count > 0) changes.Children.Add(Detail("Partial scan. Check scan details before moving files.", Amber));
-            foreach (var c in plan.Changes.Skip(page * 40).Take(40))
+            if (!Paths.Comparer.Equals(Path.GetPathRoot(selected), Path.GetPathRoot(plan.Destination)))
+                changes.Children.Add(Detail("Relink can only move files on the same drive. Pick a folder on the original drive, or save this summary for later.", Amber));
+            else if (plan.Updates == 0)
+                changes.Children.Add(Detail(plan.Manual > 0
+                    ? "Relink can’t fix these links automatically. Check them in the apps below before moving anything yourself."
+                    : "These links should still work. Relink only moves files when it has links to fix. You can make this move yourself.", Ink));
+            changes.Children.Add(Heading(plan.EditableProjects > 0 ? $"Relink can fix links in {Plural(plan.EditableProjects, "project")}" : "Projects to check", 18));
+            if (plan.Manual > 0 || scan.Issues.Count > 0)
+                changes.Children.Add(Detail(ManualNote(plan.Manual, scan.Issues.Count), Amber));
+            var grouped = plan.Changes.GroupBy(c => c.Original.Project, Paths.Comparer)
+                .OrderByDescending(g => g.Any(c => NeedsHelp(c.Status))).ToList();
+            foreach (var project in grouped.Skip(page * 30).Take(30))
             {
-                var f = c.Original;
-                var status = c.Status switch
+                var first = project.First().Original;
+                int checks = project.Count(c => NeedsHelp(c.Status));
+                int fixes = project.Count(c => c.Status == Outcome.Update);
+                var status = checks > 0 ? Tag(first.Format == "Blender" ? "Check in Blender" : "Check by hand", Amber, "#FFF1DC") :
+                    fixes > 0 ? Tag($"Fix {Plural(fixes, "link")}") : Tag("Still works", Green, "#E4F7EF");
+                status.VerticalAlignment = VerticalAlignment.Center;
+                var details = Stack(8);
+                var toggle = ActionButton("", () =>
                 {
-                    Outcome.Update => Tag("Update"),
-                    Outcome.Preserved => Tag("Unchanged", Green, "#E4F7EF"),
-                    _ => Tag(c.Status.ToString(), Amber, "#FFF1DC")
-                };
-                var lines = Stack(5, Label(Path.GetFileName(f.Project), 14, Ink, true),
-                    Detail(DisplayPath(f.Project) + "   ·   " + f.Link.Field), Detail(f.Link.Value));
-                if (c.Status != Outcome.Preserved) lines.Children.Add(Detail(
-                    c.ProposedValue == "" ? "No relative path available" : "→  " + c.ProposedValue, Blue));
-                status.VerticalAlignment = VerticalAlignment.Top;
-                changes.Children.Add(Box(Columns("49,*,Auto", Badge(f.Format), lines, status),
-                    pad: new(17, 14), border: Line));
+                    if (details.Children.Count > 0) { details.Children.Clear(); return; }
+                    details.Children.Add(Divider());
+                    foreach (var c in project)
+                    {
+                        var reason = c.Status switch
+                        {
+                            Outcome.Update => "Will use " + DisplayPath(c.AssetAfter),
+                            Outcome.Preserved => "This link should still work.",
+                            Outcome.Missing => "Relink couldn’t find this file before the move.",
+                            _ => "Open the project afterwards and check that the file still works."
+                        };
+                        details.Children.Add(Hint(Stack(3, Detail(DisplayPath(c.Original.Asset), Ink),
+                            Detail(reason, NeedsHelp(c.Status) ? Amber : Muted)), c.Original.Link.Value + " → " + c.ProposedValue));
+                    }
+                }, flat: true);
+                toggle.Content = Columns("48,*,Auto,28", Badge(first.Format), Stack(4,
+                    Label(NameOf(first.Project), 15, Ink, true), Hint(Label(DisplayPath(first.Project), 13, Muted), first.Project)),
+                    status, Icon(Down, Muted, 15));
+                toggle.HorizontalAlignment = toggle.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+                toggle.Padding = new(0);
+                toggle.Height = 50;
+                Avalonia.Automation.AutomationProperties.SetName(toggle, "Show links in " + NameOf(first.Project));
+                changes.Children.Add(Box(Stack(0, toggle, details), pad: new(16, 8), border: Line));
             }
-            if (plan.Changes.Count > 40) changes.Children.Add(Paging(plan.Changes.Count, ShowPage));
+            if (grouped.Count > 30) changes.Children.Add(Paging(grouped.Count, ShowPage, 30));
         }
+
         void Calculate()
         {
             Message();
+            plan = null;
             page = 0;
+            changes.Children.Clear();
+            var stem = input.Text ?? "";
             try
             {
-                if (!Path.IsPathFullyQualified(input.Text ?? "")) throw new ArgumentException("Enter a full path.");
-                plan = Planner.Preview(scan, input.Text!);
-                ShowPage();
+                if (string.IsNullOrWhiteSpace(stem) || stem is "." or ".." || stem != stem.Trim() ||
+                    stem.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || stem.Contains('\\') || stem.EndsWith('.'))
+                    throw new ArgumentException("Enter a name without slashes, extra spaces at the ends or a final dot.");
+                var newName = extension.Length > 0 && stem.Length > extension.Length &&
+                    stem.EndsWith(extension, StringComparison.OrdinalIgnoreCase) ? stem : stem + extension;
+                var proposed = Path.Combine(parent, newName);
+                if (Paths.Comparer.Equals(selected, proposed))
+                    changes.Children.Add(Detail("Choose a different folder or change the name to see what will happen.", Blue));
+                else if (Paths.Inside(proposed, selected))
+                    changes.Children.Add(Detail("You can’t put a folder inside itself. Choose another folder.", Amber));
+                else if (Path.Exists(proposed))
+                    changes.Children.Add(Detail("That name is taken in this folder. Choose another name or folder.", Amber));
+                else
+                {
+                    plan = Planner.Preview(scan, proposed);
+                    ShowPage();
+                }
             }
             catch (Exception e)
             {
                 plan = null;
-                changes.Children.Clear();
                 changes.Children.Add(Detail(e.Message, Amber));
             }
             save.IsEnabled = plan != null;
-            repair.IsEnabled = example || plan is { Updates: > 0 };
+            review.IsEnabled = plan != null && CanMove(plan);
         }
-        input.TextChanged += (_, _) => Calculate();
+
+        if (!example) input.TextChanging += (_, _) => Calculate();
         Calculate();
-        Body(Stack(22, Box(top, pad: new(20), border: Line), changes));
-        Footer(Label(example ? "Example   ·   Originals stay untouched" : "Preview   ·   No changes yet", 13, Muted), Row(10, save, repair));
+        var intro = example
+            ? Stack(10, Heading("Let’s move the Music folder"), Detail("We’ll put it inside Archive. Only the practice files will change. Choose a project to see which files it uses."),
+                Route(DisplayPath(selected), DisplayPath(Path.Combine(parent, initialName))))
+            : Stack(12, Heading($"Where should “{name}” go?"), Location("Current location   " + selected),
+                Box(form, pad: new(20, 16), border: Line));
+        Body(Stack(20, intro, changes));
+        Footer(Label("Nothing has moved yet.", 14, Muted), Row(10, save, review));
+    }
+
+    static bool CanMove(MigrationPlan plan) => plan.Updates > 0 &&
+        Paths.Comparer.Equals(Path.GetPathRoot(plan.Scan.Target), Path.GetPathRoot(plan.Destination));
+    static bool NeedsHelp(Outcome status) => status is Outcome.Missing or Outcome.Review;
+
+    static string ManualNote(int links, int issues)
+    {
+        var notes = new List<string>();
+        if (links > 0) notes.Add($"You’ll need to check {Plural(links, "link")} yourself.");
+        if (issues > 0) notes.Add($"Relink couldn’t fully check {Plural(issues, "item")}.");
+        return string.Join(" ", notes);
     }
 }

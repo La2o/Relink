@@ -1,0 +1,128 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Input;
+using static Relink.Desktop.Ui;
+
+namespace Relink.Desktop;
+
+public sealed partial class MainWindow
+{
+    string? trialRoot;
+    Action? goBack;
+    Control? welcomeArt;
+    Border? welcomeCard;
+    void FitWelcome()
+    {
+        if (welcomeArt == null || welcomeCard == null) return;
+        var compact = Bounds.Height > 0 && Bounds.Height < 650;
+        welcomeArt.IsVisible = !compact;
+        welcomeCard.Padding = new(24, compact ? 19 : 32);
+    }
+    const string ClockIcon = "M3 11 A9 9 0 1 1 5 18 M3 5 V11 H9 M12 7 V12 L16 14";
+    const string HelpIcon = "M22 12 A10 10 0 1 1 2 12 A10 10 0 1 1 22 12 M9 9 C9 4 17 6 15 10 C14 12 12 11 12 14 M12 17 V17.2";
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e.Handled || busy || e.Key != Key.Escape || goBack == null) return;
+        e.Handled = true;
+        goBack();
+    }
+
+    static Control Picture()
+    {
+        var canvas = new Canvas { Width = 274, Height = 104 };
+        void Place(Control item, double x, double y, double angle = 0)
+        {
+            Canvas.SetLeft(item, x);
+            Canvas.SetTop(item, y);
+            if (angle != 0) item.RenderTransform = new RotateTransform(angle);
+            canvas.Children.Add(item);
+        }
+        void Tile(string icon, string color, string shade, int left, int top, int angle)
+        {
+            Place(Box(Icon(icon, color, 26, 2), shade, 12, new(10), "White"), left, top, angle);
+        }
+        Place(new Avalonia.Controls.Shapes.Path {
+            Data = Geometry.Parse("M42 54 C72 80 76 27 123 54 M158 52 C195 76 205 22 236 48"),
+            Stroke = Paint("#91ACF6"), StrokeThickness = 2.5, StrokeDashArray = new() { 1.4, 2.5 },
+            StrokeLineCap = PenLineCap.Round }, 0, 0);
+        Tile("M9 17 V6 L20 3 V14 M9 17 A3.5 3 0 1 1 2 17 A3.5 3 0 1 1 9 17 M20 14 A3.5 3 0 1 1 13 14 A3.5 3 0 1 1 20 14", "#7340CF", "#EFE9FF", 12, 21, -11);
+        Tile("M5 5 H19 Q22 5 22 8 V17 Q22 20 19 20 H5 Q2 20 2 17 V8 Q2 5 5 5 M10 9 L15 12.5 10 16 Z", "#2263D6", "#E2EFFF", 215, 29, 11);
+        Place(Box(new Border { Width = 104, Height = 104 }, "#F0F5FF", 52), 85, 0);
+        var folder = TargetIcon(true);
+        folder.Width = 78;
+        folder.Height = 66;
+        Place(folder, 98, 17, -5);
+        Place(Box(Brand(28), "White", 11, new(3)), 149, 57);
+        return Center(canvas);
+    }
+
+    public void Welcome()
+    {
+        job?.Cancel();
+        job = null;
+        current = null;
+        trialRoot = null;
+        example = false;
+        selected = "";
+        goBack = null;
+        Message();
+        var credit = ActionButton("", () => OpenLink("https://github.com/La2o/Relink"), flat: true);
+        credit.Content = Label("by La2o", 13, Muted);
+        credit.Padding = new(0);
+        var brand = Row(10, Brand(33), Label("Relink", 21, Ink, true), credit);
+        var tools = Row(5, ActionButton("Help", Help, HelpIcon, flat: true),
+            ActionButton("Undo a move", History, ClockIcon));
+        header.Content = Box(Columns("*,Auto", brand, tools), radius: 0, pad: new(31, 13));
+
+        var chooseFile = ActionButton("Choose a file", () => Choose(false), Ui.File);
+        var chooseFolder = ActionButton("Choose a folder", () => Choose(true), Folder, true);
+        chooseFile.Height = chooseFolder.Height = 46;
+        chooseFile.MinWidth = chooseFolder.MinWidth = 180;
+        welcomeArt = Picture();
+        var choose = Stack(20, welcomeArt, Stack(9,
+            Center(Heading("What do you want to move?", 28)),
+            Center(Detail("Drop a file or folder here to see which projects use it.", Ink))),
+            Center(Row(12, chooseFile, chooseFolder)),
+            Center(Row(7, Icon(Check, Green, 17), Label("Nothing moves until you confirm.", 14, Muted))));
+        var play = Box(Icon("M8 5 L19 12 8 19 Z", Blue, 22, 2.2), "#EAF0FF", 22, new(10));
+        play.HorizontalAlignment = HorizontalAlignment.Left;
+        play.VerticalAlignment = VerticalAlignment.Center;
+        var trial = Stack(5, Heading("New to Relink?", 17), Detail("Try moving a music folder and putting it back using practice files."));
+        trial.Margin = new(0, 0, 12, 0);
+        var tryIt = Box(Columns("54,*,Auto", play, trial,
+            ActionButton("Try an example", CopyExample, Arrow)), pad: new(22, 19), border: Line);
+        welcomeCard = Box(choose, radius: 18, border: Line);
+        FitWelcome();
+        var main = Stack(18, welcomeCard, tryIt);
+        main.MaxWidth = 766;
+        Body(main);
+        main.VerticalAlignment = VerticalAlignment.Center;
+        var support = ActionButton("", () => OpenLink("https://ko-fi.com/ygsnaffy"), flat: true);
+        support.Content = Row(7, Icon("M3 5 H17 V13 Q17 19 10 19 Q3 19 3 13 Z M17 7 H19 C24 7 24 14 17 14 M8 10 L10 12 12 10", "#E54C55", 20, 2.1), Label("Support on Ko-fi", 13, Ink, true));
+        Footer(Detail("Works with Premiere Pro, Ableton Live, OBS, web pages and Blender (check only)."), support);
+    }
+
+    void Help()
+    {
+        Subheader("How to use Relink", Welcome);
+        static Control Step(string number, string title, string text) =>
+            Columns("50,*", new Border { VerticalAlignment = VerticalAlignment.Top, HorizontalAlignment = HorizontalAlignment.Left,
+                Child = Box(Label(number, 15, Blue, true), "#EAF0FF", 18, new(12, 7)) },
+                Stack(5, Heading(title, 17), Detail(text)));
+        Body(Stack(16, Heading("Moving files without losing track of them"),
+            Detail("A video project might save the location of a song. If you move the song, the video editor may no longer find it. Relink can update those saved locations for you."),
+            Box(Stack(17,
+                Step("1", "Pick the file or folder before you move it", "Choose the song or its folder. You can also right-click it in File Explorer and choose “What depends on this?”"),
+                Step("2", "Show Relink where to look", "Add the folders where you save projects, such as your video edits. Relink only looks in the folders you choose and their subfolders."),
+                Step("3", "Plan the move", "Choose a new folder or type a new name. Relink shows what it can fix and which projects you’ll need to check yourself."),
+                Step("4", "Close your editing apps and confirm", "Keep a separate backup. Let Relink move the files and fix the links. Open your projects afterwards to check that everything works.")),
+                pad: new(22), border: Line),
+            Heading("Need to put things back?", 18),
+            Detail("Choose “Undo a move” on the start screen. Relink puts the files back and restores the projects it changed. If you edit those files afterwards, Relink will stop so you don’t lose your work.")));
+        Footer(ActionButton("Back to start", Welcome, Back, flat: true), ActionButton("Try an example", CopyExample, Arrow, true));
+    }
+}

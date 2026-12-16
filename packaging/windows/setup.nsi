@@ -24,10 +24,10 @@ VIAddVersionKey "LegalCopyright" "2026 La2o and contributors"
 !define MUI_ICON "${LOGO}"
 !define MUI_UNICON "${LOGO}"
 !define MUI_ABORTWARNING
-!define MUI_COMPONENTSPAGE_TEXT_TOP "Install Relink for your account. Choose whether to add 'What depends on this?' to the File Explorer menu. You can remove Relink from Installed apps."
+!define MUI_COMPONENTSPAGE_TEXT_TOP "Click Install to add Relink to your Start menu. Leave the second box checked to use Relink when you right-click a file or folder."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Relink.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Open Relink"
-!define MUI_FINISHPAGE_TEXT "Relink was created by La2o. Start with the sample workspace to try repair and undo on a copy.$\r$\n$\r$\nFree for noncommercial use. Commercial use requires a paid license."
+!define MUI_FINISHPAGE_TEXT "Relink is ready. Click Finish and choose 'Try an example' to practice with sample files.$\r$\n$\r$\nCreated by La2o.$\r$\n$\r$\nFree for noncommercial use. Commercial use requires a paid license."
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -48,7 +48,7 @@ VIAddVersionKey "LegalCopyright" "2026 La2o and contributors"
   ${EndIf}
 !macroend
 
-Section "Relink desktop and command line" Program
+Section "Relink and Start menu shortcut" Program
   SectionIn RO
   SetRegView 64
   SetShellVarContext current
@@ -69,7 +69,7 @@ Section "Relink desktop and command line" Program
   WriteRegDWORD HKCU "${ARP}" "NoRepair" 1
 SectionEnd
 
-Section "File Explorer right-click action" Menus
+Section "Add 'What depends on this?' to the right-click menu" Menus
   !insertmacro SetMenu "*"
   !insertmacro SetMenu "Directory"
 SectionEnd
@@ -105,7 +105,7 @@ Function .onInit
 FunctionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
-  !insertmacro MUI_DESCRIPTION_TEXT ${Program} "Install the app, CLI, examples and Start menu shortcut for this account."
+  !insertmacro MUI_DESCRIPTION_TEXT ${Program} "Install Relink for this Windows account. You can remove it later in Installed apps."
   !insertmacro MUI_DESCRIPTION_TEXT ${Menus} "Check a file or folder from Explorer. On Windows 11, use Show more options."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 

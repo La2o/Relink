@@ -1,0 +1,65 @@
+# Relink details
+
+[Back to the quick start](../README.md)
+
+## What Relink can check
+
+| Reader | Paths checked | Repair limits |
+| --- | --- | --- |
+| Premiere Pro | Media FilePath, ActualMediaFilePath and RelativePath in plain or gzip XML | Simple UTF-8 text fields only. No dynamic links or opaque plugin data. |
+| Ableton Live | FileRef Path and project-relative RelativePath in plain or gzip .als sets | Relative paths use the set directory. Nested sets, older encodings and pack paths may be missed. |
+| Blender | Candidate embedded paths in plain, gzip or Zstandard .blend files | Check only. Packed, stale or unused paths may appear. |
+| Web | HTML src, href, poster, object data, CSS url() and inline styles | Counts files individually. Skips custom HTML bases, root URLs, remote URLs and generated code. |
+| OBS Studio | Local source settings, slideshows and playlists in scene collection JSON | Counts collections. Relative paths use the collection directory. |
+
+Repeated mentions of a stored value in the same field count once per project. Repair covers all matching occurrences. Absolute and relative fields for one asset may both appear. Preview also checks references pointing out of a moving project. Applications can have fallback paths.
+
+Scans recurse through the selected folders. Unsupported formats, .git, .svn, node_modules, links, offline items and network references are excluded. Scan limits after decompression are 16 MiB for web and JSON, 256 MiB for XML and 1 GiB for Blender. Repair requires UTF-8 and limits project files and expanded XML to 64 MiB. A clean scan cannot rule out undetected dependencies.
+
+
+## What happens during a move
+
+Relink rescans, checks project hashes, prepares and reparses each edit, and backs up the original projects before moving. It verifies the displaced file during each replacement. If an update fails, it attempts to roll back the batch. There must be at least one supported update. Use a local destination on the same volume. Linked and offline items in the moved tree are refused. Scans may read large files and repair hashes the entire moved selection.
+
+Choose **Undo a move → Undo → Put files back** to put the files back and restore the original project bytes. Relink remembers moves after you close the app. Undo stops if the old location is occupied, a backup is damaged, or project or asset contents changed. For interrupted operations, close your editing applications and use **Finish restoring** under **Undo a move**. Do not discard backups if recovery stops. Undo restores the file contents. File dates, permissions and hard links may differ.
+
+On Windows, `%LOCALAPPDATA%\Relink` holds folder settings, trial copies and **History**. The history folder contains private project backups and path records. It stays on disk after uninstall. Deleting it removes your ability to undo.
+
+
+
+## Explorer menu for portable copies
+
+In PowerShell in the extracted folder, run `.\Explorer.ps1` to add **What depends on this?** for your Windows account. Run `.\Explorer.ps1 -Remove` before moving or deleting that portable copy. Add `-WhatIf` to preview the change. The Windows installer has a checkbox for this option.
+
+## Command line
+
+Use `--root` once for each folder where you want to look for projects. By default the CLI only scans and simulates. These PowerShell examples use the portable folder.
+
+```powershell
+.\relink-cli.exe .\Examples\Assets\Music --root .\Examples
+.\relink-cli.exe .\Examples\Assets\Music --root .\Examples --to .\Examples\Assets\Sound --save .\music.plan.json
+```
+
+To perform an actual move on your own workspace, review the preview first. Replace the example locations and ID below. Add `--allow-review` only if you accept leaving flagged paths unresolved. Saved plans cannot be executed.
+
+```powershell
+.\relink-cli.exe .\Music --root .\Projects --to .\Sound
+.\relink-cli.exe .\Music --root .\Projects --to .\Sound --apply
+.\relink-cli.exe --history
+.\relink-cli.exe --undo MOVE_ID
+```
+
+Use `--json` for machine-readable results. Exit codes are 0 for success, 1 for errors, 2 for a partial scan and 130 for cancellation.
+
+## Build and test
+
+Install the .NET 10 SDK. The engine and Avalonia desktop app target Windows, Linux and macOS. Run the tests without a display. Omit the screenshots directory to run core checks only.
+
+```powershell
+dotnet build
+dotnet run --project tests/Relink.Tests -- artifacts/screens
+dotnet run --project src/Relink.Desktop
+dotnet run --project src/Relink.Cli -- Examples/Assets/Music --root Examples
+```
+
+On Windows x64, run `.\Publish-Windows.ps1` with PowerShell 7 to generate the installer, ZIP and SHA-256 checksums. The script can use a local NSIS compiler or fetch a checksum-verified portable copy.

@@ -32,9 +32,15 @@ internal static class Ui
             VerticalAlignment = VerticalAlignment.Center };
     internal static TextBlock Detail(string text, string color = Muted)
     {
-        var t = Label(text, 13, color);
+        var t = Label(text, 14, color);
         t.TextWrapping = TextWrapping.Wrap;
         return t;
+    }
+    internal static TextBlock Location(string path, string color = Muted)
+    {
+        // Allow lines to break at folder boundaries and keep the exact location available.
+        var display = path.Replace("\\", "\\\u200B").Replace("/", "/\u200B");
+        return Hint(Detail(display, color), path);
     }
     internal static Control Icon(string data, string color = Ink, double size = 18, double thickness = 1.8)
         => new Viewbox { Height = size, Width = size, VerticalAlignment = VerticalAlignment.Center,
@@ -72,14 +78,15 @@ internal static class Ui
         var color = primary ? "White" : Ink;
         var button = new Button
         {
-            Content = icon == null ? Label(text, 13, color, true) : text == "" ? Icon(icon, color)
-                : Row(8, Icon(icon, color), Label(text, 13, color, true)),
+            Content = icon == null ? Label(text, 14, color, true) : text == "" ? Icon(icon, color)
+                : Row(8, Icon(icon, color), Label(text, 14, color, true)),
             BorderBrush = Paint(primary ? Blue : Line), BorderThickness = new(flat ? 0 : 1),
             Background = Paint(primary ? Blue : flat ? "Transparent" : "White"), CornerRadius = new(8),
-            Padding = new(text == "" ? 10 : 14, 0), Height = primary ? 42 : 38,
+            Padding = new(text == "" ? 10 : 14, 0), Height = primary ? 44 : 40,
             HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center, Cursor = new(Avalonia.Input.StandardCursorType.Hand)
         };
+        if (text != "") AutomationProperties.SetName(button, text);
         if (primary) button.Classes.Add("accent");
         button.Click += (_, _) => action();
         return button;
@@ -90,6 +97,20 @@ internal static class Ui
         ToolTip.SetTip(control, text);
         AutomationProperties.SetName(control, text);
         return control;
+    }
+
+    internal static T Center<T>(T item) where T : Control
+    {
+        item.HorizontalAlignment = HorizontalAlignment.Center;
+        if (item is TextBlock text) text.TextAlignment = TextAlignment.Center;
+        return item;
+    }
+
+    internal static TextBlock Heading(string text, double size = 24)
+    {
+        var title = Label(text, size, Ink, true);
+        title.TextWrapping = TextWrapping.Wrap;
+        return title;
     }
 
     internal static Control Brand(double size) => Box(Icon(

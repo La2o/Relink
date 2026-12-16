@@ -52,4 +52,32 @@ public static class Reports
         using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
         file.Write(bytes);
     }
+
+    public static void SaveSummary(string path, MigrationPlan plan)
+    {
+        using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+        using var summary = new StreamWriter(file);
+        summary.WriteLine("Relink move preview");
+        summary.WriteLine("This report does not move or change any files.");
+        summary.WriteLine($"From   {plan.Scan.Target}");
+        summary.WriteLine($"To     {plan.Destination}");
+        summary.WriteLine($"Projects to update     {plan.EditableProjects}");
+        summary.WriteLine($"Links to fix           {plan.Updates}");
+        summary.WriteLine($"Links to check by hand {plan.Manual}");
+        foreach (var root in plan.Scan.Roots) summary.WriteLine($"Searched   {root}");
+        foreach (var issue in plan.Scan.Issues) summary.WriteLine($"Could not fully check   {issue.Path}   {issue.Reason}");
+        foreach (var project in plan.Changes.GroupBy(c => c.Original.Project, Paths.Comparer))
+        {
+            summary.WriteLine();
+            summary.WriteLine(project.Key);
+            foreach (var c in project)
+                summary.WriteLine(c.Status switch
+                {
+                    Outcome.Update => $"  Fix link   {c.Original.Asset}  →  {c.AssetAfter}",
+                    Outcome.Preserved => $"  Should still work   {c.AssetAfter}",
+                    Outcome.Missing => $"  Already missing   {c.Original.Asset}",
+                    _ => $"  Check this yourself   {c.Original.Asset}  →  {c.AssetAfter}"
+                });
+        }
+    }
 }
