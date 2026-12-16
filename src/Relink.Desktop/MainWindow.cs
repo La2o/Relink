@@ -22,9 +22,12 @@ public sealed partial class MainWindow : Window
     CancellationTokenSource? job;
     string? expanded;
     int page;
+    readonly Migrations migrations;
+    bool busy;
 
-    public MainWindow(string? target = null, bool autoStart = true)
+    public MainWindow(string? target = null, bool autoStart = true, Migrations? service = null)
     {
+        migrations = service ?? new();
         Title = "Relink";
         using var icon = AssetLoader.Open(new Uri("avares://Relink/Relink.ico"));
         Icon = new WindowIcon(icon);
@@ -53,11 +56,13 @@ public sealed partial class MainWindow : Window
             e.DragEffects = e.DataTransfer.TryGetFiles() == null ? DragDropEffects.None : DragDropEffects.Copy);
         AddHandler(DragDrop.DropEvent, (_, e) =>
         {
+            if (busy) return;
             var files = e.DataTransfer.TryGetFiles()?.ToList();
             if (files?.Count == 1 && files[0].TryGetLocalPath() is { } path) Select(path);
             else Message("Drop a single local file or folder.");
         });
         Closed += (_, _) => job?.Cancel();
+        Closing += (_, e) => { if (busy) e.Cancel = true; };
         if (autoStart) Opened += (_, _) =>
         {
             try { folders = Scope.Load(); }
@@ -151,7 +156,9 @@ public sealed partial class MainWindow : Window
         var rescan = Hint(ActionButton("", RunScan, Refresh, flat: true), "Scan again");
         var support = ActionButton("", () => OpenLink("https://ko-fi.com/ygsnaffy"), flat: true);
         support.Content = Row(7, Icon("M3 5 H17 V13 Q17 19 10 19 Q3 19 3 13 Z M17 7 H19 C24 7 24 14 17 14 M8 10 L10 12 12 10", "#E54C55", 20, 2.1), Label("Support on Ko-fi", 13, Ink, true));
-        var buttons = Row(9, support, ActionButton("Scan folders", EditFolders, Settings), rescan);
+        var history = ActionButton("History", History,
+            "M3 11 A9 9 0 1 1 5 18 M3 5 V11 H9 M12 7 V12 L16 14", flat: true);
+        var buttons = Row(7, support, history, ActionButton("Scan folders", EditFolders, Settings), rescan);
         header.Content = Box(Columns("*,Auto", brand, buttons), radius: 0, pad: new(31, 12));
     }
 

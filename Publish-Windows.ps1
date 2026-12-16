@@ -2,8 +2,10 @@
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
-    $out = Join-Path $PSScriptRoot 'artifacts\win-x64'
-    $zip = Join-Path $PSScriptRoot 'artifacts\Relink-0.1.0-win-x64.zip'
+    $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
+    # Never package stale files, modified samples or user output from an older portable build.
+    $out = Join-Path $PSScriptRoot ("artifacts\stage\" + [guid]::NewGuid().ToString('N'))
+    $zip = Join-Path $PSScriptRoot 'artifacts\Relink-Windows-x64.zip'
     foreach ($project in 'Relink.Desktop','Relink.Cli') {
         dotnet publish "src/$project" -c Release -r win-x64 --self-contained true -o $out -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None
         if ($LASTEXITCODE) { throw "Publishing $project failed." }
@@ -28,7 +30,13 @@ try {
     }
     if (-not (Test-Path "$out/Examples/Projects/Trailer.prproj")) { throw 'Sample workspace missing.' }
     Compress-Archive -Path "$out\*" -DestinationPath $zip -Force
-    Get-FileHash $zip -Algorithm SHA256
+    & ./packaging/windows/build.ps1 -Payload $out -Version $version
+    $digests = foreach ($file in 'Relink-Windows-x64-Setup.exe','Relink-Windows-x64.zip') {
+        (Get-FileHash "artifacts/$file" -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $file
+    }
+    Set-Content artifacts/SHA256SUMS.txt $digests -Encoding ascii
+    Write-Output $digests
+    Write-Output "Portable build $out"
 } finally {
     Pop-Location
 }

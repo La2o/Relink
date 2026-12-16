@@ -1,0 +1,184 @@
+using System.Text.Json;
+using static Relink.Core.MigrationFiles;
+
+namespace Relink.Core;
+
+public enum MoveState { Prepared, Applied, Restoring, Undone, Aborted }
+public record ProjectBackup(string BeforePath, string AfterPath, string BeforeHash, string AfterHash);
+public record Receipt(string Id, DateTimeOffset Created, string Source, string Destination, bool Folder,
+    int Updates, int Manual, List<ProjectBackup> Projects, string Fingerprint, MoveState State);
+
+public sealed class Migrations(string? historyDirectory = null)
+{
+    public string HistoryDirectory { get; } = Paths.Full(historyDirectory ?? Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Relink", "History"));
+
+    string Job(string id)
+    {
+        if (!Guid.TryParseExact(id, "N", out _)) throw new ArgumentException("Invalid history ID.");
+        return Path.Combine(HistoryDirectory, id);
+    }
+
+    FileStream Lock()
+    {
+        Directory.CreateDirectory(HistoryDirectory);
+        CheckPath(HistoryDirectory);
+        return new FileStream(Path.Combine(HistoryDirectory, "writer.lock"),
+            FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+    }
+
+    public IEnumerable<Receipt> History()
+    {
+        if (!Directory.Exists(HistoryDirectory)) return [];
+        return Directory.GetDirectories(HistoryDirectory).Select(Path.GetFileName)
+            .Where(id => Guid.TryParseExact(id, "N", out _) && File.Exists(Path.Combine(Job(id!), "receipt.json")))
+            .Select(id => Read(id!)).Where(r => r.State != MoveState.Aborted)
+            .OrderByDescending(r => r.Created).ToArray();
+    }
+
+    Receipt Read(string id)
+    {
+        var path = Path.Combine(Job(id), "receipt.json");
+        CheckPath(path);
+        var receipt = JsonSerializer.Deserialize<Receipt>(File.ReadAllBytes(path), Reports.Options);
+        if (receipt == null || receipt.Id != id) throw new InvalidDataException("Invalid undo record.");
+        return receipt;
+    }
+
+    Receipt Record(Receipt receipt, MoveState state)
+    {
+        receipt = receipt with { State = state };
+        var path = Path.Combine(Job(receipt.Id), "receipt.json");
+        var temp = path + "." + Guid.NewGuid().ToString("N");
+        WriteNew(temp, JsonSerializer.SerializeToUtf8Bytes(receipt, Reports.Options));
+        File.Move(temp, path, overwrite: true);
+        return receipt;
+    }
+
+    public Receipt Apply(MigrationPlan preview, bool allowReview = false, CancellationToken token = default)
+    {
+        var scan = preview.Scan;
+        var from = scan.Target;
+        var dest = preview.Destination;
+        if (Paths.Inside(HistoryDirectory, from) || Paths.Inside(HistoryDirectory, dest) ||
+            Paths.Inside(from, HistoryDirectory) || Paths.Inside(dest, HistoryDirectory) ||
+            Paths.Inside(Paths.Full(AppContext.BaseDirectory), from))
+            throw new IOException("The move would affect Relink or its undo history.");
+        if (!Paths.Comparer.Equals(Path.GetPathRoot(from), Path.GetPathRoot(dest)))
+            throw new IOException("Choose a destination on the same drive.");
+        CheckPath(from);
+        RequireVacant(dest);
+        using var writer = Lock();
+        // Only a live scan is actionable. A saved JSON report is never trusted as write instructions.
+        var fresh = new Scanner().Inspect(from, scan.Roots, token);
+        var plan = Planner.Preview(fresh, dest);
+        if (fresh.Folder != scan.Folder || !plan.Changes.SequenceEqual(preview.Changes) ||
+            !fresh.Issues.SequenceEqual(scan.Issues) ||
+            fresh.ProjectHashes.Any(p => scan.ProjectHashes.GetValueOrDefault(p.Key) != p.Value))
+            throw new IOException("Dependencies changed since preview. Scan again before moving.");
+        if (plan.Updates == 0) throw new InvalidOperationException("No supported paths need repair.");
+        if (!allowReview && (plan.Manual > 0 || fresh.Issues.Count > 0))
+            throw new InvalidOperationException("Some paths require manual review. Review them before proceeding.");
+
+        string id = Guid.NewGuid().ToString("N");
+        string dir = Job(id);
+        Directory.CreateDirectory(dir);
+        var projects = new List<ProjectBackup>();
+        foreach (var group in plan.Changes.Where(c => c.Status == Outcome.Update)
+                     .GroupBy(c => c.Original.Project, Paths.Comparer))
+        {
+            token.ThrowIfCancellationRequested();
+            string path = group.Key;
+            CheckPath(path);
+            if (Paths.Inside(path, HistoryDirectory) || fresh.Issues.Any(i => Paths.Comparer.Equals(i.Path, path)))
+                throw new IOException($"Cannot repair a partial scan or internal file. {path}");
+            if (new FileInfo(path) is { IsReadOnly: true } or { Length: > 64 * 1024 * 1024 })
+                throw new IOException($"Project is read-only or larger than 64 MiB. {path}");
+            var bytes = File.ReadAllBytes(path);
+            var hash = Hash(bytes);
+            if (hash != scan.ProjectHashes.GetValueOrDefault(path))
+                throw new IOException($"Project changed after scanning. {path}");
+            var next = ProjectEditor.Rewrite(bytes, group.ToList());
+            var index = projects.Count;
+            WriteNew(Path.Combine(dir, $"{index}.original"), bytes);
+            WriteNew(Path.Combine(dir, $"{index}.updated"), next);
+            projects.Add(new(path, group.First().ProjectAfter, hash, Hash(next)));
+        }
+
+        var tree = Fingerprint(from, projects, false, token);
+        foreach (var p in projects)
+            if (HashFile(p.BeforePath) != p.BeforeHash) throw new IOException($"Project changed. {p.BeforePath}");
+        token.ThrowIfCancellationRequested();
+        var receipt = new Receipt(id, DateTimeOffset.UtcNow, from, dest, scan.Folder,
+            plan.Updates, plan.Manual, projects, tree, MoveState.Prepared);
+        Record(receipt, MoveState.Prepared);
+        try { Move(from, dest, scan.Folder); }
+        catch { Record(receipt, MoveState.Aborted); throw; }
+
+        try
+        {
+            foreach (var c in plan.Changes.Where(c => c.Status == Outcome.Update))
+                if (!Path.Exists(c.AssetAfter)) throw new IOException($"Asset missing after move. {c.AssetAfter}");
+            for (int i = 0; i < projects.Count; i++)
+            {
+                var p = projects[i];
+                Replace(p.AfterPath, p.BeforeHash, Path.Combine(dir, $"{i}.updated"), p.AfterHash);
+            }
+            return Record(receipt, MoveState.Applied);
+        }
+        catch (Exception failure)
+        {
+            try { Restore(receipt); }
+            catch (Exception recovery)
+            {
+                throw new IOException($"Repair interrupted. Open History and recover {id}. {failure.Message} {recovery.Message}", failure);
+            }
+            throw new IOException($"Move rolled back. {failure.Message}", failure);
+        }
+    }
+
+    public Receipt Undo(string id)
+    {
+        using var writer = Lock();
+        var receipt = Read(id);
+        if (receipt.State is not (MoveState.Applied or MoveState.Prepared or MoveState.Restoring))
+            throw new InvalidOperationException("This move is no longer pending.");
+        return Restore(receipt);
+    }
+
+    Receipt Restore(Receipt r)
+    {
+        var dir = Job(r.Id);
+        // A crash may have occurred before the rename, or just after reversing it.
+        var returned = r.State != MoveState.Applied && !Path.Exists(r.Destination) && Path.Exists(r.Source);
+        string root = returned ? r.Source : r.Destination;
+        RequireVacant(returned ? r.Destination : r.Source);
+        if (Fingerprint(root, r.Projects, !returned) != r.Fingerprint)
+            throw new IOException("Moved contents changed. Undo would move new or edited files.");
+        for (int i = 0; i < r.Projects.Count; i++)
+        {
+            var p = r.Projects[i];
+            var path = returned ? p.BeforePath : p.AfterPath;
+            var backup = Path.Combine(dir, $"{i}.original");
+            CheckPath(backup);
+            CheckPath(path);
+            if (HashFile(backup) != p.BeforeHash) throw new IOException($"Backup is damaged. {backup}");
+            var hash = HashFile(path);
+            if (returned ? hash != p.BeforeHash :
+                hash != p.AfterHash && (r.State == MoveState.Applied || hash != p.BeforeHash))
+                throw new IOException($"Undo stopped because this project changed. {path}");
+        }
+        if (!returned)
+        {
+            Record(r, MoveState.Restoring);
+            for (int i = r.Projects.Count - 1; i >= 0; i--)
+            {
+                var p = r.Projects[i];
+                if (HashFile(p.AfterPath) != p.BeforeHash)
+                    Replace(p.AfterPath, p.AfterHash, Path.Combine(dir, $"{i}.original"), p.BeforeHash);
+            }
+            Move(r.Destination, r.Source, r.Folder);
+        }
+        return Record(r, MoveState.Undone);
+    }
+}

@@ -11,7 +11,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
 
-internal static class Program
+internal static partial class Program
 {
     static int passed;
     static void Check(bool condition, string test)
@@ -37,17 +37,22 @@ internal static class Program
         var scan = new Scanner().Inspect(Path.Combine(examples, "Assets", "Music"), [examples]);
         Check(scan.Issues.Count == 0 && scan.Projects == 15 && scan.Findings.Count == 36
             && scan.Assets == 9 && scan.Findings.All(f => f.Exists), "sample workspace");
-        if (args.Length > 0) Render(scan, args[0]);
+        if (args.Length > 0)
+        {
+            var ui = Directory.CreateTempSubdirectory("Relink-ui-");
+            try { Render(scan, args[0], new Migrations(Path.Combine(ui.FullName, "History"))); }
+            finally { ui.Delete(true); }
+        }
         Console.WriteLine($"{passed} checks passed.");
     }
 
-    static void Render(Scan scan, string dir)
+    static void Render(Scan scan, string dir, Migrations service)
     {
         Directory.CreateDirectory(dir);
         AppBuilder.Configure<App>().UseSkia().WithInterFont()
             .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
             .SetupWithoutStarting();
-        var window = new MainWindow(autoStart: false);
+        var window = new MainWindow(autoStart: false, service: service);
         window.ShowScan(scan, true);
         window.Show();
         void Frame(string name)
@@ -86,6 +91,34 @@ internal static class Program
         Click("Preview changes");
         Frame("Move");
         Check(controls.Any(t => t.Text == "Create migration plan"), "open simulation");
+        Click("Try on a copy");
+        Frame("Trial");
+        Click("Review repair");
+        Frame("Review");
+        Check(!controls.Single(t => t.Text == "Move and repair").IsEffectivelyEnabled, "unresolved paths require consent");
+        Click("Continue with these items left for manual review");
+        Click("Move and repair");
+        void AwaitScreen(string title)
+        {
+            for (int n = 0; n < 500 && !controls.Any(t => t.Text == title); n++)
+            {
+                Thread.Sleep(10);
+                Dispatcher.UIThread.RunJobs();
+            }
+            if (!controls.Any(t => t.Text == title))
+                throw new Exception("Unexpected screen: " + string.Join(" | ", controls.Select(t => t.Text)));
+            Frame(title);
+        }
+        AwaitScreen("Repair complete");
+        var receipt = service.History().Single();
+        Check(receipt.State == MoveState.Applied && receipt.Updates == 31 && Directory.Exists(scan.Target), "interactive trial preserves shipped example");
+        Click("History");
+        Frame("History");
+        Click("Undo");
+        Frame("Undo");
+        Click("Restore and undo");
+        AwaitScreen("Undo complete");
+        Check(service.History().Single().State == MoveState.Undone, "interactive undo from history");
         window.Width = 740;
         window.Height = 540;
         window.ShowScan(scan, true);
@@ -143,6 +176,7 @@ internal static class Program
         Check(plan.Changes.Any(c => c.ProposedValue == "New%20folder/Blue%20Note.wav?v=3#clip"), "URL encoding and suffix");
         Check(plan.Changes.All(c => Paths.Comparer.Equals(c.AssetAfter, Paths.Resolve(c.ProjectAfter,
             c.Original.Link with { Value = c.ProposedValue }))), "new references resolve to intended assets");
+        TestMigration(root, plan);
         Check(Paths.Resolve(FileIn("site.html"), Paths.Local(new Uri(asset).AbsoluteUri, "file")) == asset, "file URI");
         Reject<ArgumentException>(() => Planner.Preview(scan, asset), "identical destination");
         Reject<ArgumentException>(() => Planner.Preview(plan.Scan, FileIn("Music/child")), "nested destination");

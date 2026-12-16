@@ -6,10 +6,14 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
     Console.WriteLine("""
         Relink was created by La2o • https://github.com/La2o/Relink
         relink-cli TARGET --root FOLDER [--root FOLDER ...] [--json]
-                          [--to NEW_PATH [--save NEW_PLAN.json]]
+                          [--to NEW_PATH [--save NEW_PLAN.json | --apply [--allow-review]]]
+        relink-cli --history [--json]
+        relink-cli --undo MOVE_ID [--json]
 
         Scan selected folders for references. NEW_PATH includes the file or folder name.
-        Only --save writes a file. No projects or assets are modified.
+        Default is preview only. --apply moves the selection and repairs supported links.
+        Close project applications first. --allow-review accepts unresolved paths or scan issues.
+        --undo restores projects and reverses the move. Use --history to find the ID.
         Exit codes 0 complete, 1 error, 2 incomplete scan, 130 cancelled.
         """);
     return args.Length == 0 ? 1 : 0;
@@ -17,9 +21,26 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
 
 try
 {
+    var migrations = new Migrations();
+    static void PrintReceipt(Receipt r)
+    {
+        Console.WriteLine($"{r.Id}  {r.State}  {r.Created:u}");
+        Console.WriteLine($"  {r.Source} -> {r.Destination}");
+        Console.WriteLine($"  {r.Updates} paths in {r.Projects.Count} projects, {r.Manual} manual");
+    }
+    if (args[0] is "--history" or "--undo")
+    {
+        int required = args[0] == "--history" ? 1 : 2;
+        bool outputJson = args.Length == required + 1 && args[^1] == "--json";
+        if (!outputJson && args.Length != required) throw new ArgumentException("Invalid arguments. See --help.");
+        var entries = required == 1 ? migrations.History().ToArray() : [migrations.Undo(args[1])];
+        if (outputJson) Console.WriteLine(JsonSerializer.Serialize(entries, Reports.Options));
+        else foreach (var entry in entries) PrintReceipt(entry);
+        return 0;
+    }
     List<string> roots = [];
     string? dest = null, save = null;
-    bool json = false;
+    bool json = false, apply = false, allowReview = false;
     for (int i = 1; i < args.Length; i++)
     {
         string Value() => ++i < args.Length && !args[i].StartsWith("--")
@@ -30,14 +51,29 @@ try
             case "--to": dest = Value(); break;
             case "--save": save = Value(); break;
             case "--json": json = true; break;
+            case "--apply": apply = true; break;
+            case "--allow-review": allowReview = true; break;
             default: throw new ArgumentException($"Unknown option {args[i]}");
         }
     }
     if (save != null && dest == null) throw new ArgumentException("--save requires --to.");
+    if (apply && (dest == null || save != null)) throw new ArgumentException("--apply requires --to and cannot be combined with --save.");
+    if (allowReview && !apply) throw new ArgumentException("--allow-review requires --apply.");
     using var cancel = new CancellationTokenSource();
     Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancel.Cancel(); };
     var scan = new Scanner().Inspect(args[0], roots, cancel.Token);
     var plan = dest == null ? null : Planner.Preview(scan, dest);
+    if (apply)
+    {
+        var result = migrations.Apply(plan!, allowReview, cancel.Token);
+        if (json) Console.WriteLine(JsonSerializer.Serialize(result, Reports.Options));
+        else
+        {
+            PrintReceipt(result);
+            Console.WriteLine($"Undo with relink-cli --undo {result.Id}");
+        }
+        return 0;
+    }
     if (plan != null && save != null) Reports.Save(save, plan);
     if (json) Console.WriteLine(JsonSerializer.Serialize<object>((object?)plan ?? scan, Reports.Options));
     else

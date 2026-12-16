@@ -9,7 +9,7 @@ public sealed class WebFiles(bool stylesheet = false) : IProjectReader
     public string Format => "Web";
     public string[] Extensions => stylesheet ? [".css"] : [".html", ".htm"];
     static readonly Regex Css = new(
-        """(?s)/\*.*?\*/|url\(\s*(?:"([^"]*)"|'([^']*)'|([^)'" \t\r\n]+))\s*\)""",
+        """(?s)/\*.*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|(?<![\w-])url\(\s*(?:"([^"]*)"|'([^']*)'|([^)'" \t\r\n]+))\s*\)""",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(500));
 
     static Reference Url(string raw, string field)
@@ -19,22 +19,33 @@ public sealed class WebFiles(bool stylesheet = false) : IProjectReader
             ? Paths.Local(value, field) : new(value, field, LinkStyle.Web);
     }
 
-    static IEnumerable<Reference> Styles(string css)
+    internal record Location(Reference Link, int Start, int Length, bool Html);
+
+    static IEnumerable<Location> Styles(string css, int start, bool html = false)
     {
         foreach (Match match in Css.Matches(css))
         {
             for (var i = 1; i <= 3; i++)
-                if (match.Groups[i].Success) yield return Url(match.Groups[i].Value, "url()");
+            {
+                var group = match.Groups[i];
+                if (group.Success)
+                    yield return new(Url(html ? WebUtility.HtmlDecode(group.Value) : group.Value, "url()"),
+                        start + group.Index, group.Length, html);
+            }
         }
     }
 
     public IEnumerable<Reference> Read(Stream input)
     {
-        using var reader = new StreamReader(input);
-        var text = reader.ReadToEnd();
+        using var reader = new StreamReader(input, leaveOpen: true);
+        foreach (var location in Locate(reader.ReadToEnd())) yield return location.Link;
+    }
+
+    internal IEnumerable<Location> Locate(string text)
+    {
         if (stylesheet)
         {
-            foreach (var link in Styles(text)) yield return link;
+            foreach (var link in Styles(text, 0)) yield return link;
             yield break;
         }
         var document = new HtmlDocument { OptionMaxNestedChildNodes = 256 };
@@ -44,14 +55,14 @@ public sealed class WebFiles(bool stylesheet = false) : IProjectReader
         foreach (var node in document.DocumentNode.Descendants())
         {
             if (node.Name == "style")
-                foreach (var link in Styles(node.InnerHtml)) yield return link;
+                foreach (var link in Styles(node.InnerHtml, node.InnerStartIndex)) yield return link;
             foreach (var attr in node.Attributes)
             {
-                var value = WebUtility.HtmlDecode(attr.Value);
                 if (attr.Name is "src" or "href" or "poster" || node.Name == "object" && attr.Name == "data")
-                    yield return Url(value, node.Name + "@" + attr.Name);
+                    yield return new(Url(WebUtility.HtmlDecode(attr.Value), node.Name + "@" + attr.Name),
+                        attr.ValueStartIndex, attr.ValueLength, true);
                 else if (attr.Name == "style")
-                    foreach (var link in Styles(value)) yield return link;
+                    foreach (var link in Styles(attr.Value, attr.ValueStartIndex, true)) yield return link;
             }
         }
     }

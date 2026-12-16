@@ -90,13 +90,13 @@ public sealed partial class MainWindow
         Footer(Label($"{scan.Inspected} files checked", 13, Muted), ActionButton("Done", Results, Check, true));
     }
 
-    public void Preview()
+    public void Preview(string? destination = null)
     {
         var scan = current!;
         Subheader("Preview changes", Results);
         var name = Path.GetFileName(selected);
         var proposed = scan.Folder ? name + " - moved" : Path.GetFileNameWithoutExtension(name) + " - moved" + Path.GetExtension(name);
-        var input = new TextBox { Text = Path.Combine(Path.GetDirectoryName(selected) ?? selected, proposed),
+        var input = new TextBox { Text = destination ?? Path.Combine(Path.GetDirectoryName(selected) ?? selected, proposed),
             FontSize = 13, CornerRadius = new(7), VerticalContentAlignment = VerticalAlignment.Center, Height = 39 };
         var browse = ActionButton("Choose parent", async () =>
         {
@@ -121,7 +121,13 @@ public sealed partial class MainWindow
                 Message($"Saved {filePath}", true);
             }
             catch (Exception e) { Message(e.Message); }
-        }, Save, true);
+        }, Save);
+        var repair = ActionButton(example ? "Try on a copy" : "Review repair", () =>
+        {
+            if (example) { CopyExample(); return; }
+            if (plan != null && input.Text != null && Paths.Full(input.Text) == plan.Destination)
+                ConfirmRepair(plan);
+        }, Arrow, true);
         void ShowPage()
         {
             if (plan == null) return;
@@ -165,10 +171,11 @@ public sealed partial class MainWindow
                 changes.Children.Add(Detail(e.Message, Amber));
             }
             save.IsEnabled = plan != null;
+            repair.IsEnabled = example || plan is { Updates: > 0 };
         }
         input.TextChanged += (_, _) => Calculate();
         Calculate();
         Body(Stack(22, Box(top, pad: new(20), border: Line), changes));
-        Footer(Label("Simulation only   ·   Nothing will be moved", 13, Muted), save);
+        Footer(Label(example ? "Example   ·   Originals stay untouched" : "Preview   ·   No changes yet", 13, Muted), Row(10, save, repair));
     }
 }

@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
@@ -26,6 +27,7 @@ public class Scanner(params IProjectReader[] readers)
         var issues = new List<ScanIssue>();
         var found = new List<Finding>();
         var outgoing = new List<Finding>();
+        var hashes = new Dictionary<string, string>(Paths.Comparer);
         var inspected = 0;
         while (pending.TryPop(out var dir))
         {
@@ -58,6 +60,7 @@ public class Scanner(params IProjectReader[] readers)
                     {
                         using var file = File.OpenRead(item.FullName);
                         using var input = Open(file, reader, token);
+                        var affected = false;
                         var unique = new HashSet<Reference>();
                         foreach (var link in reader.Read(input))
                         {
@@ -68,6 +71,12 @@ public class Scanner(params IProjectReader[] readers)
                             var incoming = Paths.Inside(asset, target);
                             if (!incoming && !Paths.Inside(item.FullName, target)) continue;
                             (incoming ? found : outgoing).Add(new(item.FullName, reader.Format, link, asset, Path.Exists(asset)));
+                            affected = true;
+                        }
+                        if (affected && reader is not Blender)
+                        {
+                            file.Position = 0;
+                            hashes[item.FullName] = Convert.ToHexString(SHA256.HashData(file));
                         }
                     }
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException
@@ -85,7 +94,7 @@ public class Scanner(params IProjectReader[] readers)
         }
         return new(target, folder, roots, inspected,
             found.OrderBy(f => f.Format).ThenBy(f => f.Project).ThenBy(f => f.Asset).ToList(),
-            outgoing.OrderBy(f => f.Project).ThenBy(f => f.Asset).ToList(), issues);
+            outgoing.OrderBy(f => f.Project).ThenBy(f => f.Asset).ToList(), issues) { ProjectHashes = hashes };
     }
 
     static Stream Open(FileStream file, IProjectReader reader, CancellationToken token)
