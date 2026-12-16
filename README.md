@@ -10,34 +10,34 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/La2o/Relink/releases"><img src="https://img.shields.io/github/v/release/La2o/Relink?include_prereleases&amp;style=flat&amp;labelColor=172744&amp;color=2069eb&amp;label=preview" alt="Latest preview"></a>
+  <a href="https://github.com/La2o/Relink/releases"><img src="https://img.shields.io/github/v/release/La2o/Relink?style=flat&amp;labelColor=172744&amp;color=2069eb&amp;label=release" alt="Latest release"></a>
   <a href="https://github.com/La2o/Relink/actions/workflows/ci.yml"><img src="https://github.com/La2o/Relink/actions/workflows/ci.yml/badge.svg?branch=main" alt="Desktop and CLI tests"></a>
   <a href="https://github.com/La2o/Relink/releases"><img src="https://img.shields.io/github/downloads/La2o/Relink/total?style=flat&amp;labelColor=172744&amp;color=007f78&amp;label=all%20downloads&amp;displayAssetName=false" alt="All release asset downloads"></a>
-  <a href="https://github.com/La2o/Relink/releases/tag/v1.0.0-rc.1"><img src="https://img.shields.io/github/downloads/La2o/Relink/v1.0.0-rc.1/total?style=flat&amp;labelColor=172744&amp;color=6446ce&amp;label=latest%20preview%20downloads&amp;displayAssetName=false" alt="Latest preview downloads"></a>
+  <a href="https://github.com/La2o/Relink/releases/tag/v1.0.0"><img src="https://img.shields.io/github/downloads/La2o/Relink/v1.0.0/total?style=flat&amp;labelColor=172744&amp;color=6446ce&amp;label=latest%20release%20downloads&amp;displayAssetName=false" alt="Latest release downloads"></a>
 </p>
 
 ## Downloads
 
-This release candidate adds optional update checks, detects more older Ableton samples and includes Ogg Vorbis tracks when copying REAPER projects.
+**Relink 1.0 is the first stable Windows release.** Check what depends on a file, repair missing links or copy a project and its media to another drive.
 
-| Platform | Windows preview v1.0.0-rc.1 | Downloads | What to do |
+| Platform | Windows v1.0.0 | Downloads | What to do |
 | --- | --- | --- | --- |
-| Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v1.0.0-rc.1/Relink-Windows-x64-Setup.exe) | ![Setup downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Best for most people. Open it and click **Install**. |
-| Windows x64 | [Portable ZIP](https://github.com/La2o/Relink/releases/download/v1.0.0-rc.1/Relink-Windows-x64.zip) | ![ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP, then open `Relink.exe`. |
+| Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v1.0.0/Relink-Windows-x64-Setup.exe) | ![Setup downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Best for most people. Open it and click **Install**. |
+| Windows x64 | [Portable ZIP](https://github.com/La2o/Relink/releases/download/v1.0.0/Relink-Windows-x64.zip) | ![ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP, then open `Relink.exe`. |
 
-[SHA-256 checksums](https://github.com/La2o/Relink/releases/download/v1.0.0-rc.1/SHA256SUMS.txt) · [All releases](https://github.com/La2o/Relink/releases)
+[SHA-256 checksums](https://github.com/La2o/Relink/releases/download/v1.0.0/SHA256SUMS.txt) · [All releases](https://github.com/La2o/Relink/releases)
 
 **Start with the installer.** It puts Relink in your Start menu. Leave the second box checked if you want to use Relink when you right-click a file or folder.
 
 **Updating Relink?** Close Relink and run the new installer. Your saved folders and undo history stay in place. For the portable version, extract the ZIP into a new folder and keep all the files together.
 
-Both downloads use native C# and need no extra runtime. This Windows preview is unsigned. Keep a backup of important work and try the example first.
+Both downloads use native C# and need no extra runtime. This Windows release is unsigned. Keep a backup of important work and try the example first.
 
 <sub>GitHub counts repeat downloads and includes checksum files in the totals. Relink does not track what you do in the app.</sub>
 
 ## Check for updates
 
-Open **Settings** and click **Check now**. If there’s a new release, choose **View release** to see the downloads on GitHub. To let Relink check once a day when you open it, tick **Check for updates when Relink starts**. This is off by default. Relink never installs updates automatically.
+Open **Settings** and click **Check now**. If there’s a new stable release, choose **View release** to see the downloads on GitHub. To let Relink check once a day when you open it, tick **Check for updates when Relink starts**. This is off by default. Relink never installs updates automatically.
 
 ## Try it without using your own files
 

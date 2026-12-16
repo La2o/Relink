@@ -59,12 +59,22 @@ $installer = (Resolve-Path 'artifacts/Relink-Windows-x64-Setup.exe').Path
 # Check an empty install and removal before exercising a real upgrade.
 Invoke-RelinkSetup $installer
 Test-RelinkStartup $dir
+$installedSnapshot = Get-RelinkSnapshot $dir
+$locked = [IO.File]::Open("$dir\relink-cli.exe", 'Open', 'Read', 'Read')
+try {
+    foreach ($program in $installer,"$dir\Uninstall.exe") {
+        $blocked = Start-Process -FilePath $program -ArgumentList '/S' -WindowStyle Hidden -Wait -PassThru
+        if ($program -eq $installer -and $blocked.ExitCode -eq 0) { throw 'Setup ignored a locked program' }
+        if ((Get-RelinkSnapshot $dir) -cne $installedSnapshot) { throw 'A locked operation changed installed files' }
+    }
+} finally { $locked.Dispose() }
+Write-Output 'Blocked setup and uninstall with locked program files'
 Test-RelinkRemoval
 
-$prior = Join-Path $env:RUNNER_TEMP 'Relink-0.7.0.exe'
-Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v0.7.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
-if ((Get-FileHash -LiteralPath $prior).Hash -ne '1e2e0d63a1ce6039b26cfdb8cae0de153b321d9d8c5fdbc5a66bd5a00cd21cf2') {
-    throw 'Wrong v0.7.0 installer checksum'
+$prior = Join-Path $env:RUNNER_TEMP 'Relink-1.0.0-rc.1.exe'
+Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v1.0.0-rc.1/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
+if ((Get-FileHash -LiteralPath $prior).Hash -ne '47d4a4c3051e5adcc0afada37b4da3e496360b7dba53c10dc22f9763f30f3286') {
+    throw 'Wrong v1.0.0-rc.1 installer checksum'
 }
 Invoke-RelinkSetup $prior
 $trial = Join-Path $env:RUNNER_TEMP 'trial with spaces'
@@ -76,7 +86,7 @@ $settings = Join-Path $profileDir 'folders.json'
 ConvertTo-Json -InputObject @($trial) | Set-Content -LiteralPath $settings -Encoding utf8NoBOM
 Invoke-RelinkSetup $installer
 Test-RelinkUndo $dir $oldId
-Write-Output 'Upgraded from v0.7.0 and restored every original file'
+Write-Output 'Upgraded from v1.0.0-rc.1 and restored every original file'
 foreach ($item in $owned) {
     if (-not (Test-Path -LiteralPath $item)) { throw "Missing installation item $item" }
 }

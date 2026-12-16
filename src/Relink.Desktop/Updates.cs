@@ -37,6 +37,7 @@ public sealed class Updates(string dataFolder)
     public static string? FindNewer(string current, string json)
     {
         var latest = Parse(current) ?? throw new InvalidDataException("Unknown installed version.");
+        bool stableOnly = latest.Candidate == int.MaxValue;
         using var doc = JsonDocument.Parse(json);
         string? result = null;
         bool valid = false;
@@ -53,6 +54,9 @@ public sealed class Updates(string dataFolder)
                 .Select(a => a.GetProperty("name").GetString()).ToHashSet();
             if (!names.IsSupersetOf(["Relink-Windows-x64-Setup.exe", "Relink-Windows-x64.zip", "SHA256SUMS.txt"])) continue;
             valid = true;
+            if (stableOnly && (parsed.Candidate != int.MaxValue ||
+                !release.TryGetProperty("prerelease", out var preview) || preview.ValueKind != JsonValueKind.False))
+                continue;
             if (parsed.CompareTo(latest) <= 0) continue;
             latest = parsed;
             result = tag.GetString();

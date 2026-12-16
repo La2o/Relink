@@ -6,7 +6,7 @@ internal static partial class Program
     static void TestMilestone(string root)
     {
         var updates = new Updates(Path.Combine(root, "preferences"));
-        Check(Updates.Current == "v1.0.0-rc.1" && !updates.Enabled && !updates.Due, "version and opt-in defaults");
+        Check(Updates.Current == "v1.0.0" && !updates.Enabled && !updates.Due, "version and opt-in defaults");
         updates.SetEnabled(true);
         Check(updates.Enabled && !updates.Due, "no repeated daily update requests");
         File.SetLastWriteTimeUtc(Path.Combine(root, "preferences", "updates.enabled"), DateTime.UtcNow.AddDays(-2));
@@ -14,7 +14,7 @@ internal static partial class Program
         updates.SetEnabled(false);
         Check(!updates.Due && !updates.Enabled, "opt out persists");
         const string release = """
-            {"tag_name":"v1.0.0-rc.2","draft":false,"assets":[
+            {"tag_name":"v1.0.0-rc.2","draft":false,"prerelease":false,"assets":[
               {"name":"Relink-Windows-x64-Setup.exe","state":"uploaded"},
               {"name":"Relink-Windows-x64.zip","state":"uploaded"},
               {"name":"SHA256SUMS.txt","state":"uploaded"}]}
@@ -23,10 +23,14 @@ internal static partial class Program
         string feed = "[" + string.Join(",", release, Tag("v1.0.0-rc.10"), Tag("v9.0.0").Replace("false", "true"),
             Tag("v8.0.0").Replace("uploaded", "pending"), Tag("v7.0.0").Replace("SHA256SUMS.txt", "notes"),
             Tag("v2.0.0/../fake"), Tag("v1.0.0-rc.1")) + "]";
-        Check(Updates.FindNewer(Updates.Current, feed) == "v1.0.0-rc.10", "release metadata, numeric version order and valid assets");
-        Check(Updates.FindNewer(Updates.Current, "[" + release + "," + Tag("v1.0.0") + "]") == "v1.0.0",
+        Check(Updates.FindNewer("v1.0.0-rc.1", feed) == "v1.0.0-rc.10", "release metadata, numeric version order and valid assets");
+        Check(Updates.FindNewer("v1.0.0-rc.1", "[" + release + "," + Tag("v1.0.0") + "]") == "v1.0.0",
             "stable version supersedes release candidate");
         Check(Updates.FindNewer("v1.0.0", feed) == null, "skip old releases");
+        var previews = Tag("v1.3.0-rc.2") + "," + Tag("v1.2.0").Replace("\"prerelease\":false", "\"prerelease\":true");
+        Check(Updates.FindNewer(Updates.Current, "[" + previews + "]") == null, "stable builds ignore previews");
+        Check(Updates.FindNewer(Updates.Current, "[" + previews + "," + Tag("v1.1.0") + "]") == "v1.1.0",
+            "select latest complete stable download");
         Reject<InvalidDataException>(() => Updates.FindNewer(Updates.Current, "[]"), "empty feed is inconclusive");
         var audioProject = Path.Combine(root, "recording.rpp");
         File.WriteAllText(Path.Combine(root, "track.ogg"), "audio");

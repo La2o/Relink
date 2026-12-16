@@ -95,7 +95,7 @@ Use `--json` for machine-readable results. Exit codes are 0 for success, 1 for e
 
 ## Updates
 
-The Windows app checks the [published releases](https://github.com/La2o/Relink/releases) when you choose **Settings → Check now**. Automatic checking is optional. Enabling it creates a local preference file and checks at startup at most once a day. Checks send a standard request to GitHub with no project data. The app considers releases with a Windows installer, ZIP and checksum file. It opens the official release page only when you choose **View release**.
+The Windows app checks the [published releases](https://github.com/La2o/Relink/releases) when you choose **Settings → Check now**. Automatic checking is optional. Enabling it creates a local preference file and checks at startup at most once a day. Checks send a standard request to GitHub with no project data. Stable builds check for newer stable releases with a Windows installer, ZIP and checksum file. Preview builds can also find release candidates. It opens the official release page only when you choose **View release**.
 
 ## Build and test
 
@@ -123,4 +123,4 @@ On Windows x64, run `.\Publish-Windows.ps1` with PowerShell 7 to generate the in
 
 ### Windows signatures
 
-The default preview is unsigned. To sign a build, install a trusted code signing certificate with its private key in the current user’s certificate store. Put the Windows SDK’s SignTool on PATH. Supply both `-SigningThumbprint` and `-TimestampUrl` to `Publish-Windows.ps1`. Use the HTTPS timestamp address from your signing provider. The build signs the app and command-line executable before archiving them, then signs the installer before generating checksums. Signing failures stop the build.
+The default build is unsigned. To sign a build, install a trusted code signing certificate with its private key in the current user’s certificate store. Put the Windows SDK’s SignTool on PATH. Supply both `-SigningThumbprint` and `-TimestampUrl` to `Publish-Windows.ps1`. Use the HTTPS timestamp address from your signing provider. The build signs the app and command-line executable before archiving them, then signs the installer before generating checksums. Signing failures stop the build.

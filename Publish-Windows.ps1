@@ -1,4 +1,4 @@
-# Build the Windows x64 preview using Native AOT for both entry points.
+# Build the Windows x64 release using Native AOT for both entry points.
 param(
     [ValidatePattern('^[A-Fa-f0-9]{40}$')][string]$SigningThumbprint,
     [uri]$TimestampUrl

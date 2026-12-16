@@ -13,7 +13,7 @@ SetCompressor zlib
 Name "Relink"
 OutFile "..\..\artifacts\Relink-Windows-x64-Setup.exe"
 InstallDir "${HOME}"
-BrandingText "Relink v${VERSION} preview - Created by La2o"
+BrandingText "Relink v${VERSION} - Created by La2o"
 VIProductVersion "${NUMERICVERSION}.0"
 VIAddVersionKey "ProductName" "Relink"
 VIAddVersionKey "FileDescription" "Relink Setup"
@@ -48,10 +48,31 @@ VIAddVersionKey "LegalCopyright" "2026 La2o and contributors"
   ${EndIf}
 !macroend
 
+!macro RequireClosed Name
+  ${If} ${FileExists} "$INSTDIR\${Name}"
+    System::Call 'kernel32::CreateFileW(w "$INSTDIR\${Name}", i 0x40000000, i 1, p 0, i 3, i 0x80, p 0) p.r2'
+    ${If} $2 == -1
+      MessageBox MB_ICONSTOP "Windows cannot update ${Name}. Close Relink and try again." /SD IDOK
+      SetErrorLevel 1
+      Abort
+    ${EndIf}
+    System::Call 'kernel32::CloseHandle(p r2)'
+  ${EndIf}
+!macroend
+
+!macro CheckAppFiles
+  !insertmacro RequireClosed "Relink.exe"
+  !insertmacro RequireClosed "relink-cli.exe"
+  !insertmacro RequireClosed "libSkiaSharp.dll"
+  !insertmacro RequireClosed "libHarfBuzzSharp.dll"
+  !insertmacro RequireClosed "av_libglesv2.dll"
+!macroend
+
 Section "Relink and Start menu shortcut" Program
   SectionIn RO
   SetRegView 64
   SetShellVarContext current
+  !insertmacro CheckAppFiles
   SetOutPath "$INSTDIR"
   SetOverwrite on
   File /r "${PAYLOAD}\*"
@@ -117,6 +138,7 @@ Section "Uninstall"
   ${OrIf} $0 != "$INSTDIR"
     Abort
   ${EndIf}
+  !insertmacro CheckAppFiles
   ClearErrors
   !include "${REMOVE_LIST}"
   IfErrors 0 +4
