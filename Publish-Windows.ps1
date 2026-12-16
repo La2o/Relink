@@ -23,14 +23,17 @@ try {
     }
     if (-not (Test-Path "$out/third-party/Microsoft.NETCore.App.Runtime.win-x64-LICENSE.TXT")) {
         $runtime = $assets.project.frameworks.'net10.0'.downloadDependencies | Where-Object name -eq 'Microsoft.NETCore.App.Runtime.win-x64'
-        $version = $runtime.version.Trim('[',']').Split(',')[0]
+        $runtimeVersion = $runtime.version.Trim('[',']').Split(',')[0]
         foreach ($file in 'LICENSE.TXT','THIRD-PARTY-NOTICES.TXT') {
-            Copy-Item (Join-Path $packages "microsoft.netcore.app.runtime.win-x64/$version/$file") "$out/third-party/dotnet-$file"
+            Copy-Item (Join-Path $packages "microsoft.netcore.app.runtime.win-x64/$runtimeVersion/$file") "$out/third-party/dotnet-$file"
         }
     }
     if (-not (Test-Path "$out/Examples/Projects/Trailer.prproj")) { throw 'Sample workspace missing.' }
     Compress-Archive -Path "$out\*" -DestinationPath $zip -Force
     & ./packaging/windows/build.ps1 -Payload $out -Version $version
+    if ((Get-Item artifacts/Relink-Windows-x64-Setup.exe).VersionInfo.ProductVersion -ne $version) {
+        throw 'Setup version does not match Relink.'
+    }
     $digests = foreach ($file in 'Relink-Windows-x64-Setup.exe','Relink-Windows-x64.zip') {
         (Get-FileHash "artifacts/$file" -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $file
     }

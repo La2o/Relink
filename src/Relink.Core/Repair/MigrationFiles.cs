@@ -35,6 +35,12 @@ internal static class MigrationFiles
     {
         CheckPath(from);
         RequireVacant(to);
+        if (!OperatingSystem.IsWindows())
+        {
+            var mounts = DriveInfo.GetDrives().Select(d => d.Name).OrderByDescending(x => x.Length).ToList();
+            string? Volume(string path) => mounts.FirstOrDefault(m => Paths.Inside(path, m));
+            if (Volume(from) != Volume(to)) throw new IOException("Use a destination on the same filesystem.");
+        }
         if (folder) Directory.Move(from, to);
         else File.Move(from, to, overwrite: false);
     }

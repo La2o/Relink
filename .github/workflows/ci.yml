@@ -27,3 +27,15 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./packaging/windows/test-install.ps1
+      - name: Keep verified Windows packages
+        if: runner.os == 'Windows' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Relink-Windows-x64
+          retention-days: 3
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            artifacts/Relink-Windows-x64-Setup.exe
+            artifacts/Relink-Windows-x64.zip
+            artifacts/SHA256SUMS.txt

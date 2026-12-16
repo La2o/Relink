@@ -52,7 +52,7 @@ public static class Paths
 
     internal static string? Suggest(string project, string asset, Reference link)
     {
-        if (link.Style == LinkStyle.FileUri) return new Uri(asset).AbsoluteUri;
+        if (link.Style == LinkStyle.FileUri) return new Uri(asset).AbsoluteUri + link.Value[WebPath(link.Value).Length..];
         var path = link.Style == LinkStyle.Absolute ? asset
             : Path.GetRelativePath(Path.GetDirectoryName(project)!, asset);
         if (link.Style == LinkStyle.Web)

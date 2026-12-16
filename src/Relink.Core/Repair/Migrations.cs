@@ -21,10 +21,16 @@ public sealed class Migrations(string? historyDirectory = null)
 
     FileStream Lock()
     {
-        Directory.CreateDirectory(HistoryDirectory);
+        MakePrivateDirectory(HistoryDirectory);
         CheckPath(HistoryDirectory);
         return new FileStream(Path.Combine(HistoryDirectory, "writer.lock"),
             FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+    }
+
+    static void MakePrivateDirectory(string dir)
+    {
+        if (OperatingSystem.IsWindows()) Directory.CreateDirectory(dir);
+        else Directory.CreateDirectory(dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     }
 
     public IEnumerable<Receipt> History()
@@ -82,7 +88,32 @@ public sealed class Migrations(string? historyDirectory = null)
 
         string id = Guid.NewGuid().ToString("N");
         string dir = Job(id);
-        Directory.CreateDirectory(dir);
+        MakePrivateDirectory(dir);
+        try { return Execute(plan, id, dir, token); }
+        finally
+        {
+            // Undo only needs the originals. Never retain copies from failed preflights.
+            try
+            {
+                foreach (var path in Directory.EnumerateFiles(dir, "*.updated")) File.Delete(path);
+                if (!File.Exists(Path.Combine(dir, "receipt.json")))
+                {
+                    foreach (var path in Directory.EnumerateFiles(dir, "*.original")) File.Delete(path);
+                    Directory.Delete(dir, recursive: false);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Failure to clean up staging data must not misreport an applied move.
+            }
+        }
+    }
+
+    Receipt Execute(MigrationPlan plan, string id, string dir, CancellationToken token)
+    {
+        var scan = plan.Scan;
+        var from = scan.Target;
+        var dest = plan.Destination;
         var projects = new List<ProjectBackup>();
         foreach (var group in plan.Changes.Where(c => c.Status == Outcome.Update)
                      .GroupBy(c => c.Original.Project, Paths.Comparer))
@@ -90,7 +121,7 @@ public sealed class Migrations(string? historyDirectory = null)
             token.ThrowIfCancellationRequested();
             string path = group.Key;
             CheckPath(path);
-            if (Paths.Inside(path, HistoryDirectory) || fresh.Issues.Any(i => Paths.Comparer.Equals(i.Path, path)))
+            if (Paths.Inside(path, HistoryDirectory) || scan.Issues.Any(i => Paths.Comparer.Equals(i.Path, path)))
                 throw new IOException($"Cannot repair a partial scan or internal file. {path}");
             if (new FileInfo(path) is { IsReadOnly: true } or { Length: > 64 * 1024 * 1024 })
                 throw new IOException($"Project is read-only or larger than 64 MiB. {path}");
@@ -106,8 +137,13 @@ public sealed class Migrations(string? historyDirectory = null)
         }
 
         var tree = Fingerprint(from, projects, false, token);
-        foreach (var p in projects)
+        for (int i = 0; i < projects.Count; i++)
+        {
+            var p = projects[i];
+            if (HashFile(Path.Combine(dir, $"{i}.original")) != p.BeforeHash)
+                throw new IOException($"Backup verification failed. {p.BeforePath}");
             if (HashFile(p.BeforePath) != p.BeforeHash) throw new IOException($"Project changed. {p.BeforePath}");
+        }
         token.ThrowIfCancellationRequested();
         var receipt = new Receipt(id, DateTimeOffset.UtcNow, from, dest, scan.Folder,
             plan.Updates, plan.Manual, projects, tree, MoveState.Prepared);
