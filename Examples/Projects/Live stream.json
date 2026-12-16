@@ -1,0 +1,16 @@
+{
+  "sources": [
+    {
+      "id": "ffmpeg_source",
+      "settings": {
+        "local_file": "../Assets/Music/Blue Hour.wav"
+      }
+    },
+    {
+      "id": "ffmpeg_source",
+      "settings": {
+        "local_file": "../Assets/Music/Drift.wav"
+      }
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+using System.Text.RegularExpressions;
+
+namespace Relink.Core;
+
+public static class Paths
+{
+    public static StringComparer Comparer => OperatingSystem.IsWindows()
+        ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+
+    public static string Full(string path) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+
+    public static bool Inside(string path, string parent)
+    {
+        if (Comparer.Equals(path, parent)) return true;
+        var prefix = Path.EndsInDirectorySeparator(parent) ? parent : parent + Path.DirectorySeparatorChar;
+        return path.StartsWith(prefix, OperatingSystem.IsWindows()
+            ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+    }
+
+    public static Reference Local(string value, string field, bool uncertain = false)
+    {
+        var style = value.StartsWith("file:", StringComparison.OrdinalIgnoreCase) ? LinkStyle.FileUri
+            : Path.IsPathFullyQualified(value) ? LinkStyle.Absolute : LinkStyle.Relative;
+        return new(value, field, style, uncertain);
+    }
+
+    static string WebPath(string raw) => raw.Split(['?', '#'], 2)[0];
+
+    public static string? Resolve(string project, Reference link)
+    {
+        var path = link.Value;
+        if (link.Style == LinkStyle.Web)
+        {
+            path = Uri.UnescapeDataString(WebPath(path));
+            // The website root and routing rules cannot be inferred from a scan root.
+            if (path.StartsWith('/') || path.StartsWith('\\')) return null;
+        }
+        if (link.Style == LinkStyle.Blender) path = path[2..];
+        if (link.Style == LinkStyle.FileUri)
+        {
+            if (!Uri.TryCreate(path, UriKind.Absolute, out var uri) || !uri.IsFile || uri.IsUnc || uri.Host.Length > 0)
+                return null;
+            path = uri.LocalPath;
+        }
+        path = path.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar);
+        if (string.IsNullOrWhiteSpace(path) || path.StartsWith(new string(Path.DirectorySeparatorChar, 2))
+            || path.Any(char.IsControl)) return null;
+        if (Path.IsPathFullyQualified(path)) return Full(path);
+        if (Path.IsPathRooted(path) || Regex.IsMatch(path, @"^[a-zA-Z][a-zA-Z0-9+.-]*:")) return null;
+        return Full(Path.GetFullPath(path, Path.GetDirectoryName(project)!));
+    }
+
+    internal static string? Suggest(string project, string asset, Reference link)
+    {
+        if (link.Style == LinkStyle.FileUri) return new Uri(asset).AbsoluteUri;
+        var path = link.Style == LinkStyle.Absolute ? asset
+            : Path.GetRelativePath(Path.GetDirectoryName(project)!, asset);
+        if (link.Style == LinkStyle.Web)
+        {
+            if (Path.IsPathRooted(path)) return null;
+            var encoded = string.Join('/', path.Split(Path.DirectorySeparatorChar).Select(Uri.EscapeDataString));
+            return encoded + link.Value[WebPath(link.Value).Length..];
+        }
+        if (link.Style == LinkStyle.Blender && !Path.IsPathRooted(path))
+            return "//" + path.Replace('\\', '/');
+        return link.Value.Contains('/') ? path.Replace('\\', '/') : path;
+    }
+}

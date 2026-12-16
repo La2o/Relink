@@ -1,0 +1,1 @@
+<Ableton><LiveSet><FileRef><RelativePathType Value="3"/><RelativePath Value="../Assets/Music/Percussion.wav"/></FileRef><FileRef><RelativePathType Value="3"/><RelativePath Value="../Assets/Music/Bass.wav"/></FileRef><FileRef><RelativePathType Value="3"/><RelativePath Value="../Assets/Music/Keys.wav"/></FileRef></LiveSet></Ableton>

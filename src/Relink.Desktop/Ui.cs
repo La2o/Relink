@@ -1,0 +1,132 @@
+using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Controls.Shapes;
+using ShapePath = Avalonia.Controls.Shapes.Path;
+
+namespace Relink.Desktop;
+
+internal static class Ui
+{
+    internal const string Ink = "#152237", Muted = "#5C6B80", Line = "#DFE5EE",
+        Blue = "#265CE3", Surface = "#F6F8FC", Green = "#117757", Amber = "#975216";
+    internal const string Arrow = "M4 12 H20 M14 6 L20 12 14 18",
+        Back = "M20 12 H4 M10 6 L4 12 10 18",
+        Chevron = "M9 6 L15 12 9 18",
+        Down = "M6 9 L12 15 18 9",
+        Folder = "M2 6 Q2 4 4 4 H9 L12 7 H20 Q22 7 22 9 V18 Q22 20 20 20 H4 Q2 20 2 18 Z M2 10 H22",
+        File = "M6 2 H14 L20 8 V20 Q20 22 18 22 H6 Q4 22 4 20 V4 Q4 2 6 2 Z M14 2 V8 H20 M8 13 H16 M8 17 H13",
+        Refresh = "M20 10 A8.3 8.3 0 0 0 5 7 L3 10 M3 4 V10 H9 M4 14 A8.3 8.3 0 0 0 19 17 L21 14 M21 20 V14 H15",
+        Check = "M21 12 A9 9 0 1 1 3 12 A9 9 0 1 1 21 12 M8 12 L11 15 16 9",
+        Warning = "M21 12 A9 9 0 1 1 3 12 A9 9 0 1 1 21 12 M12 7 V13 M12 16 V16.5",
+        Plus = "M12 4 V20 M4 12 H20",
+        Save = "M12 3 V15 M7 10 L12 15 17 10 M3 15 V19 Q3 21 5 21 H19 Q21 21 21 19 V15",
+        Settings = "M3 7 H6 M11 7 H21 M3 17 H13 M18 17 H21 M6 7 A2.5 2.5 0 1 0 11 7 A2.5 2.5 0 1 0 6 7 M13 17 A2.5 2.5 0 1 0 18 17 A2.5 2.5 0 1 0 13 17";
+
+    internal static IBrush Paint(string hex) => Brush.Parse(hex);
+    internal static TextBlock Label(string text, double size = 14, string color = Ink, bool bold = false) =>
+        new() { Text = text, FontSize = size, Foreground = Paint(color),
+            FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal, TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center };
+    internal static TextBlock Detail(string text, string color = Muted)
+    {
+        var t = Label(text, 13, color);
+        t.TextWrapping = TextWrapping.Wrap;
+        return t;
+    }
+    internal static Control Icon(string data, string color = Ink, double size = 18, double thickness = 1.8)
+        => new Viewbox { Height = size, Width = size, VerticalAlignment = VerticalAlignment.Center,
+            Child = new Canvas { Width = 24, Height = 24, Children = {
+                new ShapePath { Data = Geometry.Parse(data), StrokeThickness = thickness, Stroke = Paint(color),
+                    StrokeLineCap = PenLineCap.Round, StrokeJoin = PenLineJoin.Round } } } };
+
+    internal static Border Box(Control child, string color = "White", double radius = 12,
+        Thickness pad = default, string? border = null) => new()
+        { Child = child, CornerRadius = new(radius), Background = Paint(color), Padding = pad,
+            BorderBrush = border == null ? null : Paint(border), BorderThickness = new(border == null ? 0 : 1) };
+    internal static Border Tag(string text, string color = Blue, string bg = "#EAF0FF") =>
+        Box(Label(text, 12, color, true), bg, 6, new(8, 4));
+    internal static StackPanel Stack(double spacing, params Control[] children)
+    {
+        var stack = new StackPanel { Spacing = spacing, VerticalAlignment = VerticalAlignment.Center };
+        stack.Children.AddRange(children);
+        return stack;
+    }
+    internal static StackPanel Row(double spacing, params Control[] children)
+    {
+        var panel = Stack(spacing, children);
+        panel.Orientation = Orientation.Horizontal;
+        return panel;
+    }
+    internal static Grid Columns(string widths, params Control[] items)
+    {
+        var grid = new Grid { ColumnDefinitions = new(widths) };
+        for (int i = 0; i < items.Length; i++) { Grid.SetColumn(items[i], i); grid.Children.Add(items[i]); }
+        return grid;
+    }
+    internal static Button ActionButton(string text, Action action, string? icon = null,
+        bool primary = false, bool flat = false)
+    {
+        var color = primary ? "White" : Ink;
+        var button = new Button
+        {
+            Content = icon == null ? Label(text, 13, color, true) : text == "" ? Icon(icon, color)
+                : Row(8, Icon(icon, color), Label(text, 13, color, true)),
+            BorderBrush = Paint(primary ? Blue : Line), BorderThickness = new(flat ? 0 : 1),
+            Background = Paint(primary ? Blue : flat ? "Transparent" : "White"), CornerRadius = new(8),
+            Padding = new(text == "" ? 10 : 14, 0), Height = primary ? 42 : 38,
+            HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center, Cursor = new(Avalonia.Input.StandardCursorType.Hand)
+        };
+        if (primary) button.Classes.Add("accent");
+        button.Click += (_, _) => action();
+        return button;
+    }
+
+    internal static T Hint<T>(T control, string text) where T : Control
+    {
+        ToolTip.SetTip(control, text);
+        AutomationProperties.SetName(control, text);
+        return control;
+    }
+
+    internal static Control Brand(double size) => Box(Icon(
+        "M9 14 L15 8 M7.5 10 L4.8 12.7 A4.6 4.6 0 0 0 11.3 19.2 L14 16.5 M10 7.5 L12.7 4.8 A4.6 4.6 0 0 1 19.2 11.3 L16.5 14",
+        "White", size * .83, 2.45), Blue, size * .265, new(size * .085));
+
+    internal static Control TargetIcon(bool folder)
+    {
+        if (!folder) return Box(Icon(File, Blue, 32), "#ECF2FF", 11, new(10));
+        return new Viewbox { Width = 55, Height = 48, VerticalAlignment = VerticalAlignment.Center,
+            Child = new Canvas { Width = 56, Height = 46, Children = {
+                new ShapePath { Fill = Paint("#E9A22E"), Data = Geometry.Parse("M1 7 Q1 2 6 2 H21 Q23 2 25 5 L28 9 H50 Q55 9 55 14 V38 Q55 43 50 43 H6 Q1 43 1 38 Z") },
+                new ShapePath { Fill = Paint("#FFF3CF"), Data = Geometry.Parse("M5 12 H51 V28 H5 Z") },
+                new ShapePath { Fill = new LinearGradientBrush { StartPoint = RelativePoint.TopLeft,
+                    EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative), GradientStops = { new(Color.Parse("#FFDC70"),0), new(Color.Parse("#F7B737"),1) } },
+                    Data = Geometry.Parse("M0 19 Q0 15 5 15 H51 Q56 15 56 19 L55 39 Q55 44 50 44 H6 Q1 44 1 39 Z") }
+            } } };
+    }
+    internal static string Accent(string format) => format switch
+    {
+        "Premiere Pro" => "#7963EA", "Ableton Live" => "#52647E", "Blender" => "#F29336",
+        "Web" => "#3684EB", "OBS Studio" => "#259E86", _ => Blue
+    };
+    internal static Control Badge(string format)
+    {
+        var (bg, glyph) = format switch
+        {
+            "Premiere Pro" => ("#201457", (Control)Label("Pr", 18, "#C6B7FF", true)),
+            "Ableton Live" => ("#252938", Icon("M3 5 V19 M6 5 V19 M9 5 V19 M12 5 V19 M15 5 H22 M15 9.6 H22 M15 14.3 H22 M15 19 H22", "White", 22, 1.45)),
+            "Blender" => ("#FFF1E3", Icon("M12 3 L20 10 M4 8 H14 M2 16 L9 10 M21 14 A7.5 6.2 0 1 1 6 14 A7.5 6.2 0 1 1 21 14 M14 14 H14.5", "#E87520", 26, 3)),
+            "Web" => ("#E2EFFF", Icon("M22 12 A10 10 0 1 1 2 12 A10 10 0 1 1 22 12 M2 12 H22 M12 2 C6 7 6 17 12 22 C18 17 18 7 12 2", "#2366CF", 22)),
+            "OBS Studio" => ("#E1F6F1", Icon("M22 12 A10 10 0 1 1 2 12 A10 10 0 1 1 22 12 M8 3 Q17 4 12 12 Q4 13 6 20 M12 12 Q16 19 22 13", "#187D6B", 22)),
+            _ => ("#EDF2FC", Icon(File))
+        };
+        glyph.HorizontalAlignment = HorizontalAlignment.Center;
+        var badge = Box(glyph, bg, 8);
+        badge.Width = badge.Height = 35;
+        return badge;
+    }
+}

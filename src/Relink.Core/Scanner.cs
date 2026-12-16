@@ -1,0 +1,131 @@
+using System.IO.Compression;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Xml;
+
+namespace Relink.Core;
+
+public class Scanner(params IProjectReader[] readers)
+{
+    public static readonly IProjectReader[] Builtins =
+        [new Premiere(), new Ableton(), new Blender(), new WebFiles(), new WebFiles(true), new Obs()];
+    readonly Dictionary<string, IProjectReader> formats = (readers.Length == 0 ? Builtins : readers)
+        .SelectMany(r => r.Extensions.Select(ext => (ext, r)))
+        .ToDictionary(p => p.ext, p => p.r, StringComparer.OrdinalIgnoreCase);
+
+    public Scan Inspect(string selected, IEnumerable<string> searchFolders, CancellationToken token = default,
+        IProgress<int>? progress = null)
+    {
+        string target = Paths.Full(selected);
+        var folder = Directory.Exists(target);
+        if (!folder && !File.Exists(target)) throw new FileNotFoundException("Select an existing file or folder.", target);
+        var roots = searchFolders.Select(Paths.Full).Distinct(Paths.Comparer).ToArray();
+        if (roots.Length == 0) throw new ArgumentException("Choose at least one folder to scan.");
+        var pending = new Stack<string>(roots.Reverse());
+        var seen = new HashSet<string>(Paths.Comparer);
+        var issues = new List<ScanIssue>();
+        var found = new List<Finding>();
+        var outgoing = new List<Finding>();
+        var inspected = 0;
+        while (pending.TryPop(out var dir))
+        {
+            token.ThrowIfCancellationRequested();
+            if (!seen.Add(dir)) continue;
+            try
+            {
+                if (File.GetAttributes(dir).HasFlag(FileAttributes.ReparsePoint))
+                {
+                    issues.Add(new(dir, "Skipped a linked folder."));
+                    continue;
+                }
+                foreach (var item in new DirectoryInfo(dir).EnumerateFileSystemInfos())
+                {
+                    token.ThrowIfCancellationRequested();
+                    if ((item.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Offline)) != 0)
+                    {
+                        issues.Add(new(item.FullName, "Skipped a link or offline item."));
+                        continue;
+                    }
+                    if (item is DirectoryInfo)
+                    {
+                        if (item.Name is not (".git" or "node_modules" or ".svn")) pending.Push(item.FullName);
+                        continue;
+                    }
+                    if (!formats.TryGetValue(item.Extension, out var reader)) continue;
+                    inspected++;
+                    if (inspected % 32 == 0) progress?.Report(inspected);
+                    try
+                    {
+                        using var file = File.OpenRead(item.FullName);
+                        using var input = Open(file, reader, token);
+                        var unique = new HashSet<Reference>();
+                        foreach (var link in reader.Read(input))
+                        {
+                            token.ThrowIfCancellationRequested();
+                            if (!unique.Add(link)) continue;
+                            var asset = Paths.Resolve(item.FullName, link);
+                            if (asset is null) continue;
+                            var incoming = Paths.Inside(asset, target);
+                            if (!incoming && !Paths.Inside(item.FullName, target)) continue;
+                            (incoming ? found : outgoing).Add(new(item.FullName, reader.Format, link, asset, Path.Exists(asset)));
+                        }
+                    }
+                    catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException
+                       or NotSupportedException or InvalidDataException or XmlException or JsonException
+                       or RegexMatchTimeoutException or ZstdSharp.ZstdException or FormatException)
+                    {
+                        issues.Add(new(item.FullName, e.Message));
+                    }
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                issues.Add(new(dir, e.Message));
+            }
+        }
+        return new(target, folder, roots, inspected,
+            found.OrderBy(f => f.Format).ThenBy(f => f.Project).ThenBy(f => f.Asset).ToList(),
+            outgoing.OrderBy(f => f.Project).ThenBy(f => f.Asset).ToList(), issues);
+    }
+
+    static Stream Open(FileStream file, IProjectReader reader, CancellationToken token)
+    {
+        Span<byte> header = stackalloc byte[4];
+        var n = file.Read(header);
+        file.Position = 0;
+        Stream data = file;
+        if (reader is Premiere or Ableton or Blender)
+        {
+            if (n >= 2 && header[0] == 0x1f && header[1] == 0x8b)
+                data = new GZipStream(file, CompressionMode.Decompress);
+            else if (n == 4 && header.SequenceEqual(new byte[] { 0x28, 0xB5, 0x2F, 0xFD }))
+                data = new ZstdSharp.DecompressionStream(file);
+        }
+        long limit = reader switch { Blender => 1024L, Premiere or Ableton => 256L, _ => 16L };
+        return new LimitedStream(data, limit * 1024 * 1024, token);
+    }
+
+    // Bound expanded data as well as plain input. Readers receive a forward-only stream.
+    sealed class LimitedStream(Stream inner, long limit, CancellationToken token) : Stream
+    {
+        long total;
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            token.ThrowIfCancellationRequested();
+            var length = inner.Read(buffer, offset, count);
+            total += length;
+            if (total > limit) throw new InvalidDataException($"File exceeds the {limit >> 20} MiB scan limit.");
+            return length;
+        }
+        protected override void Dispose(bool disposing) { if (disposing) inner.Dispose(); base.Dispose(disposing); }
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => total; set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+}

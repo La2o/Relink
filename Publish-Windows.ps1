@@ -1,0 +1,34 @@
+# Build a portable Windows x64 preview with the runtime included.
+$ErrorActionPreference = 'Stop'
+Push-Location $PSScriptRoot
+try {
+    $out = Join-Path $PSScriptRoot 'artifacts\win-x64'
+    $zip = Join-Path $PSScriptRoot 'artifacts\Relink-0.1.0-win-x64.zip'
+    foreach ($project in 'Relink.Desktop','Relink.Cli') {
+        dotnet publish "src/$project" -c Release -r win-x64 --self-contained true -o $out -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None
+        if ($LASTEXITCODE) { throw "Publishing $project failed." }
+    }
+    Copy-Item -Path 'README.md','LICENSE.md','CLA.md','CONTRIBUTING.md','COMMERCIAL.md','third-party','docs' -Destination $out -Recurse -Force
+    $assets = Get-Content 'src/Relink.Desktop/obj/project.assets.json' -Raw | ConvertFrom-Json -AsHashtable
+    $packages = $assets.packageFolders.Keys | Select-Object -First 1
+    foreach ($package in $assets.libraries.Keys + $assets.targets.'net10.0/win-x64'.Keys | Sort-Object -Unique) {
+        if ($package -notmatch '^(Avalonia.Angle.Windows.Natives|Microsoft.NETCore.App.Runtime.win-x64|SkiaSharp.NativeAssets.Win32|HarfBuzzSharp.NativeAssets.Win32)/') { continue }
+        $dir = Join-Path $packages $package
+        $prefix = $package.Split('/')[0]
+        Get-ChildItem -LiteralPath $dir -File | Where-Object Name -Match '^(LICENSE|THIRD-PARTY-NOTICES)' | ForEach-Object {
+            Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $out "third-party/$prefix-$($_.Name)")
+        }
+    }
+    if (-not (Test-Path "$out/third-party/Microsoft.NETCore.App.Runtime.win-x64-LICENSE.TXT")) {
+        $runtime = $assets.project.frameworks.'net10.0'.downloadDependencies | Where-Object name -eq 'Microsoft.NETCore.App.Runtime.win-x64'
+        $version = $runtime.version.Trim('[',']').Split(',')[0]
+        foreach ($file in 'LICENSE.TXT','THIRD-PARTY-NOTICES.TXT') {
+            Copy-Item (Join-Path $packages "microsoft.netcore.app.runtime.win-x64/$version/$file") "$out/third-party/dotnet-$file"
+        }
+    }
+    if (-not (Test-Path "$out/Examples/Projects/Trailer.prproj")) { throw 'Sample workspace missing.' }
+    Compress-Archive -Path "$out\*" -DestinationPath $zip -Force
+    Get-FileHash $zip -Algorithm SHA256
+} finally {
+    Pop-Location
+}

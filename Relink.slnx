@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Relink.Cli/Relink.Cli.csproj" />
+    <Project Path="src/Relink.Core/Relink.Core.csproj" />
+    <Project Path="src/Relink.Desktop/Relink.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Relink.Tests/Relink.Tests.csproj" />
+  </Folder>
+</Solution>
