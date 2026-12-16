@@ -10,17 +10,17 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/La2o/Relink/releases"><img src="https://img.shields.io/github/v/release/La2o/Relink?style=flat&amp;labelColor=172744&amp;color=2069eb&amp;label=release" alt="Latest release"></a>
+  <a href="https://github.com/La2o/Relink/releases/latest"><img src="https://img.shields.io/github/v/release/La2o/Relink?sort=date&amp;style=flat&amp;labelColor=172744&amp;color=2069eb&amp;label=release" alt="Latest release"></a>
   <a href="https://github.com/La2o/Relink/actions/workflows/ci.yml"><img src="https://github.com/La2o/Relink/actions/workflows/ci.yml/badge.svg?branch=main" alt="Desktop and CLI tests"></a>
   <a href="https://github.com/La2o/Relink/releases"><img src="https://img.shields.io/github/downloads/La2o/Relink/total?style=flat&amp;labelColor=172744&amp;color=007f78&amp;label=all%20downloads&amp;displayAssetName=false" alt="All release asset downloads"></a>
-  <a href="https://github.com/La2o/Relink/releases/tag/v1.1.0"><img src="https://img.shields.io/github/downloads/La2o/Relink/v1.1.0/total?style=flat&amp;labelColor=172744&amp;color=6446ce&amp;label=latest%20release%20downloads&amp;displayAssetName=false" alt="Latest release downloads"></a>
+  <a href="https://github.com/La2o/Relink/releases/latest"><img src="https://img.shields.io/github/downloads/La2o/Relink/latest/total?sort=date&amp;style=flat&amp;labelColor=172744&amp;color=6446ce&amp;label=latest%20release%20downloads&amp;displayAssetName=false" alt="Latest release downloads"></a>
 </p>
 
 ## Downloads
 
 **New in Relink 1.1** · Check a project folder before sharing it. Find missing files and links that still use the old copy.
 
-| Platform | Windows v1.1.0 | Downloads | What to do |
+| Platform | Windows v1.1.0 | All-time downloads | What to do |
 | --- | --- | --- | --- |
 | Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v1.1.0/Relink-Windows-x64-Setup.exe) | ![Setup downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Best for most people. Open it and click **Install**. |
 | Windows x64 | [Portable ZIP](https://github.com/La2o/Relink/releases/download/v1.1.0/Relink-Windows-x64.zip) | ![ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP, then open `Relink.exe`. |
