@@ -89,13 +89,11 @@ public sealed partial class MainWindow
             Center(Detail("Drop a file or folder here to see which projects use it.", Ink))),
             Center(Row(12, chooseFile, chooseFolder)),
             Center(Row(7, Icon(Check, Green, 17), Label("Nothing moves until you confirm.", 14, Muted))));
-        var play = Box(Icon("M8 5 L19 12 8 19 Z", Blue, 22, 2.2), "#EAF0FF", 22, new(10));
-        play.HorizontalAlignment = HorizontalAlignment.Left;
-        play.VerticalAlignment = VerticalAlignment.Center;
-        var trial = Stack(4, Heading("New to Relink?", 17), Detail("Practice moving a folder and putting it back."));
-        trial.Margin = new(0, 0, 12, 0);
-        var tryIt = Box(Columns("54,*,Auto", play, trial,
-            ActionButton("Try an example", CopyExample, Arrow)), pad: new(18, 8), border: Line);
+        var practice = ActionButton("Try an example", CopyExample, "M8 5 L19 12 8 19 Z", flat: true);
+        var health = Box(Columns("54,*,Auto",
+            Center(Box(Icon(Check, Blue, 22), "#EAF0FF", 22, new(10))),
+            Stack(4, Heading("Ready to share?", 17), Detail("See which links might break on another computer.")),
+            ActionButton("Check project health", HealthStart, Arrow)), pad: new(18, 8), border: Line);
         welcomeCard = Box(choose, radius: 18, border: Line);
         FitWelcome();
         var recover = Box(Columns("54,*,Auto",
@@ -106,13 +104,13 @@ public sealed partial class MainWindow
             Center(Box(Icon(Folder, "#7340CF", 22), "#EFE9FF", 22, new(10))),
             Stack(4, Heading("Taking a project with you?", 17), Detail("Copy it with the files it uses, even to another drive.")),
             ActionButton("Copy a project", () => PackageFolders(), Arrow)), pad: new(18, 8), border: Line);
-        var main = Stack(10, welcomeCard, recover, collect, tryIt);
+        var main = Stack(10, welcomeCard, recover, collect, health);
         main.MaxWidth = 766;
         Body(main);
         main.VerticalAlignment = VerticalAlignment.Center;
         var support = ActionButton("", () => OpenLink("https://ko-fi.com/ygsnaffy"), flat: true);
         support.Content = Row(7, Icon("M3 5 H17 V13 Q17 19 10 19 Q3 19 3 13 Z M17 7 H19 C24 7 24 14 17 14 M8 10 L10 12 12 10", "#E54C55", 20, 2.1), Label("Support on Ko-fi", 13, Ink, true));
-        Footer(Detail("Premiere Pro, Ableton Live, REAPER, OBS, web pages, M3U and Blender (check only)."), support);
+        Footer(Detail("Premiere, Live, REAPER, OBS, web, M3U and Blender (check only)."), Row(8, practice, support));
     }
 
     bool checking;
@@ -228,6 +226,8 @@ public sealed partial class MainWindow
             Detail("Choose “Find missing files”. Pick your project folder and the folder where the files are now. Check each match before fixing the links. Matching names can belong to different files."),
             Heading("Copying a project to a new drive?", 18),
             Detail("Choose “Copy a project”, select your project file and the folder where you want the copy. Check the file list before copying. Open the new project to check it afterwards. Your originals stay in place."),
+            Heading("Sharing a folder?", 18),
+            Detail("Choose “Check project health” and pick the folder you’ll send. If a link still uses the old copy, you can switch it to an identical file inside the folder. Check again after repairs. Open the project in its app to test it."),
             Heading("Need to put things back?", 18),
             Detail("Choose “Undo changes” on the start screen. Relink restores your projects. If it moved any files, it puts them back too. If you edit those files afterwards, Relink will stop so you don’t lose your work.")));
         Footer(ActionButton("Back to start", Welcome, Back, flat: true), ActionButton("Try an example", CopyExample, Arrow, true));

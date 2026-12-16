@@ -71,10 +71,10 @@ try {
 Write-Output 'Blocked setup and uninstall with locked program files'
 Test-RelinkRemoval
 
-$prior = Join-Path $env:RUNNER_TEMP 'Relink-1.0.0-rc.1.exe'
-Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v1.0.0-rc.1/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
-if ((Get-FileHash -LiteralPath $prior).Hash -ne '47d4a4c3051e5adcc0afada37b4da3e496360b7dba53c10dc22f9763f30f3286') {
-    throw 'Wrong v1.0.0-rc.1 installer checksum'
+$prior = Join-Path $env:RUNNER_TEMP 'Relink-1.0.0.exe'
+Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v1.0.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
+if ((Get-FileHash -LiteralPath $prior).Hash -ne '7782adb883b611119d6a18f67521655689f6763ceacac236bedb22fb08e251d0') {
+    throw 'Wrong v1.0.0 installer checksum'
 }
 Invoke-RelinkSetup $prior
 $trial = Join-Path $env:RUNNER_TEMP 'trial with spaces'
@@ -86,7 +86,7 @@ $settings = Join-Path $profileDir 'folders.json'
 ConvertTo-Json -InputObject @($trial) | Set-Content -LiteralPath $settings -Encoding utf8NoBOM
 Invoke-RelinkSetup $installer
 Test-RelinkUndo $dir $oldId
-Write-Output 'Upgraded from v1.0.0-rc.1 and restored every original file'
+Write-Output 'Upgraded from v1.0.0 and restored every original file'
 foreach ($item in $owned) {
     if (-not (Test-Path -LiteralPath $item)) { throw "Missing installation item $item" }
 }
@@ -142,6 +142,27 @@ $copy = & "$dir\relink-cli.exe" @collect --apply --confirm $preview.confirmation
 if ($LASTEXITCODE -or !$copy.verified -or $copy.updatedLinks -ne 3 -or (Get-RelinkSnapshot $trial) -cne $before) { throw 'Package verification failed' }
 $copied = & "$zip\relink-cli.exe" $projectCopy --root $projectCopy --json | ConvertFrom-Json
 if ($LASTEXITCODE -or $copied.findings.Count -ne 3 -or $copied.outgoing.Count -or $false -in $copied.findings.exists) { throw 'Broken copied links' }
+# Check a portable web copy and a playlist still playing from an old location.
+$healthy = & "$dir\relink-cli.exe" --health $projectCopy --json | ConvertFrom-Json
+if ($LASTEXITCODE -or !$healthy.ready -or $healthy.links.Count -ne 3) { throw 'Web health check failed' }
+$external = Join-Path $env:RUNNER_TEMP 'Old song.wav'
+Set-Content -LiteralPath $external -Value 'Relink health check fixture 1.1.0' -Encoding utf8
+Copy-Item -LiteralPath $external -Destination $projectCopy
+Set-Content -LiteralPath "$projectCopy\Show.m3u8" -Value $external -Encoding utf8
+$healthBefore = Get-RelinkSnapshot $projectCopy
+$summary = Join-Path $env:RUNNER_TEMP 'Project health.txt'
+$healthArgs = @('--health', $projectCopy, '--json')
+$report = & "$zip\relink-cli.exe" @healthArgs --save $summary | ConvertFrom-Json
+if ($LASTEXITCODE -or $report.ready -or $report.fixes -ne 1 -or !(Test-Path $summary)) { throw 'Expected one outside link' }
+& "$dir\relink-cli.exe" @healthArgs --apply --confirm WRONG 2>$null
+if ($LASTEXITCODE -ne 1 -or (Get-RelinkSnapshot $projectCopy) -cne $healthBefore) { throw 'Health confirmation failed' }
+$fixed = & "$dir\relink-cli.exe" @healthArgs --apply --confirm $report.confirmation | ConvertFrom-Json
+if ($LASTEXITCODE -or $fixed.updates -ne 1 -or !$fixed.linksOnly) { throw 'Health repair failed' }
+$checked = & "$zip\relink-cli.exe" @healthArgs | ConvertFrom-Json
+if ($LASTEXITCODE -or !$checked.ready -or $checked.links.Count -ne 4) { throw 'Recheck failed' }
+& "$zip\relink-cli.exe" --undo $fixed.id
+if ($LASTEXITCODE -or (Get-RelinkSnapshot $projectCopy) -cne $healthBefore) { throw 'Health undo failed' }
+Write-Output 'Verified sharing check, report, confirmation, repair, recheck and undo'
 # Verify reuse across processes and safe index removal on the temporary account.
 & "$dir\relink-cli.exe" --clear-index
 if ($LASTEXITCODE) { throw 'Could not reset the search index' }

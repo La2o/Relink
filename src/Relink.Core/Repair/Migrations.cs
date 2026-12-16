@@ -111,12 +111,24 @@ public sealed class Migrations(string? historyDirectory = null)
         return Commit(plan, true, token);
     }
 
-    Receipt Commit(MigrationPlan plan, bool linksOnly, CancellationToken token)
+    public Receipt Repair(ProjectHealth preview, IReadOnlySet<int> selected, CancellationToken token = default)
+    {
+        using var writer = Lock();
+        var fresh = ProjectHealth.Check(preview.Folder, token);
+        if (fresh.Confirmation != preview.Confirmation)
+            throw new IOException("The projects or their files changed. Check the folder again.");
+        var plan = fresh.Preview(selected);
+        if (plan.Updates == 0) throw new InvalidOperationException("Choose a suggested fix first.");
+        return Commit(plan, true, token, fresh.Proofs);
+    }
+
+    Receipt Commit(MigrationPlan plan, bool linksOnly, CancellationToken token,
+        Dictionary<string, string>? proofs = null)
     {
         string id = Guid.NewGuid().ToString("N");
         string dir = Job(id);
         MakePrivateDirectory(dir);
-        try { return Execute(plan, id, dir, linksOnly, token); }
+        try { return Execute(plan, id, dir, linksOnly, token, proofs); }
         finally
         {
             // Undo only needs the originals. Never retain copies from failed preflights.
@@ -136,7 +148,8 @@ public sealed class Migrations(string? historyDirectory = null)
         }
     }
 
-    Receipt Execute(MigrationPlan plan, string id, string dir, bool linksOnly, CancellationToken token)
+    Receipt Execute(MigrationPlan plan, string id, string dir, bool linksOnly, CancellationToken token,
+        Dictionary<string, string>? proofs)
     {
         var scan = plan.Scan;
         var from = scan.Target;
@@ -180,12 +193,23 @@ public sealed class Migrations(string? historyDirectory = null)
 
         try
         {
+            var verified = new HashSet<string>(Paths.Comparer);
             foreach (var c in plan.Changes.Where(c => c.Status == Outcome.Update))
             {
                 if (linksOnly)
                 {
                     CheckPath(c.AssetAfter);
-                    if (Path.Exists(c.Original.Asset) || !File.Exists(c.AssetAfter))
+                    if (proofs != null)
+                    {
+                        foreach (var path in new[] { c.Original.Asset, c.AssetAfter })
+                        {
+                            if (!verified.Add(path)) continue;
+                            if (Paths.Inside(path, HistoryDirectory) || !proofs.TryGetValue(path, out var expected)
+                                || ProjectHealth.Digest(path, token) != expected)
+                                throw new IOException($"Cannot verify the file. {path}");
+                        }
+                    }
+                    else if (Path.Exists(c.Original.Asset) || !File.Exists(c.AssetAfter))
                         throw new IOException($"File locations changed. {c.Original.Asset}");
                 }
                 else if (!Path.Exists(c.AssetAfter)) throw new IOException($"Asset missing after move. {c.AssetAfter}");

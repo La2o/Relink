@@ -13,19 +13,19 @@
   <a href="https://github.com/La2o/Relink/releases"><img src="https://img.shields.io/github/v/release/La2o/Relink?style=flat&amp;labelColor=172744&amp;color=2069eb&amp;label=release" alt="Latest release"></a>
   <a href="https://github.com/La2o/Relink/actions/workflows/ci.yml"><img src="https://github.com/La2o/Relink/actions/workflows/ci.yml/badge.svg?branch=main" alt="Desktop and CLI tests"></a>
   <a href="https://github.com/La2o/Relink/releases"><img src="https://img.shields.io/github/downloads/La2o/Relink/total?style=flat&amp;labelColor=172744&amp;color=007f78&amp;label=all%20downloads&amp;displayAssetName=false" alt="All release asset downloads"></a>
-  <a href="https://github.com/La2o/Relink/releases/tag/v1.0.0"><img src="https://img.shields.io/github/downloads/La2o/Relink/v1.0.0/total?style=flat&amp;labelColor=172744&amp;color=6446ce&amp;label=latest%20release%20downloads&amp;displayAssetName=false" alt="Latest release downloads"></a>
+  <a href="https://github.com/La2o/Relink/releases/tag/v1.1.0"><img src="https://img.shields.io/github/downloads/La2o/Relink/v1.1.0/total?style=flat&amp;labelColor=172744&amp;color=6446ce&amp;label=latest%20release%20downloads&amp;displayAssetName=false" alt="Latest release downloads"></a>
 </p>
 
 ## Downloads
 
-**Relink 1.0 is the first stable Windows release.** Check what depends on a file, repair missing links or copy a project and its media to another drive.
+**New in Relink 1.1** · Check a project folder before sharing it. Find missing files and links that still use the old copy.
 
-| Platform | Windows v1.0.0 | Downloads | What to do |
+| Platform | Windows v1.1.0 | Downloads | What to do |
 | --- | --- | --- | --- |
-| Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v1.0.0/Relink-Windows-x64-Setup.exe) | ![Setup downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Best for most people. Open it and click **Install**. |
-| Windows x64 | [Portable ZIP](https://github.com/La2o/Relink/releases/download/v1.0.0/Relink-Windows-x64.zip) | ![ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP, then open `Relink.exe`. |
+| Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v1.1.0/Relink-Windows-x64-Setup.exe) | ![Setup downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Best for most people. Open it and click **Install**. |
+| Windows x64 | [Portable ZIP](https://github.com/La2o/Relink/releases/download/v1.1.0/Relink-Windows-x64.zip) | ![ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP, then open `Relink.exe`. |
 
-[SHA-256 checksums](https://github.com/La2o/Relink/releases/download/v1.0.0/SHA256SUMS.txt) · [All releases](https://github.com/La2o/Relink/releases)
+[SHA-256 checksums](https://github.com/La2o/Relink/releases/download/v1.1.0/SHA256SUMS.txt) · [All releases](https://github.com/La2o/Relink/releases)
 
 **Start with the installer.** It puts Relink in your Start menu. Leave the second box checked if you want to use Relink when you right-click a file or folder.
 
@@ -49,6 +49,19 @@ Imagine you’ve used a song in a video. If you move the song, your video editor
 2. Click **Preview a practice move**, then **Review move**. Relink shows which projects it can fix and which you’ll need to check.
 3. Tick the box and click **Move practice files**. The example moves the music into a folder called Archive.
 4. Click **Undo this move**, then **Put files back** to see how undo works.
+
+## Will my project work on another computer?
+
+A copied playlist can still play songs from your old drive. It sounds fine until you unplug the drive. Relink can spot the problem while both copies are available.
+
+1. Choose **Check project health**. Click **Try a check** for a practice playlist, or choose the folder you plan to share.
+2. Review any links marked **Outside this folder**, **Tied to this location** or **File missing**. Use **Find missing files** if the original is gone.
+3. If offered, tick **Use the identical copy**. Click **Review fixes**, close your editing apps and choose **Fix selected links**. You can undo this from **Undo changes**.
+4. Click **Check folder again**. Some links still depend on the exact folder location. Open the project on the other computer to check it before removing any originals.
+
+**Save report** creates a text file with full file locations. Check it for private details before sending it. Relink shows identical files and leaves them in place. It checks supported local links only. Plugins, online files and unsupported formats need a separate check.
+
+![Practice playlist using a song outside the folder, with an identical copy available inside](docs/Health.png)
 
 ## Copy a project to another folder or drive
 

@@ -19,6 +19,14 @@ Repeated mentions of a stored value in the same field count once per project. Re
 Scans recurse through the selected folders. Unsupported formats, .git, .svn, node_modules, links, offline items and network references are excluded. Scan limits after decompression are 16 MiB for web, playlists and JSON, 64 MiB for REAPER, 256 MiB for XML and 1 GiB for Blender. Repair requires UTF-8 and limits project files and expanded XML to 64 MiB. A clean scan cannot rule out undetected dependencies.
 
 
+## Project health
+
+Relink reads supported projects in the chosen folder and resolves their links again as if the folder were in a different location. A link can point inside the folder today and still fail that test. An empty or incomplete scan never gets an all-clear. This simulation cannot run the editing app or check its plugins.
+
+For duplicate detection Relink compares files of matching sizes by SHA-256. It can read files referenced outside the folder to verify copies. An outside file needs a single identical copy inside the folder with the same name before Relink suggests reconnecting it. Missing originals go through **Find missing files** instead. No duplicates are deleted.
+
+REAPER and M3U links can be made relative to the project. Other formats keep their path style, so some repaired links still need the folder to stay in place. Relink rechecks the project and file contents before committing a repair and keeps the original projects for undo. Recent checks show the last five folders during the current session and disappear on exit. Reopening a folder runs a fresh check.
+
 ## Project copies
 
 **Copy a project** collects one supported project and the local files found by its readers. It follows nested supported files, including linked style sheets and playlists. It handles cycles, copies a shared path once and numbers different files with the same name. The project goes at the top of a new folder with dependencies under `Media`. Read the source list carefully. A project can refer to files outside its own folder.
@@ -74,6 +82,15 @@ To perform an actual move on your own workspace, review the preview first. Repla
 .\relink-cli.exe --history
 .\relink-cli.exe --undo MOVE_ID
 ```
+
+To check a folder before sharing, use the first command. The optional report needs a new file name. Review the suggestions before using the second command with the printed code. It applies all suggested fixes. Use the app to select individual fixes.
+
+```powershell
+.\relink-cli.exe --health "E:\Trailer copy" --save ".\Project health.txt"
+.\relink-cli.exe --health "E:\Trailer copy" --apply --confirm CODE
+```
+
+With `--json`, inspect `ready` to see if all detected links travel with the folder. A successful check can still find problems.
 
 To collect one project on another drive, choose a new folder path and review the complete file list. Substitute the code printed by the preview. Any changed selection requires a new confirmation.
 

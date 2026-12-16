@@ -14,6 +14,8 @@ public class Scanner(params IProjectReader[] readers)
         .SelectMany(r => r.Extensions.Select(ext => (ext, r)))
         .ToDictionary(p => p.ext, p => p.r, StringComparer.OrdinalIgnoreCase);
 
+    internal Action<FileInfo>? ObserveFile { get; init; }
+
     public Scan Inspect(string selected, IEnumerable<string> searchFolders, CancellationToken token = default,
         IProgress<int>? progress = null, ProjectIndex? index = null)
     {
@@ -55,6 +57,7 @@ public class Scanner(params IProjectReader[] readers)
                         if (item.Name is not (".git" or "node_modules" or ".svn")) pending.Push(item.FullName);
                         continue;
                     }
+                    ObserveFile?.Invoke((FileInfo)item);
                     if (!formats.TryGetValue(item.Extension, out var reader)) continue;
                     inspected++;
                     if (inspected % 32 == 0) progress?.Report(inspected);

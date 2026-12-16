@@ -13,6 +13,7 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
                           [--to NEW_PATH [--save NEW_PLAN.json | --apply [--allow-review]]]
         relink-cli --recover PROJECTS --search MEDIA [--json] [--index] [--apply --confirm CODE]
         relink-cli --collect PROJECT --to NEW_FOLDER [--json] [--apply --confirm CODE]
+        relink-cli --health FOLDER [--json] [--save REPORT.txt | --apply --confirm CODE]
         relink-cli --clear-index
         relink-cli --history [--json]
         relink-cli --undo MOVE_ID [--json]
@@ -20,6 +21,8 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
         Scan selected folders for references. NEW_PATH includes the file or folder name.
         No files move unless you include --apply. It moves the item and fixes supported links.
         Close your editing apps first. Use --allow-review to leave flagged links for you to fix.
+        --health checks if links will travel with a folder. Review every suggestion before
+        using --apply --confirm CODE to accept all suggested fixes. Undo is available.
         --collect previews a new copy of a project and its local files, even on another drive.
         Review all paths before using --apply --confirm CODE. The originals stay in place.
         --index reuses saved links on this computer. --clear-index forgets those links.
@@ -62,6 +65,40 @@ try
     bool json = false, apply = false, allowReview = false;
     using var cancel = new CancellationTokenSource();
     Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancel.Cancel(); };
+    if (args[0] == "--health")
+    {
+        if (args.Length < 2) throw new ArgumentException("Use --health FOLDER.");
+        string? confirmation = null;
+        for (int i = 2; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--json": json = true; break;
+                case "--apply": apply = true; break;
+                case "--save" when i + 1 < args.Length && save == null: save = args[++i]; break;
+                case "--confirm" when i + 1 < args.Length: confirmation = args[++i]; break;
+                default: throw new ArgumentException("Invalid health check options. See --help.");
+            }
+        }
+        var health = ProjectHealth.Check(args[1], cancel.Token);
+        if (apply || confirmation != null)
+        {
+            if (!apply || save != null || confirmation != health.Confirmation)
+                throw new ArgumentException("Review the current suggestions and repeat with --apply --confirm CODE.");
+            var receipt = migrations.Repair(health, Enumerable.Range(0, health.Links.Length).ToHashSet(), cancel.Token);
+            if (json) Console.WriteLine(JsonSerializer.Serialize(receipt, RelinkJson.Default.Receipt));
+            else PrintReceipt(receipt);
+            return 0;
+        }
+        if (save != null) health.Save(save);
+        if (json) Console.WriteLine(JsonSerializer.Serialize(health, RelinkJson.Default.ProjectHealth));
+        else
+        {
+            Console.Write(health.Report());
+            if (health.Fixes > 0) Console.WriteLine($"To accept all suggested fixes, repeat with --apply --confirm {health.Confirmation}");
+        }
+        return health.Issues.Count == 0 ? 0 : 2;
+    }
     if (args[0] == "--collect")
     {
         if (args.Length < 4 || args[2] != "--to") throw new ArgumentException("Use --collect PROJECT --to NEW_FOLDER.");

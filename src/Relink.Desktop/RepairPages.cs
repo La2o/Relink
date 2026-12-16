@@ -143,7 +143,7 @@ public sealed partial class MainWindow
                     record.State == MoveState.Applied ? "Undo" : "Finish restoring", () => ConfirmUndo(record), Back);
                 action.VerticalAlignment = VerticalAlignment.Center;
                 string location = ItemLocation(record, record.Destination);
-                var name = (IsTrial(record) ? "Practice   ·   " : "") + (record.LinksOnly ? "Fixed missing links" : NameOf(record.Source));
+                var name = (IsTrial(record) ? "Practice   ·   " : "") + (record.LinksOnly ? "Repaired links" : NameOf(record.Source));
                 var info = Stack(5, Label(name, 16, Ink, true),
                     Detail(record.LinksOnly ? ItemLocation(record, record.Source) : complete ? "Restored to " + ItemLocation(record, record.Source) : "Moved to " + location),
                     Detail($"{record.Created.ToLocalTime():g}   ·   {Plural(record.Projects.Count, "project")}"));
@@ -181,7 +181,7 @@ public sealed partial class MainWindow
         catch (Exception) { Message("You can find the files in " + path); }
     }
 
-    async void RunChange(Func<Receipt> operation, bool undo, MigrationPlan? plan)
+    async void RunChange(Func<Receipt> operation, bool undo, MigrationPlan? plan, Action? recheck = null)
     {
         if (busy) return;
         busy = true;
@@ -220,6 +220,7 @@ public sealed partial class MainWindow
                 var folder = receipt.LinksOnly ? receipt.Source : Path.GetDirectoryName(undo ? receipt.Source : receipt.Destination);
                 if (folder != null) summary.Children.Add(ActionButton("Show folder", () => OpenFolder(folder), Folder));
             }
+            if (recheck != null) summary.Children.Add(ActionButton("Check folder again", recheck, Refresh));
             Body(summary);
             Footer(ActionButton("All changes", History, ClockIcon, flat: true), Row(8,
                 undo ? new Border() : ActionButton(receipt.LinksOnly ? "Undo this repair" : "Undo this move", () => ConfirmUndo(receipt), Back),

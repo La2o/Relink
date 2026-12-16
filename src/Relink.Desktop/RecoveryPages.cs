@@ -168,7 +168,7 @@ public sealed partial class MainWindow
 
     Control UnchangedLinks(MigrationPlan plan)
     {
-        var names = plan.Changes.Where(c => c.Status != Outcome.Update)
+        var names = plan.Changes.Where(c => NeedsHelp(c.Status))
             .Select(c => c.Original.Project).Distinct(Paths.Comparer).ToList();
         var list = Stack(6, Heading($"{Plural(plan.Manual, "link")} left unchanged", 16),
             Detail("Check these projects by hand.", Amber));

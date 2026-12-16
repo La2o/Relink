@@ -49,6 +49,7 @@ internal static partial class Program
             TestIndex(root.FullName);
             TestPackage(root.FullName);
             TestMilestone(root.FullName);
+            TestHealth(root.FullName);
         }
         finally { root.Delete(true); }
         var examples = Path.Combine(AppContext.BaseDirectory, "Examples");
@@ -197,12 +198,37 @@ internal static partial class Program
         Check(copied.Findings.Count == 3 && copied.Findings.All(f => f.Exists) && copied.Outgoing.Count == 0 &&
             service.History().Count() == 2, "practice copy is independent and leaves history alone");
         Click("Done");
+        Click("Check project health");
+        Frame("Health start");
+        Click("Try a check");
+        AwaitScreen("Use the identical copy");
+        Check(!controls.Single(t => t.Text == "Review fixes").IsEffectivelyEnabled, "health requires explicit choices");
+        Click("Use the identical copy");
+        Click("Review fixes");
+        Frame("Health preview");
+        Click("Fix selected links");
+        AwaitScreen("Check folder again");
+        var checkedFolder = service.History().First();
+        Check(checkedFolder.LinksOnly && checkedFolder.Updates == 1, "health repair saved in history");
+        Click("Check folder again");
+        AwaitScreen("All detected links travel with this folder.");
+        Click("Done");
+        Click("Undo changes");
+        Click("Undo");
+        Click("Restore projects");
+        AwaitScreen("Projects restored");
+        Check(ProjectHealth.Check(checkedFolder.Source).Fixes == 1, "health undo restores the outside link");
+        Click("Done");
         window.Width = 740;
         window.Height = 540;
         using (window.CaptureRenderedFrame()) { }
         Frame("Compact");
         var practice = controls.Single(t => t.Text == "Try an example");
-        Check(practice.TranslatePoint(new Point(0, 0), window)!.Value.Y < window.Height - 65, "practice visible in small windows");
+        var practiceBottom = practice.TranslatePoint(new Point(practice.Bounds.Width, practice.Bounds.Height), window)!.Value;
+        Check(practiceBottom.Y <= window.Height && practiceBottom.X <= window.Width, "practice visible in small windows");
+        var healthAction = controls.Single(t => t.Text == "Check project health");
+        Check(healthAction.TranslatePoint(new Point(0, healthAction.Bounds.Height), window)!.Value.Y < window.Height - 65,
+            "health check visible above footer in small windows");
         Check(controls.Any(t => t.Text == "Choose a folder"), "return to start after undo");
         window.ShowScan(scan);
         Frame("Real");

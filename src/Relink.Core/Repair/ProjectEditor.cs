@@ -20,10 +20,12 @@ internal static class ProjectEditor
     {
         var project = changes[0].Original.Project;
         var reader = Scanner.Builtins.Single(r => r.Extensions.Contains(Path.GetExtension(project), StringComparer.OrdinalIgnoreCase));
+        Reference Updated(Reference link, string value) => reader is LocalMedia
+            ? Paths.Local(value, link.Field, link.Uncertain) : link with { Value = value };
         var map = changes.ToDictionary(c => c.Original.Link, c => c.ProposedValue);
         foreach (var c in changes)
         {
-            var next = c.Original.Link with { Value = c.ProposedValue };
+            var next = Updated(c.Original.Link, c.ProposedValue);
             if (c.Status != Outcome.Update || next.Uncertain || next.Value.Any(char.IsControl) ||
                 !Paths.Comparer.Equals(Paths.Resolve(c.ProjectAfter, next), c.AssetAfter))
                 throw new InvalidDataException($"Cannot verify the new path in {project}.");
@@ -59,7 +61,7 @@ internal static class ProjectEditor
         // Include duplicates, order and every unrelated reference in this check.
         Reference[] Read(byte[] data) => reader.Read(new MemoryStream(data, writable: false)).ToArray();
         var before = Read(bytes);
-        var expected = before.Select(r => map.TryGetValue(r, out var value) ? r with { Value = value } : r);
+        var expected = before.Select(r => map.TryGetValue(r, out var value) ? Updated(r, value) : r);
         if (!map.Keys.All(before.ToHashSet().Contains) || !expected.SequenceEqual(Read(updated)))
             throw new InvalidDataException($"Round-trip validation failed for {project}.");
         if (!compressed) return updated;
