@@ -30,7 +30,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./Publish-Windows.ps1
-      - name: Verify setup, upgrade from v0.4.0, Explorer, recovery, undo and removal
+      - name: Verify setup, upgrade from v0.7.0, Explorer, recovery, undo and removal
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./packaging/windows/test-install.ps1

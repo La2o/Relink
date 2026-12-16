@@ -61,7 +61,7 @@ public sealed class Reaper : LocalMedia
                 if (!stack.TryPop(out _)) throw new InvalidDataException("Unexpected end of REAPER block.");
             }
             else if (stack.Count == 0) throw new InvalidDataException("Expected a REAPER project.");
-            else if (stack.Peek() is "SOURCE WAVE" or "SOURCE VIDEO" &&
+            else if (stack.Peek() is "SOURCE WAVE" or "SOURCE VIDEO" or "SOURCE VORBIS" &&
                      line.StartsWith("FILE", StringComparison.Ordinal) && (line.Length == 4 || line[4] is ' ' or '\t'))
             {
                 var parents = stack.Skip(1).SkipWhile(x => x == "SOURCE SECTION");

@@ -7,8 +7,8 @@
 | Reader | Paths checked | Repair limits |
 | --- | --- | --- |
 | Premiere Pro | Media FilePath, ActualMediaFilePath and RelativePath in plain or gzip XML | Simple UTF-8 text fields only. No dynamic links or opaque plugin data. |
-| Ableton Live | FileRef Path and project-relative RelativePath in plain or gzip .als sets | Relative paths use the set directory. Nested sets, older encodings and pack paths may be missed. |
-| REAPER | Local FILE references in WAVE and VIDEO sources under track items in UTF-8 .rpp files, including nested SECTION sources | Leaves recording paths, plugin data and other source types alone. [Source blocks](https://github.com/ReaTeam/Doc/blob/master/State%20Chunk%20Definitions) and [quoting conventions](https://fileformats.org/audio/music-project/rpp/syntax/). |
+| Ableton Live | FileRef Path and project-relative RelativePath in plain or gzip .als sets | Relative paths use the set directory. Older sets with separate folder elements and sample names are for manual review. Nested sets, older encodings and pack paths may be missed. |
+| REAPER | Local FILE references in WAVE, VIDEO and VORBIS sources under track items in UTF-8 .rpp files, including nested SECTION sources | Leaves recording paths, plugin data and other source types alone. [Source blocks](https://github.com/ReaTeam/Doc/blob/master/State%20Chunk%20Definitions) and [quoting conventions](https://fileformats.org/audio/music-project/rpp/syntax/). |
 | M3U playlists | Local paths and file URIs in UTF-8 .m3u and .m3u8 files | Preserves comments, titles and remote URLs. Excludes [HLS playlists](https://datatracker.ietf.org/doc/html/rfc8216) with EXT-X tags. |
 | Blender | Candidate embedded paths in plain, gzip or Zstandard .blend files | Check only. Packed, stale or unused paths may appear. |
 | Web | HTML src, href, poster, object data, CSS url() and inline styles | Counts files individually. Skips custom HTML bases, root URLs, remote URLs and generated code. |
@@ -29,7 +29,7 @@ The preview shows source sizes. Rewritten project sizes may differ. Relink resca
 
 ## Faster repeat searches
 
-The desktop app enables a local index for regular searches. **Search settings** lets you clear saved links or turn off indexing. The command line opts in with `--index` for a scan or recovery search and respects the app’s off switch. Run `relink-cli --clear-index` to remove the index without touching settings or undo history.
+The desktop app enables a local index for regular searches. **Settings** lets you clear saved links or turn off indexing. The command line opts in with `--index` for a scan or recovery search and respects the app’s off switch. Run `relink-cli --clear-index` to remove the index without touching settings or undo history.
 
 Relink walks the chosen folders on every scan, checks SHA-256 hashes for eligible projects and resolves the saved links from each project's current location. It checks whether each file exists now. Before writing, it repeats the search without using the index. A corrupt or unavailable index falls back to normal scanning.
 
@@ -93,6 +93,10 @@ To find files moved outside Relink, preview the matches first. Replace CODE with
 
 Use `--json` for machine-readable results. Exit codes are 0 for success, 1 for errors, 2 for a partial scan and 130 for cancellation.
 
+## Updates
+
+The Windows app checks the [published releases](https://github.com/La2o/Relink/releases) when you choose **Settings → Check now**. Automatic checking is optional. Enabling it creates a local preference file and checks at startup at most once a day. Checks send a standard request to GitHub with no project data. The app considers releases with a Windows installer, ZIP and checksum file. It opens the official release page only when you choose **View release**.
+
 ## Build and test
 
 Install the .NET 10 SDK. The engine and Avalonia desktop app target Windows, Linux and macOS. Run the tests without a display. Omit the screenshots directory to run core checks only.
@@ -114,3 +118,9 @@ dotnet publish tests/Relink.Tests -c Release -r win-x64 -o artifacts/native-test
 For a repeatable timing comparison on 120 synthetic compressed sets, run `.\artifacts\native-tests\Relink.Tests.exe --benchmark --native`. It uses a temporary workspace and checks that both scans find the same projects.
 
 On Windows x64, run `.\Publish-Windows.ps1` with PowerShell 7 to generate the installer, ZIP and SHA-256 checksums. The script can use a local NSIS compiler or fetch a checksum-verified portable copy.
+
+
+
+### Windows signatures
+
+The default preview is unsigned. To sign a build, install a trusted code signing certificate with its private key in the current user’s certificate store. Put the Windows SDK’s SignTool on PATH. Supply both `-SigningThumbprint` and `-TimestampUrl` to `Publish-Windows.ps1`. Use the HTTPS timestamp address from your signing provider. The build signs the app and command-line executable before archiving them, then signs the installer before generating checksums. Signing failures stop the build.

@@ -61,10 +61,10 @@ Invoke-RelinkSetup $installer
 Test-RelinkStartup $dir
 Test-RelinkRemoval
 
-$prior = Join-Path $env:RUNNER_TEMP 'Relink-0.4.0.exe'
-Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v0.4.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
-if ((Get-FileHash -LiteralPath $prior).Hash -ne 'ec993eb76a3d145053555b5a7fc9322a5a8b0f2e1d860550b3dd0e42f18fa766') {
-    throw 'Wrong v0.4.0 installer checksum'
+$prior = Join-Path $env:RUNNER_TEMP 'Relink-0.7.0.exe'
+Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v0.7.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
+if ((Get-FileHash -LiteralPath $prior).Hash -ne '1e2e0d63a1ce6039b26cfdb8cae0de153b321d9d8c5fdbc5a66bd5a00cd21cf2') {
+    throw 'Wrong v0.7.0 installer checksum'
 }
 Invoke-RelinkSetup $prior
 $trial = Join-Path $env:RUNNER_TEMP 'trial with spaces'
@@ -76,7 +76,7 @@ $settings = Join-Path $profileDir 'folders.json'
 ConvertTo-Json -InputObject @($trial) | Set-Content -LiteralPath $settings -Encoding utf8NoBOM
 Invoke-RelinkSetup $installer
 Test-RelinkUndo $dir $oldId
-Write-Output 'Upgraded from v0.4.0 and restored every original file'
+Write-Output 'Upgraded from v0.7.0 and restored every original file'
 foreach ($item in $owned) {
     if (-not (Test-Path -LiteralPath $item)) { throw "Missing installation item $item" }
 }

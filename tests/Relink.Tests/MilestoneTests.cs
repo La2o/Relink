@@ -1,0 +1,62 @@
+using Relink.Core;
+using Relink.Desktop;
+
+internal static partial class Program
+{
+    static void TestMilestone(string root)
+    {
+        var updates = new Updates(Path.Combine(root, "preferences"));
+        Check(Updates.Current == "v1.0.0-rc.1" && !updates.Enabled && !updates.Due, "version and opt-in defaults");
+        updates.SetEnabled(true);
+        Check(updates.Enabled && !updates.Due, "no repeated daily update requests");
+        File.SetLastWriteTimeUtc(Path.Combine(root, "preferences", "updates.enabled"), DateTime.UtcNow.AddDays(-2));
+        Check(updates.Due, "automatic check due after a day");
+        updates.SetEnabled(false);
+        Check(!updates.Due && !updates.Enabled, "opt out persists");
+        const string release = """
+            {"tag_name":"v1.0.0-rc.2","draft":false,"assets":[
+              {"name":"Relink-Windows-x64-Setup.exe","state":"uploaded"},
+              {"name":"Relink-Windows-x64.zip","state":"uploaded"},
+              {"name":"SHA256SUMS.txt","state":"uploaded"}]}
+            """;
+        string Tag(string version) => release.Replace("v1.0.0-rc.2", version);
+        string feed = "[" + string.Join(",", release, Tag("v1.0.0-rc.10"), Tag("v9.0.0").Replace("false", "true"),
+            Tag("v8.0.0").Replace("uploaded", "pending"), Tag("v7.0.0").Replace("SHA256SUMS.txt", "notes"),
+            Tag("v2.0.0/../fake"), Tag("v1.0.0-rc.1")) + "]";
+        Check(Updates.FindNewer(Updates.Current, feed) == "v1.0.0-rc.10", "release metadata, numeric version order and valid assets");
+        Check(Updates.FindNewer(Updates.Current, "[" + release + "," + Tag("v1.0.0") + "]") == "v1.0.0",
+            "stable version supersedes release candidate");
+        Check(Updates.FindNewer("v1.0.0", feed) == null, "skip old releases");
+        Reject<InvalidDataException>(() => Updates.FindNewer(Updates.Current, "[]"), "empty feed is inconclusive");
+        var audioProject = Path.Combine(root, "recording.rpp");
+        File.WriteAllText(Path.Combine(root, "track.ogg"), "audio");
+        File.WriteAllText(audioProject, """
+            <REAPER_PROJECT 0.1 "7.18" 0
+              <TRACK
+                <ITEM
+                  <SOURCE VORBIS
+                    FILE "track.ogg"
+                  >
+                >
+              >
+            >
+            """);
+        var copy = ProjectPackage.Preview(audioProject, Path.Combine(root, "track copy")).Copy();
+        Check(copy.Files.Length == 2 && copy.UpdatedLinks == 1 &&
+            new Scanner().Inspect(copy.Destination, [copy.Destination]).Findings.Single().Exists,
+            "REAPER Vorbis file included and linked in verified copy");
+        var sets = Directory.CreateDirectory(Path.Combine(root, "Live 9")).FullName;
+        var audio = Path.Combine(Directory.CreateDirectory(Path.Combine(sets, "Samples", "Imported")).FullName, "Crash.wav");
+        File.WriteAllText(audio, "sample");
+        File.WriteAllText(Path.Combine(sets, "archive.als"), """
+            <Ableton><FileRef><HasRelativePath Value="true"/><RelativePathType Value="3"/>
+            <RelativePath><RelativePathElement Dir="Samples"/><RelativePathElement Dir="Imported"/></RelativePath>
+            <Name Value="Crash.wav"/><Data>0000</Data>
+            <SearchHint><PathHint><RelativePathElement Dir="Elsewhere"/></PathHint></SearchHint>
+            </FileRef></Ableton>
+            """);
+        var scan = new Scanner().Inspect(audio, [sets]);
+        Check(scan.Findings.Single().Link.Uncertain && scan.Findings.Single().Exists &&
+            Planner.Preview(scan, Path.Combine(sets, "Drum.wav")).Updates == 0, "legacy Ableton paths ignore search hints and require manual review");
+    }
+}

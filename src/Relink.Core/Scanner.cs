@@ -67,7 +67,12 @@ public class Scanner(params IProjectReader[] readers)
                         {
                             digest = Convert.ToHexString(SHA256.HashData(file));
                             file.Position = 0;
-                            key = item.Extension.ToLowerInvariant() + ":" + digest;
+                            key = (reader switch
+                            {
+                                Ableton => ".als-v2",
+                                Reaper => ".rpp-v2",
+                                _ => item.Extension.ToLowerInvariant()
+                            }) + ":" + digest;
                             cached = cache.Lookup(key);
                             if (cached != null) reused++;
                         }

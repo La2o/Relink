@@ -74,7 +74,8 @@ public sealed partial class MainWindow
         credit.Content = Label("by La2o", 13, Muted);
         credit.Padding = new(0);
         var brand = Row(10, Brand(33), Label("Relink", 21, Ink, true), credit);
-        var tools = Row(5, ActionButton("Search settings", SearchSettings, Settings, flat: true), ActionButton("Help", Help, HelpIcon, flat: true),
+        settingsButton = ActionButton(available == null ? "Settings" : "Update available", SearchSettings, Settings, flat: true);
+        var tools = Row(5, settingsButton, ActionButton("Help", Help, HelpIcon, flat: true),
             ActionButton("Undo changes", History, ClockIcon));
         header.Content = Box(Columns("*,Auto", brand, tools), radius: 0, pad: new(31, 13));
 
@@ -114,9 +115,68 @@ public sealed partial class MainWindow
         Footer(Detail("Premiere Pro, Ableton Live, REAPER, OBS, web pages, M3U and Blender (check only)."), support);
     }
 
+    bool checking;
+    TextBlock? updateStatus;
+    Button? checkNow;
+    Button? viewRelease;
+    string? lastCheck;
+
+    async void CheckUpdates()
+    {
+        if (checking) return;
+        checking = true;
+        ShowUpdateStatus();
+        try
+        {
+            available = await updates.Check(lifetime.Token);
+            lastCheck = available == null ? "You have the latest version." : $"Relink {available} is available.";
+            if (settingsButton != null && available != null)
+                settingsButton.Content = Row(8, Icon(Refresh, Blue), Label("Update available", 14, Blue, true));
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        catch (Exception) { lastCheck = "Couldn’t check GitHub. Try again later."; }
+        finally { checking = false; ShowUpdateStatus(); }
+    }
+
+    void ShowUpdateStatus()
+    {
+        if (updateStatus == null || checkNow == null || viewRelease == null) return;
+        updateStatus.Text = checking ? "Checking GitHub…" : lastCheck ?? "You choose when to download a new version.";
+        checkNow.IsEnabled = !checking;
+        viewRelease.IsVisible = available != null;
+    }
+
+    Control UpdateControls()
+    {
+        updateStatus = Detail("");
+        checkNow = ActionButton("Check now", CheckUpdates, Refresh);
+        viewRelease = ActionButton("View release", () =>
+        {
+            if (available != null) OpenLink("https://github.com/La2o/Relink/releases/tag/" + available);
+        }, Arrow, true);
+        ShowUpdateStatus();
+        var automatic = new CheckBox { Content = Label("Check for updates when Relink starts", 14, Ink, true),
+            IsChecked = updates.Enabled };
+        automatic.IsCheckedChanged += (_, _) =>
+        {
+            try
+            {
+                var enabled = automatic.IsChecked == true;
+                if (enabled == updates.Enabled) return;
+                updates.SetEnabled(enabled);
+                if (enabled) CheckUpdates();
+            }
+            catch (Exception) { automatic.IsChecked = updates.Enabled; Message("Couldn’t save your update preference."); }
+        };
+        return Box(Stack(7, Columns("*,Auto", Stack(5, Heading($"Relink {Updates.Current}", 18), updateStatus),
+                Row(8, checkNow, viewRelease)), automatic,
+            Detail("Automatic checks contact GitHub up to once a day. Your file names and projects stay on this computer.")),
+            pad: new(20, 14), border: Line);
+    }
+
     void SearchSettings()
     {
-        Subheader("Search settings", Welcome);
+        Subheader("Settings", Welcome);
         var enabled = index.Enabled;
         var toggle = ActionButton(enabled ? "Turn off" : "Turn on", () =>
         {
@@ -139,7 +199,7 @@ public sealed partial class MainWindow
             catch (Exception e) { Message("Couldn’t clear saved links. " + e.Message); }
         });
         clear.IsEnabled = index.HasData;
-        Body(Stack(18, Heading("Faster repeat searches"),
+        Body(Stack(16, UpdateControls(), Heading("Faster repeat searches", 20),
             Detail("Relink checks the contents of each project. If nothing changed, it can reuse the file names and paths it found last time."),
             Box(Columns("*,Auto", Stack(6, Heading(enabled ? "Faster searches are on" : "Faster searches are off", 17),
                 Detail("Saved links stay on this computer. Turning this off clears them.")), toggle), pad: new(20), border: Line),

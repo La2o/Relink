@@ -1,6 +1,7 @@
 param([Parameter(Mandatory)][string]$Payload, [Parameter(Mandatory)][string]$Version)
 $ErrorActionPreference = 'Stop'
-if ($Version -notmatch '^\d+\.\d+\.\d+$') { throw 'Expected x.y.z version' }
+if ($Version -notmatch '^\d+\.\d+\.\d+(-rc\.\d+)?$') { throw 'Expected x.y.z or x.y.z-rc.n version' }
+$numericVersion = $Version.Split('-')[0]
 $compiler = (Get-Command makensis.exe -ErrorAction SilentlyContinue).Source
 if (-not $compiler) {
     $archive = 'artifacts/nsis.zip'
@@ -27,5 +28,5 @@ $commands += foreach ($item in Get-ChildItem -LiteralPath $Payload -Recurse -Dir
 $commands += 'ClearErrors'
 $commands += 'removalFailed:'
 Set-Content -LiteralPath $manifest -Value $commands -Encoding utf8BOM
-& $compiler /V2 /WX "/DVERSION=$Version" "/DPAYLOAD=$Payload" "/DREMOVE_LIST=$manifest" packaging/windows/setup.nsi
+& $compiler /V2 /WX "/DVERSION=$Version" "/DNUMERICVERSION=$numericVersion" "/DPAYLOAD=$Payload" "/DREMOVE_LIST=$manifest" packaging/windows/setup.nsi
 if ($LASTEXITCODE) { throw 'Failed to compile Relink setup.' }

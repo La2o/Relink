@@ -1,8 +1,30 @@
 # Build the Windows x64 preview using Native AOT for both entry points.
+param(
+    [ValidatePattern('^[A-Fa-f0-9]{40}$')][string]$SigningThumbprint,
+    [uri]$TimestampUrl
+)
 $ErrorActionPreference = 'Stop'
+if ($SigningThumbprint -or $TimestampUrl) {
+    if (!$SigningThumbprint -or !$TimestampUrl -or $TimestampUrl.Scheme -ne 'https') {
+        throw 'Provide a certificate thumbprint and HTTPS timestamp URL together.'
+    }
+    $cert = Get-Item -LiteralPath "Cert:\CurrentUser\My\$SigningThumbprint"
+    if (!$cert.HasPrivateKey -or $cert.NotAfter -le (Get-Date)) { throw 'A current code signing certificate is required.' }
+    $signTool = (Get-Command signtool.exe -ErrorAction Stop).Source
+}
+function Protect-RelinkBinary([string]$File) {
+    if (!$SigningThumbprint) { return }
+    & $signTool sign /sha1 $SigningThumbprint /fd SHA256 /tr $TimestampUrl.AbsoluteUri /td SHA256 $File
+    if ($LASTEXITCODE) { throw "Could not sign $File" }
+    $signature = Get-AuthenticodeSignature -LiteralPath $File
+    if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Thumbprint -ne $SigningThumbprint -or !$signature.TimeStamperCertificate) {
+        throw "Signature verification failed for $File"
+    }
+}
 Push-Location $PSScriptRoot
 try {
     $version = ([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
+    $numericVersion = $version.Split('-')[0]
     # Never package stale files, modified samples or user output from an older portable build.
     $out = Join-Path $PSScriptRoot ("artifacts\stage\" + [guid]::NewGuid().ToString('N'))
     $zip = Join-Path $PSScriptRoot 'artifacts\Relink-Windows-x64.zip'
@@ -11,8 +33,9 @@ try {
         if ($LASTEXITCODE) { throw "Publishing $project failed." }
     }
     foreach ($name in 'Relink.exe','relink-cli.exe') {
+        Protect-RelinkBinary (Join-Path $out $name)
         $info = (Get-Item -LiteralPath (Join-Path $out $name)).VersionInfo
-        if ($info.FileVersion -ne "$version.0") { throw "Unexpected $name version $($info.FileVersion)" }
+        if ($info.FileVersion -ne "$numericVersion.0") { throw "Unexpected $name version $($info.FileVersion)" }
     }
     foreach ($dll in 'libSkiaSharp.dll','libHarfBuzzSharp.dll','av_libglesv2.dll') {
         if (-not (Test-Path -LiteralPath (Join-Path $out $dll))) { throw "Missing graphics library $dll" }
@@ -44,6 +67,7 @@ try {
     if ((Get-Item artifacts/Relink-Windows-x64-Setup.exe).VersionInfo.ProductVersion -ne $version) {
         throw 'Setup version does not match Relink.'
     }
+    Protect-RelinkBinary (Join-Path $PSScriptRoot 'artifacts/Relink-Windows-x64-Setup.exe')
     $digests = foreach ($file in 'Relink-Windows-x64-Setup.exe','Relink-Windows-x64.zip') {
         (Get-FileHash "artifacts/$file" -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $file
     }

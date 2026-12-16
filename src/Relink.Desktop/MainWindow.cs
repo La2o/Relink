@@ -24,12 +24,17 @@ public sealed partial class MainWindow : Window
     int page;
     readonly Migrations migrations;
     readonly ProjectIndex index;
+    readonly Updates updates;
+    string? available;
+    Button? settingsButton;
+    readonly CancellationTokenSource lifetime = new();
     bool busy;
 
     public MainWindow(string? target = null, bool autoStart = true, Migrations? service = null)
     {
         migrations = service ?? new();
         index = new ProjectIndex(Directory.GetParent(migrations.HistoryDirectory)!.FullName);
+        updates = new(Directory.GetParent(migrations.HistoryDirectory)!.FullName);
         Title = "Relink";
         SizeChanged += (_, _) => FitWelcome();
         using var icon = AssetLoader.Open(new Uri("avares://Relink/Relink.ico"));
@@ -64,12 +69,13 @@ public sealed partial class MainWindow : Window
             if (files?.Count == 1 && files[0].TryGetLocalPath() is { } path) Select(path);
             else Message("Drop a single local file or folder.");
         });
-        Closed += (_, _) => job?.Cancel();
+        Closed += (_, _) => { lifetime.Cancel(); job?.Cancel(); };
         Closing += (_, e) => { if (busy) e.Cancel = true; };
         if (autoStart) Opened += (_, _) =>
         {
             try { folders = Scope.Load(); }
             catch (Exception) { Welcome(); Message("I couldn’t read your saved folders. Choose them again to start a new search."); return; }
+            if (updates.Due) CheckUpdates();
             if (target != null) Select(target);
             else Welcome();
         };

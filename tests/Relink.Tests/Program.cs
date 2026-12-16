@@ -33,6 +33,13 @@ internal static partial class Program
         Check(!JsonSerializer.IsReflectionEnabledByDefault, "run without reflection-based JSON");
         if (args.Contains("--native"))
             Check(!System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported, "running the natively compiled tests");
+        if (args is ["--live-feed"])
+        {
+            var offline = new Updates(Directory.CreateTempSubdirectory("Relink-feed-").FullName);
+            var result = offline.Check().GetAwaiter().GetResult();
+            Console.WriteLine($"Installed {Updates.Current}, newer release {result ?? "none"}");
+            return;
+        }
         var root = Directory.CreateTempSubdirectory("Relink-tests-");
         try
         {
@@ -41,6 +48,7 @@ internal static partial class Program
             TestRecovery(root.FullName);
             TestIndex(root.FullName);
             TestPackage(root.FullName);
+            TestMilestone(root.FullName);
         }
         finally { root.Delete(true); }
         var examples = Path.Combine(AppContext.BaseDirectory, "Examples");
@@ -96,8 +104,9 @@ internal static partial class Program
             Dispatcher.UIThread.RunJobs();
         }
         Check(controls.Any(t => t.Text == "Choose a file") && !controls.Any(t => t.Text == "Music"), "start with a choice, not sample results");
-        Click("Search settings");
-        Frame("Search settings");
+        Click("Settings");
+        Frame("Settings");
+        Check(controls.Any(t => t.Text == "Check now") && controls.Any(t => t.Text == "Relink " + Updates.Current), "manual updates and installed version");
         Click("Turn off");
         Check(controls.Any(t => t.Text == "Faster searches are off"), "index opt out");
         Click("Turn on");
