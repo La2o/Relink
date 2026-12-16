@@ -92,7 +92,7 @@ public sealed partial class MainWindow
         var practice = ActionButton("Try an example", CopyExample, "M8 5 L19 12 8 19 Z", flat: true);
         var health = Box(Columns("54,*,Auto",
             Center(Box(Icon(Check, Blue, 22), "#EAF0FF", 22, new(10))),
-            Stack(4, Heading("Ready to share?", 17), Detail("See which links might break on another computer.")),
+            Stack(4, Heading("Ready to share?", 17), Detail("Check links and find duplicate media across projects.")),
             ActionButton("Check project health", HealthStart, Arrow)), pad: new(18, 8), border: Line);
         welcomeCard = Box(choose, radius: 18, border: Line);
         FitWelcome();
@@ -228,6 +228,8 @@ public sealed partial class MainWindow
             Detail("Choose “Copy a project”, select your project file and the folder where you want the copy. Check the file list before copying. Open the new project to check it afterwards. Your originals stay in place."),
             Heading("Sharing a folder?", 18),
             Detail("Choose “Check project health” and pick the folder you’ll send. If a link still uses the old copy, you can switch it to an identical file inside the folder. Check again after repairs. Open the project in its app to test it."),
+            Heading("Found several copies of the same file?", 18),
+            Detail("Choose “Check project health” and pick the folder containing your projects and media. Open “Review duplicates” to see who uses each copy. Choose a file and review the links before reconnecting. All media stays in place."),
             Heading("Need to put things back?", 18),
             Detail("Choose “Undo changes” on the start screen. Relink restores your projects. If it moved any files, it puts them back too. If you edit those files afterwards, Relink will stop so you don’t lose your work.")));
         Footer(ActionButton("Back to start", Welcome, Back, flat: true), ActionButton("Try an example", CopyExample, Arrow, true));

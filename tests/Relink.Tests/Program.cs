@@ -50,6 +50,7 @@ internal static partial class Program
             TestPackage(root.FullName);
             TestMilestone(root.FullName);
             TestHealth(root.FullName);
+            TestDuplicates(root.FullName);
         }
         finally { root.Delete(true); }
         var examples = Path.Combine(AppContext.BaseDirectory, "Examples");
@@ -218,6 +219,35 @@ internal static partial class Program
         Click("Restore projects");
         AwaitScreen("Projects restored");
         Check(ProjectHealth.Check(checkedFolder.Source).Fixes == 1, "health undo restores the outside link");
+        Click("Done");
+        Click("Check project health");
+        Click("Try duplicates");
+        AwaitScreen("Review duplicates");
+        Click("Review duplicates");
+        Frame("Duplicate media");
+        Click("Use this copy");
+        Frame("Share preview");
+        Check(controls.Any(t => t.Text == "Reconnect 2 links in 2 projects?"), "preview counts affected projects");
+        Click("Reconnect projects");
+        AwaitScreen("Check folder again");
+        var shared = service.History().First();
+        Check(shared.Updates == 2 && shared.Projects.Count == 2 &&
+            ProjectHealth.Check(shared.Source).MediaGroups.Single().Copies[1].Projects.Length == 0, "share chosen media in practice");
+        Click("Undo this repair");
+        Click("Restore projects");
+        AwaitScreen("Projects restored");
+        Check(ProjectHealth.Check(shared.Source).MediaGroups.Single().Copies[1].Projects.Length == 2, "undo sharing from practice");
+        Click("Done");
+        Click("Copy a project");
+        Click("Include identical media only once");
+        Click("Try a copy");
+        AwaitScreen("20 bytes less media to copy");
+        Click("I’ve checked the file list.");
+        Click("Copy and verify");
+        AwaitScreen("20 bytes less media in this copy.");
+        var compact = Directory.GetDirectories(Path.Combine(Directory.GetParent(service.HistoryDirectory)!.FullName, "Trials"), "Concert copy *").Single();
+        Check(Directory.GetFiles(Path.Combine(compact, "Media")).Length == 1 && ProjectHealth.Check(compact).Ready,
+            "practice compact copy uses one media file");
         Click("Done");
         window.Width = 740;
         window.Height = 540;

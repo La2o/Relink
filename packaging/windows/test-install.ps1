@@ -71,10 +71,10 @@ try {
 Write-Output 'Blocked setup and uninstall with locked program files'
 Test-RelinkRemoval
 
-$prior = Join-Path $env:RUNNER_TEMP 'Relink-1.0.0.exe'
-Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v1.0.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
-if ((Get-FileHash -LiteralPath $prior).Hash -ne '7782adb883b611119d6a18f67521655689f6763ceacac236bedb22fb08e251d0') {
-    throw 'Wrong v1.0.0 installer checksum'
+$prior = Join-Path $env:RUNNER_TEMP 'Relink-1.1.0.exe'
+Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v1.1.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
+if ((Get-FileHash -LiteralPath $prior).Hash -ne 'faf9efed3adf88ceb9a726a0e0d6f0a04fa1665a19e78706a6ec57c50f0438bf') {
+    throw 'Wrong v1.1.0 installer checksum'
 }
 Invoke-RelinkSetup $prior
 $trial = Join-Path $env:RUNNER_TEMP 'trial with spaces'
@@ -86,7 +86,7 @@ $settings = Join-Path $profileDir 'folders.json'
 ConvertTo-Json -InputObject @($trial) | Set-Content -LiteralPath $settings -Encoding utf8NoBOM
 Invoke-RelinkSetup $installer
 Test-RelinkUndo $dir $oldId
-Write-Output 'Upgraded from v1.0.0 and restored every original file'
+Write-Output 'Upgraded from v1.1.0 and restored every original file'
 foreach ($item in $owned) {
     if (-not (Test-Path -LiteralPath $item)) { throw "Missing installation item $item" }
 }
@@ -163,6 +163,36 @@ if ($LASTEXITCODE -or !$checked.ready -or $checked.links.Count -ne 4) { throw 'R
 & "$zip\relink-cli.exe" --undo $fixed.id
 if ($LASTEXITCODE -or (Get-RelinkSnapshot $projectCopy) -cne $healthBefore) { throw 'Health undo failed' }
 Write-Output 'Verified sharing check, report, confirmation, repair, recheck and undo'
+# Preview on one distribution, commit on the other, and verify every source byte.
+$musicRoot = (New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'Matching media')).FullName
+$keep = Join-Path $musicRoot 'Track.wav'
+Copy-Item -LiteralPath $external -Destination $keep
+Copy-Item -LiteralPath $external -Destination "$musicRoot\Second.wav"
+Set-Content -LiteralPath "$musicRoot\Mix.m3u8" -Value @('Track.wav','Second.wav') -Encoding utf8
+Set-Content -LiteralPath "$musicRoot\Video.html" -Value '<audio src="Second.wav"></audio>' -Encoding utf8
+$initial = Get-RelinkSnapshot $musicRoot
+$duplicates = & "$dir\relink-cli.exe" --health $musicRoot --json | ConvertFrom-Json
+if ($LASTEXITCODE -or $duplicates.mediaGroups.Count -ne 1 -or $duplicates.extraMediaBytes -ne (Get-Item $keep).Length) { throw 'Matching media check failed' }
+$shareArgs = @('--share-media', $musicRoot, '--keep', $keep, '--json')
+$share = & "$zip\relink-cli.exe" @shareArgs | ConvertFrom-Json
+if ($LASTEXITCODE -or $share.updates -ne 2 -or !$share.confirmation) { throw 'Share preview failed' }
+& "$dir\relink-cli.exe" @shareArgs --apply --confirm WRONG 2>$null
+if ($LASTEXITCODE -ne 1 -or (Get-RelinkSnapshot $musicRoot) -cne $initial) { throw 'Invalid share confirmation accepted' }
+$edit = & "$dir\relink-cli.exe" @shareArgs --apply --confirm $share.confirmation | ConvertFrom-Json
+if ($LASTEXITCODE -or $edit.projects.Count -ne 2 -or $edit.updates -ne 2 -or !$edit.linksOnly) { throw 'Share links failed' }
+& "$zip\relink-cli.exe" --undo $edit.id
+if ($LASTEXITCODE -or (Get-RelinkSnapshot $musicRoot) -cne $initial) { throw 'Share undo failed' }
+$small = Join-Path $env:RUNNER_TEMP 'Smaller copy'
+$copyArgs = @('--collect', "$musicRoot\Mix.m3u8", '--to', $small, '--json')
+$standard = & "$dir\relink-cli.exe" @copyArgs | ConvertFrom-Json
+$limited = & "$zip\relink-cli.exe" @copyArgs --compact | ConvertFrom-Json
+if ($LASTEXITCODE -or $standard.files.Count -ne 3 -or $limited.files.Count -ne 2 -or $limited.shared.Count -ne 1) { throw 'Compact preview failed' }
+& "$dir\relink-cli.exe" @copyArgs --compact --apply --confirm $standard.confirmation 2>$null
+if ($LASTEXITCODE -ne 1 -or (Test-Path $small)) { throw 'Compact mode confirmation mismatch' }
+$reduced = & "$dir\relink-cli.exe" @copyArgs --compact --apply --confirm $limited.confirmation | ConvertFrom-Json
+if ($LASTEXITCODE -or !$reduced.verified -or $reduced.savedMediaBytes -ne (Get-Item $keep).Length -or
+    @(Get-ChildItem -LiteralPath "$small\Media" -File).Count -ne 1 -or (Get-RelinkSnapshot $musicRoot) -cne $initial) { throw 'Compact copy failed' }
+Write-Output 'Verified duplicate review, sharing, undo and compact copying across installer and ZIP'
 # Verify reuse across processes and safe index removal on the temporary account.
 & "$dir\relink-cli.exe" --clear-index
 if ($LASTEXITCODE) { throw 'Could not reset the search index' }

@@ -122,6 +122,17 @@ public sealed class Migrations(string? historyDirectory = null)
         return Commit(plan, true, token, fresh.Proofs);
     }
 
+    public Receipt Share(SharedMediaPlan preview, CancellationToken token = default)
+    {
+        using var writer = Lock();
+        var report = ProjectHealth.Check(preview.Folder, token);
+        var fresh = new SharedMediaPlan(report, preview.Keep);
+        if (preview.Confirmation != fresh.Confirmation)
+            throw new IOException("The files or projects changed. Check the folder again.");
+        if (fresh.Updates == 0) throw new InvalidOperationException("There are no supported links to reconnect.");
+        return Commit(fresh.Plan, true, token, report.Proofs);
+    }
+
     Receipt Commit(MigrationPlan plan, bool linksOnly, CancellationToken token,
         Dictionary<string, string>? proofs = null)
     {

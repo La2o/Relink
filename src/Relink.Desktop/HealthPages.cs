@@ -19,7 +19,7 @@ public sealed partial class MainWindow
         example = false;
         Subheader("Project health", Welcome);
         var list = Stack(16, Heading("Will this folder work on another computer?"),
-            Detail("Choose the folder you plan to share. Relink checks for missing files, links to other folders and files that must stay in the same place."),
+            Detail("Choose a folder containing your projects and media. Relink checks for missing links, files outside the folder and identical copies."),
             Box(Stack(10, Heading("Check before sharing", 18),
                 Detail("Include your projects and their media. Relink compares matching files by content, which can take time for large videos."),
                 ActionButton("Choose project folder", async () =>
@@ -32,7 +32,10 @@ public sealed partial class MainWindow
                 }, Folder, true)), pad: new(19), border: Line),
             Box(Columns("*,Auto", Stack(5, Heading("Try it with a playlist", 16),
                 Detail("Spot a song that still plays from the old folder.")), ActionButton("Try a check", HealthTrial, Arrow)),
-                "#EAF0FF", pad: new(18, 13)));
+                "#EAF0FF", pad: new(18, 13)),
+            Box(Columns("*,Auto", Stack(5, Heading("Find duplicate media", 16),
+                Detail("See two projects use different copies of the same song.")), ActionButton("Try duplicates", DuplicateTrial, Arrow)),
+                "#E8F7F1", pad: new(18, 13)));
         if (recentChecks.Count > 0)
         {
             list.Children.Add(Columns("*,Auto", Heading("Checked this session", 16),
@@ -117,6 +120,12 @@ public sealed partial class MainWindow
             Total(Count(LinkHealth.Outside), "Outside folder"), new Border(),
             Total(Count(LinkHealth.FixedLocation), "Tied to location"), new Border(),
             Total(Count(LinkHealth.Missing), "Missing")));
+        if (health.MediaGroups.Length > 0)
+            list.Children.Add(Box(Columns("*,Auto", Stack(5,
+                Heading($"{FileSize(health.ExtraMediaBytes)} in extra media copies", 17),
+                Detail("See which projects use each copy. All files stay in place.")),
+                ActionButton("Review duplicates", () => ReviewDuplicates(health, choices, 0), Arrow)),
+                "#EAF0FF", pad: new(16, 12)));
         if (health.Issues.Count > 0 || Count(LinkHealth.Review) > 0)
         {
             var warnings = Stack(6, Detail($"Check by hand   ·   {Plural(Count(LinkHealth.Review), "link")}   ·   {health.Issues.Count} incomplete checks", Amber));

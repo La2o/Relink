@@ -12,8 +12,9 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
         relink-cli TARGET --root FOLDER [--root FOLDER ...] [--json] [--index]
                           [--to NEW_PATH [--save NEW_PLAN.json | --apply [--allow-review]]]
         relink-cli --recover PROJECTS --search MEDIA [--json] [--index] [--apply --confirm CODE]
-        relink-cli --collect PROJECT --to NEW_FOLDER [--json] [--apply --confirm CODE]
+        relink-cli --collect PROJECT --to NEW_FOLDER [--compact] [--json] [--apply --confirm CODE]
         relink-cli --health FOLDER [--json] [--save REPORT.txt | --apply --confirm CODE]
+        relink-cli --share-media FOLDER --keep FILE [--json] [--apply --confirm CODE]
         relink-cli --clear-index
         relink-cli --history [--json]
         relink-cli --undo MOVE_ID [--json]
@@ -25,6 +26,9 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
         using --apply --confirm CODE to accept all suggested fixes. Undo is available.
         --collect previews a new copy of a project and its local files, even on another drive.
         Review all paths before using --apply --confirm CODE. The originals stay in place.
+        --compact includes only one copy of identical supported media in a new project copy.
+        --share-media points supported links to a chosen duplicate from --health.
+        Review the preview first. Original files stay in place and links can be undone.
         --index reuses saved links on this computer. --clear-index forgets those links.
         --recover finds missing files in the MEDIA folder. Review the paths, then repeat
         with --apply --confirm CODE to fix single matches only. Use the app to choose duplicates.
@@ -99,8 +103,46 @@ try
         }
         return health.Issues.Count == 0 ? 0 : 2;
     }
+    if (args[0] == "--share-media")
+    {
+        if (args.Length < 4 || args[2] != "--keep")
+            throw new ArgumentException("Use --share-media FOLDER --keep FILE.");
+        string? confirmation = null;
+        for (int i = 4; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--json": json = true; break;
+                case "--apply": apply = true; break;
+                case "--confirm" when i + 1 < args.Length: confirmation = args[++i]; break;
+                default: throw new ArgumentException("Invalid sharing options. See --help.");
+            }
+        }
+        var share = new SharedMediaPlan(ProjectHealth.Check(args[1], cancel.Token), args[3]);
+        if (apply || confirmation != null)
+        {
+            if (!apply || confirmation != share.Confirmation)
+                throw new ArgumentException("Review the latest preview and repeat with --apply --confirm CODE.");
+            var receipt = migrations.Share(share, cancel.Token);
+            if (json) Console.WriteLine(JsonSerializer.Serialize(receipt, RelinkJson.Default.Receipt));
+            else PrintReceipt(receipt);
+            return 0;
+        }
+        if (json) Console.WriteLine(JsonSerializer.Serialize(share, RelinkJson.Default.SharedMediaPlan));
+        else
+        {
+            Console.WriteLine($"Use {share.Keep}. All copies stay on disk.");
+            foreach (var c in share.Changes)
+                Console.WriteLine($"  {c.Status}  {c.Original.Project}   {c.Original.Asset} -> {c.ProposedValue}");
+            foreach (var issue in share.Issues) Console.WriteLine($"Incomplete check   {issue.Path}   {issue.Reason}");
+            Console.WriteLine($"{share.Updates} links to reconnect, {share.Manual} to check by hand.");
+            if (share.Updates > 0) Console.WriteLine($"After reviewing, repeat with --apply --confirm {share.Confirmation}");
+        }
+        return share.Issues.Count == 0 ? 0 : 2;
+    }
     if (args[0] == "--collect")
     {
+        bool compact = false;
         if (args.Length < 4 || args[2] != "--to") throw new ArgumentException("Use --collect PROJECT --to NEW_FOLDER.");
         string? confirmation = null;
         for (int i = 4; i < args.Length; i++)
@@ -110,10 +152,11 @@ try
                 case "--json": json = true; break;
                 case "--apply": apply = true; break;
                 case "--confirm" when i + 1 < args.Length: confirmation = args[++i]; break;
+                case "--compact": compact = true; break;
                 default: throw new ArgumentException("Invalid copy options. See --help.");
             }
         }
-        var package = ProjectPackage.Preview(args[1], args[3], cancel.Token);
+        var package = ProjectPackage.Preview(args[1], args[3], cancel.Token, compact);
         if (apply || confirmation != null)
         {
             if (!apply || confirmation != package.Confirmation)
@@ -126,6 +169,8 @@ try
             Console.WriteLine($"Copy to {package.Destination}");
             foreach (var item in package.Files) Console.WriteLine($"  {item.Source} -> {item.RelativePath}");
             Console.WriteLine($"{package.Files.Length} files, {package.SourceBytes:N0} source bytes, {package.UpdatedLinks} links to update.");
+            foreach (var item in package.Shared) Console.WriteLine($"  Share  {item.Source} -> {item.RelativePath}");
+            if (compact) Console.WriteLine($"{package.SavedMediaBytes:N0} fewer media bytes in the copy.");
             if (package.Verified) Console.WriteLine("Copy verified. Your originals are unchanged.");
             else Console.WriteLine($"Check every file before copying. Repeat with --apply --confirm {package.Confirmation}");
         }

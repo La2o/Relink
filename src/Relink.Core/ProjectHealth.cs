@@ -28,6 +28,8 @@ public sealed class ProjectHealth
     public List<ScanIssue> Issues => Scan.Issues;
     public HealthLink[] Links { get; }
     public DuplicateSet[] Duplicates { get; }
+    public DuplicateMedia[] MediaGroups { get; }
+    public long ExtraMediaBytes => MediaGroups.Sum(g => g.ExtraBytes);
     public int Fixes => Links.Count(l => l.Proposed != null);
     public bool Ready => Issues.Count == 0 && Links.Length > 0 && Links.All(l => l.Status == LinkHealth.Inside);
     public string Confirmation { get; }
@@ -146,6 +148,7 @@ public sealed class ProjectHealth
         }
         Links = scan.Findings.Concat(scan.Outgoing).Select(Classify)
             .OrderBy(l => l.Original.Project, Paths.Comparer).ThenBy(l => l.Original.Asset, Paths.Comparer).ToArray();
+        MediaGroups = DuplicateMedia.Find(this);
         var snapshot = new List<string> { Folder };
         foreach (var l in Links)
         {
@@ -198,6 +201,18 @@ public sealed class ProjectHealth
         {
             text.AppendLine($"  {group.BytesPerFile:N0} bytes each");
             foreach (var file in group.Files) text.AppendLine($"    {file}");
+        }
+        text.AppendLine().AppendLine($"Extra copies of matching media   {ExtraMediaBytes:N0} bytes (estimated file sizes)");
+        text.AppendLine("Reconnecting projects does not free space. Files may also be used outside this folder.");
+        foreach (var group in MediaGroups)
+        {
+            text.AppendLine($"  {group.ExtraBytes:N0} extra bytes");
+            foreach (var copy in group.Copies)
+            {
+                text.AppendLine($"    {copy.Path}");
+                if (copy.Projects.Length == 0) text.AppendLine("      No links detected here");
+                foreach (var project in copy.Projects) text.AppendLine($"      Used by   {project}");
+            }
         }
         return text.ToString();
     }

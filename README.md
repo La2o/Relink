@@ -18,14 +18,14 @@
 
 ## Downloads
 
-**New in Relink 1.1** · Check a project folder before sharing it. Find missing files and links that still use the old copy.
+**New in Relink 1.2** · Find duplicate media, see which projects use each file and make smaller project copies.
 
-| Platform | Windows v1.1.0 | All-time downloads | What to do |
+| Platform | Windows v1.2.0 | All-time downloads | What to do |
 | --- | --- | --- | --- |
-| Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v1.1.0/Relink-Windows-x64-Setup.exe) | ![Setup downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Best for most people. Open it and click **Install**. |
-| Windows x64 | [Portable ZIP](https://github.com/La2o/Relink/releases/download/v1.1.0/Relink-Windows-x64.zip) | ![ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP, then open `Relink.exe`. |
+| Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v1.2.0/Relink-Windows-x64-Setup.exe) | ![Setup downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Best for most people. Open it and click **Install**. |
+| Windows x64 | [Portable ZIP](https://github.com/La2o/Relink/releases/download/v1.2.0/Relink-Windows-x64.zip) | ![ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP, then open `Relink.exe`. |
 
-[SHA-256 checksums](https://github.com/La2o/Relink/releases/download/v1.1.0/SHA256SUMS.txt) · [All releases](https://github.com/La2o/Relink/releases)
+[SHA-256 checksums](https://github.com/La2o/Relink/releases/download/v1.2.0/SHA256SUMS.txt) · [All releases](https://github.com/La2o/Relink/releases)
 
 **Start with the installer.** It puts Relink in your Start menu. Leave the second box checked if you want to use Relink when you right-click a file or folder.
 
@@ -50,6 +50,17 @@ Imagine you’ve used a song in a video. If you move the song, your video editor
 3. Tick the box and click **Move practice files**. The example moves the music into a folder called Archive.
 4. Click **Undo this move**, then **Put files back** to see how undo works.
 
+## Do my projects use different copies of the same file?
+
+1. Select **Check project health**. Click **Try duplicates** for a practice run, or choose a folder containing your projects and media.
+2. Click **Review duplicates** to see how much space the extra copies take up and which projects use each file. Relink compares file contents, even if the names differ.
+3. Pick **Use this copy** to preview which links would change. Close your editing apps and click **Reconnect projects**. Future edits to the shared file will affect every project using it.
+4. Open your projects to check them. To go back, choose **Undo this repair** and **Restore projects**.
+
+Reconnecting leaves every file in place and frees no disk space by itself. Keep the originals for undo and for projects Relink may have missed. To save space when transferring a project, use **Copy a project** and tick **Include identical media only once**.
+
+![Two copies of the same song and the projects using each one](docs/Duplicates.png)
+
 ## Will my project work on another computer?
 
 A copied playlist can still play songs from your old drive. It sounds fine until you unplug the drive. Relink can spot the problem while both copies are available.
@@ -67,7 +78,7 @@ A copied playlist can still play songs from your old drive. It sounds fine until
 
 1. Choose **Copy a project**. To practice with sample files, click **Try a copy**.
 2. Pick your project file. Choose where to put the copy and give the new folder a name.
-3. Click **Preview copy**. Check each file on the list, especially before sharing a copy. If a file is missing, reconnect its drive or use **Find missing files** first.
+3. Optionally tick **Include identical media only once** to leave extra copies out of the new folder. Click **Preview copy**. Check each file on the list, especially before sharing a copy. If a file is missing, reconnect its drive or use **Find missing files** first.
 4. Check the box and click **Copy and verify**. Keep both drives connected until you see **Copy verified**.
 5. Choose **Show folder**. Open the copied project in its editing app and check the result. The other files are in a folder called **Media**.
 

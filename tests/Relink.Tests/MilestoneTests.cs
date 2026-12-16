@@ -6,7 +6,7 @@ internal static partial class Program
     static void TestMilestone(string root)
     {
         var updates = new Updates(Path.Combine(root, "preferences"));
-        Check(Updates.Current == "v1.1.0" && !updates.Enabled && !updates.Due, "version and opt-in defaults");
+        Check(Updates.Current == "v1.2.0" && !updates.Enabled && !updates.Due, "version and opt-in defaults");
         updates.SetEnabled(true);
         Check(updates.Enabled && !updates.Due, "no repeated daily update requests");
         File.SetLastWriteTimeUtc(Path.Combine(root, "preferences", "updates.enabled"), DateTime.UtcNow.AddDays(-2));
@@ -29,7 +29,7 @@ internal static partial class Program
         Check(Updates.FindNewer("v1.0.0", feed) == null, "skip old releases");
         var previews = Tag("v1.3.0-rc.2") + "," + Tag("v1.2.0").Replace("\"prerelease\":false", "\"prerelease\":true");
         Check(Updates.FindNewer(Updates.Current, "[" + previews + "]") == null, "stable builds ignore previews");
-        Check(Updates.FindNewer(Updates.Current, "[" + previews + "," + Tag("v1.1.1") + "]") == "v1.1.1",
+        Check(Updates.FindNewer(Updates.Current, "[" + previews + "," + Tag("v1.2.1") + "]") == "v1.2.1",
             "select latest complete stable download");
         Reject<InvalidDataException>(() => Updates.FindNewer(Updates.Current, "[]"), "empty feed is inconclusive");
         var audioProject = Path.Combine(root, "recording.rpp");

@@ -27,6 +27,16 @@ For duplicate detection Relink compares files of matching sizes by SHA-256. It c
 
 REAPER and M3U links can be made relative to the project. Other formats keep their path style, so some repaired links still need the folder to stay in place. Relink rechecks the project and file contents before committing a repair and keeps the original projects for undo. Recent checks show the last five folders during the current session and disappear on exit. Reopening a folder runs a fresh check.
 
+## Duplicate media
+
+**Review duplicates** groups nonempty media with the same extension, byte length and SHA-256 digest across the checked folder and its subfolders. The report lists detected projects per path. File names may differ. Extra bytes count all but one file per group by logical size. Hard links, compression and other storage features can change actual disk usage.
+
+You choose one file per group and review the links to redirect. Relink verifies the group and project contents again before editing supported paths. It leaves uncertain links alone. The originals stay on disk, including for undo. Project files, mixed extensions and empty files are excluded from sharing.
+
+**Include identical media only once** is optional when copying a project. The first matching file encountered supplies the content. Relink redirects the other supported links in the new copy and checks the omitted media against the verified output. The size estimate covers the media omitted. Project text can change size when links are updated. Leave this option off if separate files need to be edited independently.
+
+Supported extensions for both features include WAV, AIF, AIFF, MP3, FLAC, OGG, M4A, AAC, OPUS, MP4, MOV, MKV, AVI, M4V, WEBM, MXF, PNG, JPG, JPEG, GIF, WEBP, BMP, TIF, TIFF and EXR.
+
 ## Project copies
 
 **Copy a project** collects one supported project and the local files found by its readers. It follows nested supported files, including linked style sheets and playlists. It handles cycles, copies a shared path once and numbers different files with the same name. The project goes at the top of a new folder with dependencies under `Media`. Read the source list carefully. A project can refer to files outside its own folder.
@@ -98,6 +108,17 @@ To collect one project on another drive, choose a new folder path and review the
 .\relink-cli.exe --collect .\Projects\Trailer.prproj --to "E:\Trailer copy"
 .\relink-cli.exe --collect .\Projects\Trailer.prproj --to "E:\Trailer copy" --apply --confirm CODE
 ```
+
+To compare media, check the folder first. Choose a file from a matching media group and preview the affected projects. Use the code printed by that preview. Only links in the selected folder tree change. You can undo the repair with the returned ID.
+
+```powershell
+.\relink-cli.exe --health .\Festival
+.\relink-cli.exe --share-media .\Festival --keep .\Festival\Music\Dawn.wav
+.\relink-cli.exe --share-media .\Festival --keep .\Festival\Music\Dawn.wav --apply --confirm CODE
+.\relink-cli.exe --undo REPAIR_ID
+```
+
+For a smaller copy, add `--compact` to both the preview and confirmation commands for `--collect`. The JSON response lists omitted source paths in `shared` and the media bytes saved in `savedMediaBytes`.
 
 To find files moved outside Relink, preview the matches first. Replace CODE with the confirmation code printed by that search. The second command updates supported single matches only. Use the desktop app to choose among duplicate names or repair a subset. If anything changes, review a new preview.
 
