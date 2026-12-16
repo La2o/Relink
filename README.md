@@ -18,6 +18,8 @@
 
 ## Downloads
 
+The public downloads are v0.4.0. Missing-file recovery, faster repeat searches, REAPER and playlist support are in the local v0.6.0 preview.
+
 | Platform | Windows preview v0.4.0 | Downloads | What to do |
 | --- | --- | --- | --- |
 | Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v0.4.0/Relink-Windows-x64-Setup.exe) | ![Setup downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Best for most people. Open it and click **Install**. |
@@ -46,7 +48,7 @@ Imagine you’ve used a song in a video. If you move the song, your video editor
 
 ## Already moved your files?
 
-In v0.5.0, you can repair links even if you moved the files yourself. If an external drive is unplugged, plug it back in first.
+Since v0.5.0, you can repair links even if you moved the files yourself. If an external drive is unplugged, plug it back in first.
 
 1. Click **Find missing files**. To try this with practice files, click **Try a repair**.
 2. For your own files, choose the folder where you keep your projects. Then choose the folder where the missing files are now. Click **Search folders**.
@@ -70,6 +72,12 @@ Relink searches by the original file name, including the extension. If you renam
 
 ![Twelve practice projects use the music folder and three Blender projects need a check](docs/Overview.png)
 
+## Faster repeat searches
+
+Relink can remember the links it found on this computer. It checks each project for changes and looks for the files again every time. Open **Search settings** to turn this off or click **Clear saved links**. Your projects and undo history stay in place.
+
+**REAPER and music playlists** are supported in v0.6.0. You can check and fix common audio and video links in REAPER projects and local entries in UTF-8 M3U and M3U8 playlists. Keep a separate backup and check the result in your editing app.
+
 ## What do the results mean?
 
 | What you see | What to do |
@@ -79,7 +87,7 @@ Relink searches by the original file name, including the extension. If you renam
 | **Check in Blender** or **Check by hand** | Open the project yourself and make sure it can still find the file. Relink leaves those links alone. |
 | **No projects found here** | Check whether you added all your project folders. Other projects may still use this file. |
 
-Relink can fix common links in **Premiere Pro, Ableton Live, OBS Studio and web pages**. It can spot possible links in **Blender**. You’ll need to fix those yourself. For now, Relink only moves files on the same drive and only when there’s a link it can fix.
+Relink can fix common links in **Premiere Pro, Ableton Live, REAPER, OBS Studio, local M3U playlists and web pages**. It can spot possible links in **Blender**. You’ll need to fix those yourself. For now, Relink only moves files on the same drive and only when there’s a link it can fix.
 
 ## Changed your mind?
 

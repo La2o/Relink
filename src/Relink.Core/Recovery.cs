@@ -52,7 +52,7 @@ public sealed class Recovery
     }
 
     public static Recovery Find(string projects, string searchFolder, CancellationToken token = default,
-        IProgress<int>? progress = null)
+        IProgress<int>? progress = null, ProjectIndex? index = null)
     {
         projects = Paths.Full(projects);
         searchFolder = Paths.Full(searchFolder);
@@ -62,7 +62,7 @@ public sealed class Recovery
             MigrationFiles.CheckPath(root);
         }
         // Selecting the project tree includes both references inside it and links pointing outside.
-        var scan = new Scanner().Inspect(projects, [projects], token, progress);
+        var scan = new Scanner().Inspect(projects, [projects], token, progress, index);
         var groups = scan.Findings.Concat(scan.Outgoing).Where(f => !f.Exists)
             .GroupBy(f => f.Asset, Paths.Comparer).OrderBy(g => g.Key, Paths.Comparer).ToList();
         var names = groups.GroupBy(g => Path.GetFileName(g.Key), Paths.Comparer)

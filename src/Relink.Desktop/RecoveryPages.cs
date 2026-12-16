@@ -60,10 +60,11 @@ public sealed partial class MainWindow
         Body(Stack(20, Heading("Looking for files your projects can’t find"),
             new ProgressBar { IsIndeterminate = true, Height = 5 }, subtitle));
         Footer(Detail("No files will change during this search."), ActionButton("Cancel", BackToFolders));
+        var useIndex = example ? null : index;
         var progress = new Progress<int>(n => subtitle.Text = $"{n:N0} items checked");
         try
         {
-            var report = await Task.Run(() => Recovery.Find(projects, media, source.Token, progress));
+            var report = await Task.Run(() => Recovery.Find(projects, media, source.Token, progress, useIndex));
             if (job != source || source.IsCancellationRequested) return;
             page = 0;
             Matches(report, new(Paths.Comparer));
@@ -123,6 +124,7 @@ public sealed partial class MainWindow
             }
             if (files.Count > 20) list.Children.Add(Paging(files.Count, RefreshMatches, 20));
         }
+        if (report.Scan.Reused > 0) list.Children.Add(Detail($"Reused saved links from {Plural(report.Scan.Reused, "unchanged file")}."));
         if (report.Issues.Count > 0)
         {
             var details = Stack(9);

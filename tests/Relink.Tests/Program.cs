@@ -34,7 +34,13 @@ internal static partial class Program
         if (args.Contains("--native"))
             Check(!System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported, "running the natively compiled tests");
         var root = Directory.CreateTempSubdirectory("Relink-tests-");
-        try { Run(root.FullName); TestRecovery(root.FullName); }
+        try
+        {
+            if (args.Contains("--benchmark")) { BenchmarkIndex(root.FullName); return; }
+            Run(root.FullName);
+            TestRecovery(root.FullName);
+            TestIndex(root.FullName);
+        }
         finally { root.Delete(true); }
         var examples = Path.Combine(AppContext.BaseDirectory, "Examples");
         var scan = new Scanner().Inspect(Path.Combine(examples, "Assets", "Music"), [examples]);
@@ -89,6 +95,12 @@ internal static partial class Program
             Dispatcher.UIThread.RunJobs();
         }
         Check(controls.Any(t => t.Text == "Choose a file") && !controls.Any(t => t.Text == "Music"), "start with a choice, not sample results");
+        Click("Search settings");
+        Frame("Search settings");
+        Click("Turn off");
+        Check(controls.Any(t => t.Text == "Faster searches are off"), "index opt out");
+        Click("Turn on");
+        Click("Done");
         Click("Help");
         Frame("Help");
         Click("Back to start");

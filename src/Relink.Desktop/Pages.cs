@@ -81,6 +81,7 @@ public sealed partial class MainWindow
         var scan = current!;
         Subheader("Search details", Results);
         var details = Stack(12, Heading("Where Relink looked", 21));
+        if (scan.Reused > 0) details.Children.Add(Detail($"Reused saved links from {Plural(scan.Reused, "unchanged file")}.", Green));
         foreach (var root in scan.Roots) details.Children.Add(Detail(DisplayPath(root), Ink));
         details.Children.Add(Detail("A project can use the same file in several places. Relink counts each saved location once per project and type of link."));
         details.Children.Add(Detail("Relink can miss files on the web, files in other folders and projects it can’t read. For Blender, open the project and check its files yourself."));

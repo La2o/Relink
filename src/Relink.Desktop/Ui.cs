@@ -132,7 +132,7 @@ internal static class Ui
     internal static string Accent(string format) => format switch
     {
         "Premiere Pro" => "#7963EA", "Ableton Live" => "#52647E", "Blender" => "#F29336",
-        "Web" => "#3684EB", "OBS Studio" => "#259E86", _ => Blue
+        "REAPER" => "#1F8065", "M3U playlist" => "#8157DF", "Web" => "#3684EB", "OBS Studio" => "#259E86", _ => Blue
     };
     internal static Control Badge(string format)
     {
@@ -141,6 +141,8 @@ internal static class Ui
             "Premiere Pro" => ("#201457", (Control)Label("Pr", 18, "#C6B7FF", true)),
             "Ableton Live" => ("#252938", Icon("M3 5 V19 M6 5 V19 M9 5 V19 M12 5 V19 M15 5 H22 M15 9.6 H22 M15 14.3 H22 M15 19 H22", "White", 22, 1.45)),
             "Blender" => ("#FFF1E3", Icon("M12 3 L20 10 M4 8 H14 M2 16 L9 10 M21 14 A7.5 6.2 0 1 1 6 14 A7.5 6.2 0 1 1 21 14 M14 14 H14.5", "#E87520", 26, 3)),
+            "REAPER" => ("#E5F7F2", Icon("M3 10 V14 M7 6 V18 M11 3 V21 M15 8 V16 M19 5 V19 M23 10 V14", "#1F8065", 22, 2)),
+            "M3U playlist" => ("#F0EAFF", Icon("M3 5 H16 M3 10 H12 M3 15 H9 M19 17 V9 L22 8 M19 17 A3 3 0 1 1 13 17 A3 3 0 1 1 19 17", "#7444D0", 22)),
             "Web" => ("#E2EFFF", Icon("M22 12 A10 10 0 1 1 2 12 A10 10 0 1 1 22 12 M2 12 H22 M12 2 C6 7 6 17 12 22 C18 17 18 7 12 2", "#2366CF", 22)),
             "OBS Studio" => ("#E1F6F1", Icon("M22 12 A10 10 0 1 1 2 12 A10 10 0 1 1 22 12 M8 3 Q17 4 12 12 Q4 13 6 20 M12 12 Q16 19 22 13", "#187D6B", 22)),
             _ => ("#EDF2FC", Icon(File))

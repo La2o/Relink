@@ -38,6 +38,8 @@ internal static class ProjectEditor
         {
             XmlProject xml => XmlEdits(text, xml, map),
             WebFiles web => WebEdits(text, web, map),
+            LocalMedia media => media.Locate(text).Where(x => map.ContainsKey(x.Link))
+                .Select(x => new Edit(x.Start, x.Length, media.Encode(x, map[x.Link]))),
             Obs => JsonEdits(bytes.AsMemory(bom), map),
             _ => throw new NotSupportedException("This reader is scan-only.")
         };

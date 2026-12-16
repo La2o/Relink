@@ -74,7 +74,7 @@ public sealed partial class MainWindow
         credit.Content = Label("by La2o", 13, Muted);
         credit.Padding = new(0);
         var brand = Row(10, Brand(33), Label("Relink", 21, Ink, true), credit);
-        var tools = Row(5, ActionButton("Help", Help, HelpIcon, flat: true),
+        var tools = Row(5, ActionButton("Search settings", SearchSettings, Settings, flat: true), ActionButton("Help", Help, HelpIcon, flat: true),
             ActionButton("Undo changes", History, ClockIcon));
         header.Content = Box(Columns("*,Auto", brand, tools), radius: 0, pad: new(31, 13));
 
@@ -107,7 +107,42 @@ public sealed partial class MainWindow
         main.VerticalAlignment = VerticalAlignment.Center;
         var support = ActionButton("", () => OpenLink("https://ko-fi.com/ygsnaffy"), flat: true);
         support.Content = Row(7, Icon("M3 5 H17 V13 Q17 19 10 19 Q3 19 3 13 Z M17 7 H19 C24 7 24 14 17 14 M8 10 L10 12 12 10", "#E54C55", 20, 2.1), Label("Support on Ko-fi", 13, Ink, true));
-        Footer(Detail("Works with Premiere Pro, Ableton Live, OBS, web pages and Blender (check only)."), support);
+        Footer(Detail("Premiere Pro, Ableton Live, REAPER, OBS, web pages, M3U and Blender (check only)."), support);
+    }
+
+    void SearchSettings()
+    {
+        Subheader("Search settings", Welcome);
+        var enabled = index.Enabled;
+        var toggle = ActionButton(enabled ? "Turn off" : "Turn on", () =>
+        {
+            try
+            {
+                index.SetEnabled(!enabled);
+                SearchSettings();
+                Message(enabled ? "Faster searches are off. Saved links cleared." : "Faster searches are on.", true);
+            }
+            catch (Exception e) { Message("Couldn’t change the setting. " + e.Message); }
+        });
+        var clear = ActionButton("Clear saved links", () =>
+        {
+            try
+            {
+                index.Clear();
+                SearchSettings();
+                Message("Saved links cleared. Your undo history is safe.", true);
+            }
+            catch (Exception e) { Message("Couldn’t clear saved links. " + e.Message); }
+        });
+        clear.IsEnabled = index.HasData;
+        Body(Stack(18, Heading("Faster repeat searches"),
+            Detail("Relink checks the contents of each project. If nothing changed, it can reuse the file names and paths it found last time."),
+            Box(Columns("*,Auto", Stack(6, Heading(enabled ? "Faster searches are on" : "Faster searches are off", 17),
+                Detail("Saved links stay on this computer. Turning this off clears them.")), toggle), pad: new(20), border: Line),
+            Box(Columns("*,Auto", Stack(6, Heading("Forget saved links", 17),
+                Detail("This leaves your projects, folder choices and undo history alone.")), clear), pad: new(20), border: Line),
+            Detail("Before a move or repair, Relink always reads your projects again.")));
+        Footer(Detail("Practice files are never added to saved links."), ActionButton("Done", Welcome, Check, true));
     }
 
     void Help()

@@ -23,11 +23,13 @@ public sealed partial class MainWindow : Window
     string? expanded;
     int page;
     readonly Migrations migrations;
+    readonly ProjectIndex index;
     bool busy;
 
     public MainWindow(string? target = null, bool autoStart = true, Migrations? service = null)
     {
         migrations = service ?? new();
+        index = new ProjectIndex(Directory.GetParent(migrations.HistoryDirectory)!.FullName);
         Title = "Relink";
         SizeChanged += (_, _) => FitWelcome();
         using var icon = AssetLoader.Open(new Uri("avares://Relink/Relink.ico"));
@@ -103,6 +105,7 @@ public sealed partial class MainWindow : Window
         job = source;
         var roots = example ? new[] { trialRoot! } : folders;
         var target = selected;
+        var useIndex = example ? null : index;
         current = null;
         Subheader("Finding projects", Welcome);
         var subtitle = Label("Looking for project files…", 14, Muted);
@@ -112,7 +115,7 @@ public sealed partial class MainWindow : Window
         var progress = new Progress<int>(n => subtitle.Text = $"{n:N0} files checked");
         try
         {
-            var result = await Task.Run(() => new Scanner().Inspect(target, roots, source.Token, progress));
+            var result = await Task.Run(() => new Scanner().Inspect(target, roots, source.Token, progress, useIndex));
             if (!source.IsCancellationRequested) ShowScan(result, example);
             else if (job == source) Stopped("Scan cancelled");
         }

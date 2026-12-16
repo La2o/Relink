@@ -9,15 +9,17 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
         To check a file without moving it, replace TARGET with its name and FOLDER
         with the folder where you keep your projects.
 
-        relink-cli TARGET --root FOLDER [--root FOLDER ...] [--json]
+        relink-cli TARGET --root FOLDER [--root FOLDER ...] [--json] [--index]
                           [--to NEW_PATH [--save NEW_PLAN.json | --apply [--allow-review]]]
-        relink-cli --recover PROJECTS --search MEDIA [--json] [--apply --confirm CODE]
+        relink-cli --recover PROJECTS --search MEDIA [--json] [--index] [--apply --confirm CODE]
+        relink-cli --clear-index
         relink-cli --history [--json]
         relink-cli --undo MOVE_ID [--json]
 
         Scan selected folders for references. NEW_PATH includes the file or folder name.
         No files move unless you include --apply. It moves the item and fixes supported links.
         Close your editing apps first. Use --allow-review to leave flagged links for you to fix.
+        --index reuses saved links on this computer. --clear-index forgets those links.
         --recover finds missing files in the MEDIA folder. Review the paths, then repeat
         with --apply --confirm CODE to fix single matches only. Use the app to choose duplicates.
         --undo restores projects and reverses a move if needed. Use --history to find the ID.
@@ -28,6 +30,13 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
 
 try
 {
+    if (args is ["--clear-index"])
+    {
+        ProjectIndex.Default.Clear();
+        Console.WriteLine("Saved search links cleared. Undo history is unchanged.");
+        return 0;
+    }
+    ProjectIndex? index = null;
     var migrations = new Migrations();
     static void PrintReceipt(Receipt r)
     {
@@ -58,13 +67,14 @@ try
         {
             switch (args[i])
             {
+                case "--index": index = ProjectIndex.Default; break;
                 case "--apply": apply = true; break;
                 case "--json": json = true; break;
                 case "--confirm" when ++i < args.Length: confirmation = args[i]; break;
                 default: throw new ArgumentException("Invalid recovery options. See --help.");
             }
         }
-        var recovery = Recovery.Find(args[1], args[3], cancel.Token);
+        var recovery = Recovery.Find(args[1], args[3], cancel.Token, index: index);
         var singles = recovery.Singles();
         if (apply || confirmation != null)
         {
@@ -78,6 +88,7 @@ try
         if (json) Console.WriteLine(JsonSerializer.Serialize(recovery, RelinkJson.Default.Recovery));
         else
         {
+            if (index != null) Console.WriteLine($"Reused links from {recovery.Scan.Reused} unchanged files.");
             foreach (var drive in recovery.UnavailableDrives) Console.Error.WriteLine($"Drive unavailable: {drive} Reconnect it first if possible.");
             foreach (var file in recovery.Files)
             {
@@ -98,6 +109,7 @@ try
             ? args[i] : throw new ArgumentException("Missing option value.");
         switch (args[i])
         {
+            case "--index": index = ProjectIndex.Default; break;
             case "--root": roots.Add(Value()); break;
             case "--to": dest = Value(); break;
             case "--save": save = Value(); break;
@@ -110,7 +122,7 @@ try
     if (save != null && dest == null) throw new ArgumentException("--save requires --to.");
     if (apply && (dest == null || save != null)) throw new ArgumentException("--apply requires --to and cannot be combined with --save.");
     if (allowReview && !apply) throw new ArgumentException("--allow-review requires --apply.");
-    var scan = new Scanner().Inspect(args[0], roots, cancel.Token);
+    var scan = new Scanner().Inspect(args[0], roots, cancel.Token, index: index);
     var plan = dest == null ? null : Planner.Preview(scan, dest);
     if (apply)
     {
@@ -130,6 +142,7 @@ try
     else
     {
         Console.WriteLine($"{scan.Target}\n{scan.Projects} project files • {scan.Findings.Count} paths • {scan.Inspected} files checked");
+        if (index != null) Console.WriteLine($"Reused links from {scan.Reused} unchanged files.");
         foreach (var group in scan.Findings.GroupBy(f => f.Format))
         {
             Console.WriteLine($"\n{group.Key} ({group.Select(f => f.Project).Distinct().Count()})");

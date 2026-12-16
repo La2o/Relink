@@ -123,6 +123,15 @@ if ($LASTEXITCODE -or @($remaining.files.links | Where-Object format -ne Blender
 if ($LASTEXITCODE -or (Get-RelinkSnapshot $lost) -cne $projectSnapshot -or
     (Get-RelinkSnapshot $found) -cne $mediaSnapshot) { throw 'Recovery undo did not restore original files' }
 Write-Output 'Recovered 31 links in 12 projects and restored all originals without moving media'
+# Verify reuse across processes and safe index removal on the temporary account.
+& "$dir\relink-cli.exe" --clear-index
+if ($LASTEXITCODE) { throw 'Could not reset the search index' }
+$indexed = & "$dir\relink-cli.exe" @moveArgs --index --json | ConvertFrom-Json
+if ($LASTEXITCODE -or $indexed.updates -ne 31) { throw 'Could not create index' }
+$repeat = & "$zip\relink-cli.exe" "$trial\Assets\Music" --root $trial --index
+if ($LASTEXITCODE -or $repeat -notcontains 'Reused links from 15 unchanged files.') { throw 'Could not reuse index' }
+& "$zip\relink-cli.exe" --clear-index
+if ($LASTEXITCODE -or (Test-Path "$profileDir\links-v1.bin")) { throw 'Could not clear index' }
 Test-RelinkStartup $dir
 Test-RelinkStartup $zip
 if ((Get-Content -LiteralPath $settings -Raw | ConvertFrom-Json) -ne $trial) { throw 'Lost saved folder' }

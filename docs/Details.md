@@ -8,14 +8,24 @@
 | --- | --- | --- |
 | Premiere Pro | Media FilePath, ActualMediaFilePath and RelativePath in plain or gzip XML | Simple UTF-8 text fields only. No dynamic links or opaque plugin data. |
 | Ableton Live | FileRef Path and project-relative RelativePath in plain or gzip .als sets | Relative paths use the set directory. Nested sets, older encodings and pack paths may be missed. |
+| REAPER | Local FILE references in WAVE and VIDEO sources under track items in UTF-8 .rpp files, including nested SECTION sources | Leaves recording paths, plugin data and other source types alone. [Source blocks](https://github.com/ReaTeam/Doc/blob/master/State%20Chunk%20Definitions) and [quoting conventions](https://fileformats.org/audio/music-project/rpp/syntax/). |
+| M3U playlists | Local paths and file URIs in UTF-8 .m3u and .m3u8 files | Preserves comments, titles and remote URLs. Excludes [HLS playlists](https://datatracker.ietf.org/doc/html/rfc8216) with EXT-X tags. |
 | Blender | Candidate embedded paths in plain, gzip or Zstandard .blend files | Check only. Packed, stale or unused paths may appear. |
 | Web | HTML src, href, poster, object data, CSS url() and inline styles | Counts files individually. Skips custom HTML bases, root URLs, remote URLs and generated code. |
 | OBS Studio | Local source settings, slideshows and playlists in scene collection JSON | Counts collections. Relative paths use the collection directory. |
 
 Repeated mentions of a stored value in the same field count once per project. Repair covers all matching occurrences. Absolute and relative fields for one asset may both appear. Preview also checks references pointing out of a moving project. Applications can have fallback paths.
 
-Scans recurse through the selected folders. Unsupported formats, .git, .svn, node_modules, links, offline items and network references are excluded. Scan limits after decompression are 16 MiB for web and JSON, 256 MiB for XML and 1 GiB for Blender. Repair requires UTF-8 and limits project files and expanded XML to 64 MiB. A clean scan cannot rule out undetected dependencies.
+Scans recurse through the selected folders. Unsupported formats, .git, .svn, node_modules, links, offline items and network references are excluded. Scan limits after decompression are 16 MiB for web, playlists and JSON, 64 MiB for REAPER, 256 MiB for XML and 1 GiB for Blender. Repair requires UTF-8 and limits project files and expanded XML to 64 MiB. A clean scan cannot rule out undetected dependencies.
 
+
+## Faster repeat searches
+
+The desktop app enables a local index for regular searches. **Search settings** lets you clear saved links or turn off indexing. The command line opts in with `--index` for a scan or recovery search and respects the app’s off switch. Run `relink-cli --clear-index` to remove the index without touching settings or undo history.
+
+Relink walks the chosen folders on every scan, checks SHA-256 hashes for eligible projects and resolves the saved links from each project's current location. It checks whether each file exists now. Before writing, it repeats the search without using the index. A corrupt or unavailable index falls back to normal scanning.
+
+On Windows the index is stored in `%LOCALAPPDATA%\Relink\links-v1.bin`. It can contain private file names and paths. It stays local and may remain after uninstall. It is limited to 16 MiB and skips projects over 64 MiB on disk, incomplete reads and unusually large lists of links. Speed depends on how much time is spent reading files versus parsing them.
 
 ## Recovering missing links
 
@@ -85,5 +95,7 @@ Windows releases use Native AOT for both the desktop app and the command line. T
 dotnet publish tests/Relink.Tests -c Release -r win-x64 -o artifacts/native-tests -p:PublishAot=true -p:DebugType=None -p:ILLinkTreatWarningsAsErrors=true -warnaserror
 .\artifacts\native-tests\Relink.Tests.exe artifacts/screens-native --native
 ```
+
+For a repeatable timing comparison on 120 synthetic compressed sets, run `.\artifacts\native-tests\Relink.Tests.exe --benchmark --native`. It uses a temporary workspace and checks that both scans find the same projects.
 
 On Windows x64, run `.\Publish-Windows.ps1` with PowerShell 7 to generate the installer, ZIP and SHA-256 checksums. The script can use a local NSIS compiler or fetch a checksum-verified portable copy.

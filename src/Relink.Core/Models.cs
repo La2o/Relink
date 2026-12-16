@@ -19,6 +19,7 @@ public record ScanIssue(string Path, string Reason);
 public record Scan(string Target, bool Folder, string[] Roots, int Inspected,
     List<Finding> Findings, List<Finding> Outgoing, List<ScanIssue> Issues)
 {
+    [JsonIgnore] public int Reused { get; init; }
     [JsonIgnore] public Dictionary<string, string> ProjectHashes { get; init; } = new(Paths.Comparer);
     public int Projects => Findings.Select(f => f.Project).Distinct(Paths.Comparer).Count();
     public int Assets => Findings.Select(f => f.Asset).Distinct(Paths.Comparer).Count();

@@ -9,13 +9,13 @@ namespace Relink.Core;
 public class Scanner(params IProjectReader[] readers)
 {
     public static readonly IProjectReader[] Builtins =
-        [new Premiere(), new Ableton(), new Blender(), new WebFiles(), new WebFiles(true), new Obs()];
+        [new Premiere(), new Ableton(), new Blender(), new WebFiles(), new WebFiles(true), new Obs(), new Reaper(), new Playlist()];
     readonly Dictionary<string, IProjectReader> formats = (readers.Length == 0 ? Builtins : readers)
         .SelectMany(r => r.Extensions.Select(ext => (ext, r)))
         .ToDictionary(p => p.ext, p => p.r, StringComparer.OrdinalIgnoreCase);
 
     public Scan Inspect(string selected, IEnumerable<string> searchFolders, CancellationToken token = default,
-        IProgress<int>? progress = null)
+        IProgress<int>? progress = null, ProjectIndex? index = null)
     {
         string target = Paths.Full(selected);
         var folder = Directory.Exists(target);
@@ -29,6 +29,8 @@ public class Scanner(params IProjectReader[] readers)
         var outgoing = new List<Finding>();
         var hashes = new Dictionary<string, string>(Paths.Comparer);
         var inspected = 0;
+        int reused = 0;
+        var cache = index is { Enabled: true } && readers.Length == 0 ? new ProjectIndex.Session(index) : null;
         while (pending.TryPop(out var dir))
         {
             token.ThrowIfCancellationRequested();
@@ -59,10 +61,20 @@ public class Scanner(params IProjectReader[] readers)
                     try
                     {
                         using var file = File.OpenRead(item.FullName);
-                        using var input = Open(file, reader, token);
+                        string? key = null, digest = null;
+                        Reference[]? cached = null;
+                        if (cache != null && file.Length <= 64L * 1024 * 1024)
+                        {
+                            digest = Convert.ToHexString(SHA256.HashData(file));
+                            file.Position = 0;
+                            key = item.Extension.ToLowerInvariant() + ":" + digest;
+                            cached = cache.Lookup(key);
+                            if (cached != null) reused++;
+                        }
+                        using var input = cached == null ? Open(file, reader, token) : null;
                         var affected = false;
                         var unique = new HashSet<Reference>();
-                        foreach (var link in reader.Read(input))
+                        foreach (var link in cached ?? reader.Read(input!))
                         {
                             token.ThrowIfCancellationRequested();
                             if (!unique.Add(link)) continue;
@@ -73,10 +85,12 @@ public class Scanner(params IProjectReader[] readers)
                             (incoming ? found : outgoing).Add(new(item.FullName, reader.Format, link, asset, Path.Exists(asset)));
                             affected = true;
                         }
+                        if (key != null && cached == null && unique.Count <= 20000)
+                            cache!.Remember(key, unique.ToArray());
                         if (affected && reader is not Blender)
                         {
                             file.Position = 0;
-                            hashes[item.FullName] = Convert.ToHexString(SHA256.HashData(file));
+                            hashes[item.FullName] = digest ?? Convert.ToHexString(SHA256.HashData(file));
                         }
                     }
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException
@@ -92,9 +106,11 @@ public class Scanner(params IProjectReader[] readers)
                 issues.Add(new(dir, e.Message));
             }
         }
+        token.ThrowIfCancellationRequested();
+        cache?.Save(token);
         return new(target, folder, roots, inspected,
             found.OrderBy(f => f.Format).ThenBy(f => f.Project).ThenBy(f => f.Asset).ToList(),
-            outgoing.OrderBy(f => f.Project).ThenBy(f => f.Asset).ToList(), issues) { ProjectHashes = hashes };
+            outgoing.OrderBy(f => f.Project).ThenBy(f => f.Asset).ToList(), issues) { Reused = reused, ProjectHashes = hashes };
     }
 
     static Stream Open(FileStream file, IProjectReader reader, CancellationToken token)
@@ -110,7 +126,7 @@ public class Scanner(params IProjectReader[] readers)
             else if (n == 4 && header.SequenceEqual(new byte[] { 0x28, 0xB5, 0x2F, 0xFD }))
                 data = new ZstdSharp.DecompressionStream(file);
         }
-        long limit = reader switch { Blender => 1024L, Premiere or Ableton => 256L, _ => 16L };
+        long limit = reader switch { Blender => 1024L, Premiere or Ableton => 256L, Reaper => 64L, _ => 16L };
         return new LimitedStream(data, limit * 1024 * 1024, token);
     }
 
