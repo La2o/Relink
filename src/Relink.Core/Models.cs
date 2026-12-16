@@ -38,17 +38,24 @@ public record MigrationPlan(Scan Scan, string Destination, List<Change> Changes)
         .Select(c => c.Original.Project).Distinct(Paths.Comparer).Count();
 }
 
+// Compile all JSON contracts up front, including the on-disk format used by v0.3.
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web, WriteIndented = true, UseStringEnumConverter = true)]
+[JsonSerializable(typeof(Scan))]
+[JsonSerializable(typeof(MigrationPlan))]
+[JsonSerializable(typeof(Receipt))]
+[JsonSerializable(typeof(Receipt[]))]
+[JsonSerializable(typeof(string))]
+[JsonSerializable(typeof(string[]))]
+public partial class RelinkJson : JsonSerializerContext;
+
 public static class Reports
 {
-    public static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
-    {
-        WriteIndented = true, Converters = { new JsonStringEnumConverter() }
-    };
+    public static JsonSerializerOptions Options => RelinkJson.Default.Options;
 
     // Never truncate an existing file, even if a picker confirmed replacement.
     public static void Save(string path, MigrationPlan plan)
     {
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(plan, Options);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(plan, RelinkJson.Default.MigrationPlan);
         using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
         file.Write(bytes);
     }

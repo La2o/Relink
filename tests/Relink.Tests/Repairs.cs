@@ -69,7 +69,7 @@ internal static partial class Program
         var interrupted = service.Apply(Plan(), true);
         string job = Path.Combine(history, interrupted.Id);
         File.WriteAllBytes(Path.Combine(job, "receipt.json"), JsonSerializer.SerializeToUtf8Bytes(
-            interrupted with { State = MoveState.Restoring }, Reports.Options));
+            interrupted with { State = MoveState.Restoring }, RelinkJson.Default.Receipt));
         File.Copy(Path.Combine(job, "0.original"), interrupted.Projects.First().AfterPath, overwrite: true);
         new Migrations(history).Undo(interrupted.Id);
         Check(originals.All(e => File.ReadAllBytes(e.Key).SequenceEqual(e.Value)), "recover partially restored transaction after restart");

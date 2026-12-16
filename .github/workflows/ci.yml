@@ -19,11 +19,18 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet build -c Release
       - run: dotnet run -c Release --no-build --project tests/Relink.Tests -- artifacts/screens
+      - name: Run native Windows checks
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          dotnet publish tests/Relink.Tests -c Release -r win-x64 -o artifacts/native-tests -p:PublishAot=true -p:DebugType=None -p:ILLinkTreatWarningsAsErrors=true -warnaserror
+          if ($LASTEXITCODE) { throw 'Native test build failed' }
+          ./artifacts/native-tests/Relink.Tests.exe artifacts/screens-native --native
       - name: Package Windows preview
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./Publish-Windows.ps1
-      - name: Verify setup, Explorer, repair, undo and removal
+      - name: Verify setup, upgrade from v0.3.0, Explorer, repair, undo and removal
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./packaging/windows/test-install.ps1

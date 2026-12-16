@@ -46,7 +46,7 @@ public sealed class Migrations(string? historyDirectory = null)
     {
         var path = Path.Combine(Job(id), "receipt.json");
         CheckPath(path);
-        var receipt = JsonSerializer.Deserialize<Receipt>(File.ReadAllBytes(path), Reports.Options);
+        var receipt = JsonSerializer.Deserialize(File.ReadAllBytes(path), RelinkJson.Default.Receipt);
         if (receipt == null || receipt.Id != id) throw new InvalidDataException("Invalid undo record.");
         return receipt;
     }
@@ -56,7 +56,7 @@ public sealed class Migrations(string? historyDirectory = null)
         receipt = receipt with { State = state };
         var path = Path.Combine(Job(receipt.Id), "receipt.json");
         var temp = path + "." + Guid.NewGuid().ToString("N");
-        WriteNew(temp, JsonSerializer.SerializeToUtf8Bytes(receipt, Reports.Options));
+        WriteNew(temp, JsonSerializer.SerializeToUtf8Bytes(receipt, RelinkJson.Default.Receipt));
         File.Move(temp, path, overwrite: true);
         return receipt;
     }

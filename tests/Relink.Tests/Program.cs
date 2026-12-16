@@ -30,6 +30,9 @@ internal static partial class Program
     [STAThread]
     static void Main(string[] args)
     {
+        Check(!JsonSerializer.IsReflectionEnabledByDefault, "run without reflection-based JSON");
+        if (args.Contains("--native"))
+            Check(!System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported, "running the natively compiled tests");
         var root = Directory.CreateTempSubdirectory("Relink-tests-");
         try { Run(root.FullName); }
         finally { root.Delete(true); }
@@ -180,11 +183,9 @@ internal static partial class Program
             <RelativePath Value="Music/Blue Note.wav"/></FileRef>
             <FileRef><RelativePathType Value="1"/><RelativePath Value="Music/Pack.aif"/></FileRef></Ableton>
             """);
-        File.WriteAllText(FileIn("scene.json"), JsonSerializer.Serialize(new
-        {
-            sources = new[] { new { id = "ffmpeg_source", settings = new { local_file = asset } } }
-        }));
-        File.WriteAllText(FileIn("unrelated.json"), JsonSerializer.Serialize(new { path = asset }));
+        var quoted = JsonSerializer.Serialize(asset, RelinkJson.Default.String);
+        File.WriteAllText(FileIn("scene.json"), """{"sources":[{"id":"ffmpeg_source","settings":{"local_file":""" + quoted + "}}]}");
+        File.WriteAllText(FileIn("unrelated.json"), """{"path":""" + quoted + "}");
         File.WriteAllText(FileIn("site.html"), """
             <audio src="Music/Blue%20Note.wav?v=3#clip"></audio>
             <audio src="Music/Blue%20Note.wav?v=3#clip"></audio>

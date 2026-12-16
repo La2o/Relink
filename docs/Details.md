@@ -62,4 +62,11 @@ dotnet run --project src/Relink.Desktop
 dotnet run --project src/Relink.Cli -- Examples/Assets/Music --root Examples
 ```
 
+Windows releases use Native AOT for both the desktop app and the command line. To build them, install Visual Studio 2022 or newer with **Desktop development with C++**, including the x64 tools and Windows SDK. In PowerShell 7, run the native checks with the following commands.
+
+```powershell
+dotnet publish tests/Relink.Tests -c Release -r win-x64 -o artifacts/native-tests -p:PublishAot=true -p:DebugType=None -p:ILLinkTreatWarningsAsErrors=true -warnaserror
+.\artifacts\native-tests\Relink.Tests.exe artifacts/screens-native --native
+```
+
 On Windows x64, run `.\Publish-Windows.ps1` with PowerShell 7 to generate the installer, ZIP and SHA-256 checksums. The script can use a local NSIS compiler or fetch a checksum-verified portable copy.

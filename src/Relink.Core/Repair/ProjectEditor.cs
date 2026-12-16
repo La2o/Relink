@@ -161,7 +161,7 @@ internal static class ProjectEditor
             int start = (int)stream.TokenStartIndex, end = (int)stream.BytesConsumed;
             int at = lastChar + Utf8.GetCharCount(utf8.Span[lastByte..start]);
             int length = Utf8.GetCharCount(utf8.Span[start..end]);
-            edits.Add(new(at, length, JsonSerializer.Serialize(proposal)));
+            edits.Add(new(at, length, JsonSerializer.Serialize(proposal, RelinkJson.Default.String)));
             lastByte = end;
             lastChar = at + length;
         }

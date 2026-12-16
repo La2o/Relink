@@ -13,21 +13,23 @@
   <a href="https://github.com/La2o/Relink/releases"><img src="https://img.shields.io/github/v/release/La2o/Relink?include_prereleases&amp;style=flat&amp;labelColor=172744&amp;color=2069eb&amp;label=preview" alt="Latest preview"></a>
   <a href="https://github.com/La2o/Relink/actions/workflows/ci.yml"><img src="https://github.com/La2o/Relink/actions/workflows/ci.yml/badge.svg?branch=main" alt="Desktop and CLI tests"></a>
   <a href="https://github.com/La2o/Relink/releases"><img src="https://img.shields.io/github/downloads/La2o/Relink/total?style=flat&amp;labelColor=172744&amp;color=007f78&amp;label=all%20downloads&amp;displayAssetName=false" alt="All release asset downloads"></a>
-  <a href="https://github.com/La2o/Relink/releases/tag/v0.3.0"><img src="https://img.shields.io/github/downloads/La2o/Relink/v0.3.0/total?style=flat&amp;labelColor=172744&amp;color=6446ce&amp;label=latest%20preview%20downloads&amp;displayAssetName=false" alt="Latest preview downloads"></a>
+  <a href="https://github.com/La2o/Relink/releases/tag/v0.4.0"><img src="https://img.shields.io/github/downloads/La2o/Relink/v0.4.0/total?style=flat&amp;labelColor=172744&amp;color=6446ce&amp;label=latest%20preview%20downloads&amp;displayAssetName=false" alt="Latest preview downloads"></a>
 </p>
 
 ## Downloads
 
-| Platform | Windows preview v0.3.0 | Downloads | What to do |
+| Platform | Windows preview v0.4.0 | Downloads | What to do |
 | --- | --- | --- | --- |
-| Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v0.3.0/Relink-Windows-x64-Setup.exe) | ![Setup downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Best for most people. Open it and click **Install**. |
-| Windows x64 | [Portable ZIP](https://github.com/La2o/Relink/releases/download/v0.3.0/Relink-Windows-x64.zip) | ![ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP, then open `Relink.exe`. |
+| Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v0.4.0/Relink-Windows-x64-Setup.exe) | ![Setup downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Best for most people. Open it and click **Install**. |
+| Windows x64 | [Portable ZIP](https://github.com/La2o/Relink/releases/download/v0.4.0/Relink-Windows-x64.zip) | ![ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP, then open `Relink.exe`. |
 
-[SHA-256 checksums](https://github.com/La2o/Relink/releases/download/v0.3.0/SHA256SUMS.txt) · [All releases](https://github.com/La2o/Relink/releases)
+[SHA-256 checksums](https://github.com/La2o/Relink/releases/download/v0.4.0/SHA256SUMS.txt) · [All releases](https://github.com/La2o/Relink/releases)
 
 **Start with the installer.** It puts Relink in your Start menu. Leave the second box checked if you want to use Relink when you right-click a file or folder.
 
-This Windows preview is unsigned. Keep a backup of important work and try the example first.
+**Updating from v0.3.0?** Close Relink and run the new installer. Your saved folders and undo history stay in place. For the portable version, extract the ZIP into a new folder and keep all the files together.
+
+Both downloads now use native C# and need no extra runtime. This Windows preview is unsigned. Keep a backup of important work and try the example first.
 
 <sub>GitHub counts repeat downloads and includes checksum files in the totals. Relink does not track what you do in the app.</sub>
 

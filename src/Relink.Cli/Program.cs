@@ -38,7 +38,7 @@ try
         bool outputJson = args.Length == required + 1 && args[^1] == "--json";
         if (!outputJson && args.Length != required) throw new ArgumentException("Invalid arguments. See --help.");
         var entries = required == 1 ? migrations.History().ToArray() : [migrations.Undo(args[1])];
-        if (outputJson) Console.WriteLine(JsonSerializer.Serialize(entries, Reports.Options));
+        if (outputJson) Console.WriteLine(JsonSerializer.Serialize(entries, RelinkJson.Default.ReceiptArray));
         else foreach (var entry in entries) PrintReceipt(entry);
         return 0;
     }
@@ -70,7 +70,7 @@ try
     if (apply)
     {
         var result = migrations.Apply(plan!, allowReview, cancel.Token);
-        if (json) Console.WriteLine(JsonSerializer.Serialize(result, Reports.Options));
+        if (json) Console.WriteLine(JsonSerializer.Serialize(result, RelinkJson.Default.Receipt));
         else
         {
             PrintReceipt(result);
@@ -79,7 +79,9 @@ try
         return 0;
     }
     if (plan != null && save != null) Reports.Save(save, plan);
-    if (json) Console.WriteLine(JsonSerializer.Serialize<object>((object?)plan ?? scan, Reports.Options));
+    if (json) Console.WriteLine(plan == null
+        ? JsonSerializer.Serialize(scan, RelinkJson.Default.Scan)
+        : JsonSerializer.Serialize(plan, RelinkJson.Default.MigrationPlan));
     else
     {
         Console.WriteLine($"{scan.Target}\n{scan.Projects} project files • {scan.Findings.Count} paths • {scan.Inspected} files checked");
