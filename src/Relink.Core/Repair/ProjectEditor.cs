@@ -41,7 +41,7 @@ internal static class ProjectEditor
         {
             XmlProject or MediaXml => XmlEdits(text, reader, map),
             WebFiles web => WebEdits(text, web, map),
-            LocalMedia media => media.Locate(text).Where(x => map.ContainsKey(x.Link))
+            TextProject media => media.Locate(text).Where(x => map.ContainsKey(x.Link))
                 .Select(x => new Edit(x.Start, x.Length, media.Encode(x, map[x.Link]))),
             Obs or Gltf => JsonEdits(bytes.AsMemory(bom), map, reader is Gltf),
             _ => throw new NotSupportedException("This reader is scan-only.")

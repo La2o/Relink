@@ -215,6 +215,10 @@ public sealed partial class MainWindow
         Subheader("Supported files", Welcome);
         Body(Stack(15, Heading("Which projects can I check?"),
             Detail("Choose a file you want to move, then pick the folders where you keep your projects. Relink checks these project types automatically."),
+            Box(Stack(8, Heading("Notes, books and games", 17),
+                Detail("Markdown and Obsidian notes (.md, .markdown), LaTeX documents (.tex) and Godot scenes and resources (.tscn, .tres)."),
+                Detail("Try moving a picture shared by four projects. You can undo it afterwards."),
+                ActionButton("Try writing example", () => CopyExample(false, writing: true), Arrow, true)), pad: new(20, 16), border: Line),
             Box(Stack(8, Heading("Video and streaming", 17),
                 Detail("Premiere Pro (.prproj), Kdenlive (.kdenlive), Shotcut (.mlt) and OBS Studio scene collections (.json)."),
                 Detail("For Final Cut Pro, export XML (.fcpxml) first. Relink checks that export. Your Final Cut library stays unchanged.")), pad: new(20, 16), border: Line),

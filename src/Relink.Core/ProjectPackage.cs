@@ -121,6 +121,8 @@ public sealed class ProjectPackage
                 {
                     token.ThrowIfCancellationRequested();
                     var asset = Paths.Resolve(path, link);
+                    if (asset == null && DocumentPaths.Handles(link))
+                        throw new InvalidDataException(DocumentPaths.Warning(link));
                     if (asset == null) continue; // Remote URLs and unsupported references are left alone.
                     var copiedAsset = Path.Combine(destination, Assign(asset));
                     if (Paths.Comparer.Equals(Paths.Resolve(copiedProject, link), copiedAsset)) continue;

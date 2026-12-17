@@ -71,10 +71,10 @@ try {
 Write-Output 'Blocked setup and uninstall with locked program files'
 Test-RelinkRemoval
 
-$prior = Join-Path $env:RUNNER_TEMP 'Relink-1.5.0.exe'
-Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v1.5.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
-if ((Get-FileHash -LiteralPath $prior).Hash -ne 'd8f205a96de04cf65910dd56ed67ed4a28845bc13a5d6b238902836485b6ee62') {
-    throw 'Wrong v1.5.0 installer checksum'
+$prior = Join-Path $env:RUNNER_TEMP 'Relink-1.6.0.exe'
+Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v1.6.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
+if ((Get-FileHash -LiteralPath $prior).Hash -ne '90c82912644d6eb9f46edb573616692a802fe71a7d3eaef2464bdff4a33c9c5d') {
+    throw 'Wrong v1.6.0 installer checksum'
 }
 Invoke-RelinkSetup $prior
 $trial = Join-Path $env:RUNNER_TEMP 'trial with spaces'
@@ -86,10 +86,10 @@ $settings = Join-Path $profileDir 'folders.json'
 ConvertTo-Json -InputObject @($trial) | Set-Content -LiteralPath $settings -Encoding utf8NoBOM
 Invoke-RelinkSetup $installer
 Test-RelinkUndo $dir $oldId
-# Add the new design practice files after verifying the previous version’s undo.
+# Add the new writing practice files after verifying the previous version’s undo.
 Copy-Item -Path "$dir\Examples\*" -Destination $trial -Recurse -Force
 $before = Get-RelinkSnapshot $trial
-Write-Output 'Upgraded from v1.5.0 and restored every original file'
+Write-Output 'Upgraded from v1.6.0 and restored every original file'
 foreach ($item in $owned) {
     if (-not (Test-Path -LiteralPath $item)) { throw "Missing installation item $item" }
 }
@@ -119,6 +119,10 @@ $art = & "$zip\relink-cli.exe" @artArgs --apply --json | ConvertFrom-Json
 if ($LASTEXITCODE -or $art.updates -ne 5 -or $art.projects.Count -ne 4 -or $art.manual -ne 0) { throw 'Design repair mismatch' }
 Test-RelinkUndo $dir $art.id
 Write-Output 'Verified design move and byte-exact undo between ZIP and installer'
+$writing = & "$zip\relink-cli.exe" "$trial\Writing\Pictures" --root $trial --to "$trial\Writing\New pictures" --apply --json | ConvertFrom-Json
+if ($LASTEXITCODE -or $writing.updates -ne 4 -or $writing.projects.Count -ne 4 -or $writing.manual -ne 0) { throw 'Writing repair mismatch' }
+Test-RelinkUndo $dir $writing.id
+Write-Output 'Verified writing move and byte-exact undo between ZIP and installer'
 
 # A separate copy simulates media moved outside Relink. Only projects should change.
 $lost = Join-Path $env:RUNNER_TEMP 'projects to recover'
@@ -154,7 +158,7 @@ if ($LASTEXITCODE -or $copied.findings.Count -ne 3 -or $copied.outgoing.Count -o
 $healthy = & "$dir\relink-cli.exe" --health $projectCopy --json | ConvertFrom-Json
 if ($LASTEXITCODE -or !$healthy.ready -or $healthy.links.Count -ne 3) { throw 'Web health check failed' }
 $external = Join-Path $env:RUNNER_TEMP 'Old song.wav'
-Set-Content -LiteralPath $external -Value 'Relink health check fixture 1.5.0' -Encoding utf8
+Set-Content -LiteralPath $external -Value 'Relink health check fixture 1.6.0' -Encoding utf8
 Copy-Item -LiteralPath $external -Destination $projectCopy
 Set-Content -LiteralPath "$projectCopy\Show.m3u8" -Value $external -Encoding utf8
 $healthBefore = Get-RelinkSnapshot $projectCopy
@@ -246,7 +250,7 @@ if ($LASTEXITCODE) { throw 'Could not reset the search index' }
 $indexed = & "$dir\relink-cli.exe" @moveArgs --index --json | ConvertFrom-Json
 if ($LASTEXITCODE -or $indexed.updates -ne 36) { throw 'Could not create index' }
 $repeat = & "$zip\relink-cli.exe" "$trial\Assets\Music" --root $trial --index
-if ($LASTEXITCODE -or $repeat -notcontains 'Reused links from 25 unchanged files.') { throw 'Could not reuse index' }
+if ($LASTEXITCODE -or $repeat -notcontains 'Reused links from 29 unchanged files.') { throw 'Could not reuse index' }
 & "$zip\relink-cli.exe" --clear-index
 if ($LASTEXITCODE -or (Test-Path "$profileDir\links-v1.bin")) { throw 'Could not clear index' }
 Test-RelinkStartup $dir

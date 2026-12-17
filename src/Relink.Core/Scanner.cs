@@ -11,7 +11,8 @@ public class Scanner(params IProjectReader[] readers)
     public static readonly IProjectReader[] Builtins =
         [new Premiere(), new Ableton(), new Blender(), new WebFiles(), new WebFiles(true), new Obs(),
          new Reaper(), new Playlist(), new Audition(), new Mlt(true), new Mlt(false), new FinalCut(), new Sfz(),
-         new Svg(), new Gltf(), new Wavefront(false), new Wavefront(true)];
+         new Svg(), new Gltf(), new Wavefront(false), new Wavefront(true),
+         new Notes(), new Godot(), new Latex()];
     readonly Dictionary<string, IProjectReader> formats = (readers.Length == 0 ? Builtins : readers)
         .SelectMany(r => r.Extensions.Select(ext => (ext, r)))
         .ToDictionary(p => p.ext, p => p.r, StringComparer.OrdinalIgnoreCase);
@@ -32,6 +33,7 @@ public class Scanner(params IProjectReader[] readers)
         var issues = new List<ScanIssue>();
         var found = new List<Finding>();
         var outgoing = new List<Finding>();
+        var shortNames = new ShortWikiLinks(target, folder, IncludeAll);
         var hashes = new Dictionary<string, string>(Paths.Comparer);
         var inspected = 0;
         int reused = 0;
@@ -59,11 +61,12 @@ public class Scanner(params IProjectReader[] readers)
                     }
                     if (item is DirectoryInfo)
                     {
-                        if (item.Name is not (".git" or "node_modules" or ".svn")) pending.Push(item.FullName);
+                        if (item.Name is not (".git" or "node_modules" or ".svn" or ".godot" or ".obsidian")) pending.Push(item.FullName);
                         continue;
                     }
                     if (IncludeAll && !seen.Add(item.FullName) && !Paths.Comparer.Equals(dir, item.FullName)) continue;
                     ObserveFile?.Invoke((FileInfo)item);
+                    shortNames.Observe(item.FullName);
                     if (!formats.TryGetValue(item.Extension, out var reader)) continue;
                     inspected++;
                     if (inspected % 32 == 0) progress?.Report(inspected);
@@ -93,8 +96,14 @@ public class Scanner(params IProjectReader[] readers)
                         {
                             token.ThrowIfCancellationRequested();
                             if (!unique.Add(link)) continue;
+                            if (shortNames.Defer(item.FullName, link)) continue;
                             var asset = Paths.Resolve(item.FullName, link);
-                            if (asset is null) continue;
+                            if (asset is null)
+                            {
+                                if (DocumentPaths.Handles(link) && (issues.Count == 0 || issues[^1].Path != item.FullName))
+                                    issues.Add(new(item.FullName, DocumentPaths.Warning(link)));
+                                continue;
+                            }
                             var incoming = Paths.Inside(asset, target);
                             if (!IncludeAll && !incoming && !Paths.Inside(item.FullName, target)) continue;
                             (incoming ? found : outgoing).Add(new(item.FullName, reader.Format, link, asset, Path.Exists(asset)));
@@ -122,6 +131,7 @@ public class Scanner(params IProjectReader[] readers)
             }
         }
         token.ThrowIfCancellationRequested();
+        shortNames.Match(found, outgoing, issues, token);
         cache?.Save(token);
         return new(target, folder, roots, inspected,
             found.OrderBy(f => f.Format).ThenBy(f => f.Project).ThenBy(f => f.Asset).ToList(),

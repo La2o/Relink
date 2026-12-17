@@ -2,7 +2,7 @@ using System.Text;
 
 namespace Relink.Core;
 
-public abstract class LocalMedia : IProjectReader
+public abstract class TextProject : IProjectReader
 {
     public abstract string Format { get; }
     public abstract string[] Extensions { get; }
@@ -34,6 +34,9 @@ public abstract class LocalMedia : IProjectReader
         }
     }
 }
+
+// These formats accept both native absolute and relative paths in the same field.
+public abstract class LocalMedia : TextProject { }
 
 public sealed class Reaper : LocalMedia
 {

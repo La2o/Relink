@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 
 namespace Relink.Core;
 
-public enum LinkStyle { Absolute, Relative, FileUri, Web, Blender }
+public enum LinkStyle { Absolute, Relative, FileUri, Web, Blender, WikiRelative, WikiVault, Godot, Latex }
 public enum Outcome { Update, Preserved, Missing, Review }
 
 public record Reference(string Value, string Field, LinkStyle Style, bool Uncertain = false)

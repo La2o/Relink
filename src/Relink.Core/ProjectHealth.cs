@@ -66,8 +66,9 @@ public sealed class ProjectHealth
         Scan = scan;
         var simulated = Path.Combine(Folder, ".relink-" + Guid.NewGuid().ToString("N"));
         string There(string path) => Path.Combine(simulated, Path.GetRelativePath(Folder, path));
-        bool Travels(Finding f, Reference link, string asset) =>
-            Paths.Comparer.Equals(Paths.Resolve(There(f.Project), link), There(asset));
+        bool Travels(Finding f, Reference link, string asset) => DocumentPaths.NeedsRoot(link)
+            ? DocumentPaths.Root(f.Project, link) is { } root && Paths.Inside(root, Folder)
+            : Paths.Comparer.Equals(Paths.Resolve(There(f.Project), link), There(asset));
 
         // Only compare files of matching size. Reuse a digest for repeated references.
         string? Hash(string path)

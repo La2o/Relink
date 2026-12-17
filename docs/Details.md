@@ -6,6 +6,10 @@
 
 | Reader | Paths checked | Repair limits |
 | --- | --- | --- |
+| [Markdown](https://spec.commonmark.org/) | Local links, images and link definitions in `.md` and `.markdown` | Relink keeps titles, queries and headings. It skips code samples, embedded data, HTML markup, remote sites and root URLs. Check escaped paths by hand. |
+| [Obsidian](https://help.obsidian.md/links) | Links and embeds like `[[Guides/Start#Intro]]` and `![[./Art/Tile.png]]` | Use a path from the vault root (the folder containing `.obsidian`) or begin with `./` or `../` for a path from the note. Short names show possible matches in the scanned files for review only. Scan the whole vault to see all candidates. |
+| [Godot](https://docs.godotengine.org/en/4.6/engine_details/file_formats/tscn.html) | External `res://` resources in `.tscn` and `.tres` | Keep `project.godot` in place. Relink leaves paths with a resource UID for review in Godot. It skips scripts, binary projects and imported caches. Keep assets inside their project. |
+| [LaTeX](https://latexref.xyz/) | Literal relative paths in `.tex` for `\includegraphics`, `\input`, `\include`, `\bibliography` and `\addbibresource` | Relink resolves paths from the file containing the command. Use explicit image extensions. It can infer .tex and .bib. Check nested documents built from another folder, macros, search paths and special characters by hand. |
 | [SVG](https://www.w3.org/TR/SVG2/linking.html) | External images, filter images and symbols in `.svg` | Reads href and xlink:href on image, feImage and use. Local fragments and embedded data stay untouched. Check conflicting links and custom XML base folders by hand. |
 | [glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html) | External images and binary buffers in `.gltf` | Leaves embedded data and remote addresses alone. Binary .glb files and extension-specific links are outside this check. Relink encodes special characters in URLs. Some importers, including Assimp 5.3, read those codes literally. Use simple file and folder names and check the model in your app. |
 | [Wavefront OBJ and MTL](https://www.loc.gov/preservation/digital/formats/fdd/fdd000508.shtml) | Material libraries in `.obj` and texture maps in `.mtl` | Reads mtllib entries ending in .mtl and common texture options. Texture locations are relative to the material file. Verify how your importer handles spaces, quotes and nested folders. Check custom options and continued lines by hand. |
@@ -23,7 +27,7 @@
 
 Repeated mentions of a stored value in the same field count once per project. Repair covers all matching occurrences. Absolute and relative fields for one asset may both appear. Preview also checks references pointing out of a moving project. Applications can have fallback paths.
 
-Scans recurse through the selected folders. Unsupported formats, .git, .svn, node_modules, links, offline items and network references are excluded. Scan limits after decompression are 16 MiB for web, playlists, SFZ and JSON, 64 MiB for REAPER, Audition, MLT, Final Cut XML, SVG, glTF and Wavefront, 256 MiB for Premiere and Ableton and 1 GiB for Blender. Repair requires UTF-8 and limits project files and expanded XML to 64 MiB. A clean scan cannot rule out undetected dependencies.
+Scans recurse through the selected folders. Unsupported formats, .git, .svn, node_modules, .godot, .obsidian, links, offline items and network references are excluded. Scan limits after decompression are 16 MiB for Markdown, Godot, LaTeX, web, playlists, SFZ and JSON, 64 MiB for REAPER, Audition, MLT, Final Cut XML, SVG, glTF and Wavefront, 256 MiB for Premiere and Ableton and 1 GiB for Blender. Repair requires UTF-8 and limits project files and expanded XML to 64 MiB. A clean scan cannot rule out undetected dependencies.
 
 
 ## Project health

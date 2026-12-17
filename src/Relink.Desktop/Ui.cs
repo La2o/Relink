@@ -164,6 +164,7 @@ internal static class Ui
         "Premiere Pro" => "#7963EA", "Ableton Live" => "#52647E", "Blender" => "#F29336",
         "Adobe Audition" => "#5365CB", "Final Cut XML" => "#AE508D", "Kdenlive" => "#297CB6",
         "Shotcut / MLT" => "#087D99", "SFZ instrument" => "#976236",
+        "Markdown / Obsidian" => "#8761D5", "Godot" => "#3083B2", "LaTeX" => "#1F8065",
         "SVG" => "#BC7713", "glTF" => "#54892F", "Wavefront OBJ" => "#3083B2", "Wavefront MTL" => "#8D58C1",
         "REAPER" => "#1F8065", "M3U playlist" => "#8157DF", "Web" => "#3684EB", "OBS Studio" => "#259E86", _ => Blue
     };
@@ -177,6 +178,9 @@ internal static class Ui
             "Kdenlive" => ("#DBEFFF", Label("K", 17, "#1769A2", true)),
             "Shotcut / MLT" => ("#DDF4F9", Label("Sc", 15, "#096783", true)),
             "SFZ instrument" => ("#FFF1DD", Label("SFZ", 11, "#86501C", true)),
+            "Markdown / Obsidian" => ("#F4E6FF", Label("MD", 13, "#682C99", true)),
+            "Godot" => ("#D9EFFB", Label("Gd", 14, "#176782", true)),
+            "LaTeX" => ("#E5F7F2", Label("TeX", 12, "#145C45", true)),
             "SVG" => ("#FFF1DD", Label("SVG", 11, "#86501C", true)),
             "glTF" => ("#ECF6E1", Label("glTF", 12, "#396719", true)),
             "Wavefront OBJ" => ("#D9EFFB", Label("OBJ", 11, "#176782", true)),

@@ -12,17 +12,18 @@ public sealed partial class MainWindow
     // Keep shipped fixtures intact. A trial uses a new workspace beside the undo log.
     void CopyExample() => CopyExample(false);
 
-    void CopyExample(bool recovery, bool design = false)
+    void CopyExample(bool recovery, bool design = false, bool writing = false)
     {
         try
         {
             var parent = Directory.GetParent(migrations.HistoryDirectory)!.FullName;
             var copy = Path.Combine(parent, "Trials", Guid.NewGuid().ToString("N")[..10]);
-            string assets = Path.Combine("Assets", design ? "Artwork" : "Music");
-            foreach (string relative in new[] { design ? "Studio" : "Projects", assets })
+            var source = writing ? Path.Combine(exampleRoot, "Writing") : exampleRoot;
+            string assets = writing ? "Pictures" : Path.Combine("Assets", design ? "Artwork" : "Music");
+            foreach (string relative in new[] { writing ? "." : design ? "Studio" : "Projects", assets })
             {
                 var output = Directory.CreateDirectory(Path.Combine(copy, recovery && relative != "Projects" ? "Found music" : relative)).FullName;
-                foreach (var path in Directory.EnumerateFiles(Path.Combine(exampleRoot, relative)))
+                foreach (var path in Directory.EnumerateFiles(Path.Combine(source, relative)))
                 {
                     if (System.IO.File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint)) continue;
                     System.IO.File.Copy(path, Path.Combine(output, Path.GetFileName(path)));

@@ -47,6 +47,13 @@ with tempfile.TemporaryDirectory(prefix="Relink-package-") as temp:
         run("--undo", arts["id"])
         assert all(p.read_bytes() == data for p, data in originals.items())
         print("Verified design move and byte-exact undo", flush=True)
+        writing = practice / "Writing"
+        notes = run(writing / "Pictures", "--root", practice, "--to", writing / "New pictures", "--apply")
+        assert notes["updates"] == 4 and len(notes["projects"]) == 4 and notes["manual"] == 0
+        assert len(run(writing / "New pictures", "--root", writing)["findings"]) == 4
+        run("--undo", notes["id"])
+        assert all(p.read_bytes() == data for p, data in originals.items())
+        print("Verified writing move and byte-exact undo", flush=True)
     media = work / "Audio material"
     projects = work / "Projects"
     output = work / "Library copy"

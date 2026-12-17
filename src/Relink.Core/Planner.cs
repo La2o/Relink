@@ -21,10 +21,18 @@ public static class Planner
                 ? Path.Combine(dest, Path.GetRelativePath(scan.Target, path)) : path;
 
         var changes = new List<Change>();
+        var incomplete = scan.Issues.Select(i => i.Path).ToHashSet(Paths.Comparer);
         foreach (var f in scan.Findings.Concat(scan.Outgoing))
         {
             var project = Move(f.Project);
             var asset = Move(f.Asset);
+            var decision = incomplete.Contains(f.Project) || f.Link.Uncertain && DocumentPaths.NeedsRoot(f.Link)
+                ? Outcome.Review : DocumentPaths.RootMove(f, project, asset, Move);
+            if (decision is { } state)
+            {
+                changes.Add(new(f, project, asset, f.Link.Value, f.Exists ? state : Outcome.Missing));
+                continue;
+            }
             var stable = Paths.Comparer.Equals(Paths.Resolve(project, f.Link), asset);
             var proposal = stable ? f.Link.Value : Paths.Suggest(project, asset, f.Link);
             var status = !f.Exists ? Outcome.Missing

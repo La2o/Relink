@@ -18,18 +18,18 @@
 
 ## Downloads
 
-**Relink 1.6 runs on Windows, macOS and Linux.** The desktop app and command line are included. No separate .NET installation is needed.
+**Relink 1.7 runs on Windows, macOS and Linux.** The desktop app and command line are included. No separate .NET installation is needed.
 
-| Platform | Download v1.6.0 | All-time downloads | What to do |
+| Platform | Download v1.7.0 | All-time downloads | What to do |
 | --- | --- | --- | --- |
-| Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v1.6.0/Relink-Windows-x64-Setup.exe) | ![Installer downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Recommended for Windows. Open it and choose **Install**. |
-| Windows x64 | [**Portable ZIP**](https://github.com/La2o/Relink/releases/download/v1.6.0/Relink-Windows-x64.zip) | ![Portable ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP and open `Relink.exe`. |
-| Mac · Apple Silicon | [**DMG for M-series**](https://github.com/La2o/Relink/releases/download/v1.6.0/Relink-macOS-arm64.dmg) | ![DMG for M-series downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-macOS-arm64.dmg?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Open the disk image and drag Relink to Applications. |
-| Mac · Intel | [**DMG for Intel**](https://github.com/La2o/Relink/releases/download/v1.6.0/Relink-macOS-x64.dmg) | ![DMG for Intel downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-macOS-x64.dmg?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Open the disk image and drag Relink to Applications. |
-| Linux x64 | [**Ubuntu package**](https://github.com/La2o/Relink/releases/download/v1.6.0/Relink-Linux-x64.deb) | ![Ubuntu package downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Linux-x64.deb?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Install the package and open Relink from the app menu. |
-| Linux x64 | [**AppImage**](https://github.com/La2o/Relink/releases/download/v1.6.0/Relink-Linux-x64.AppImage) | ![AppImage downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Linux-x64.AppImage?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Allow the file to run as a program and open it. |
+| Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v1.7.0/Relink-Windows-x64-Setup.exe) | ![Installer downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Recommended for Windows. Open it and choose **Install**. |
+| Windows x64 | [**Portable ZIP**](https://github.com/La2o/Relink/releases/download/v1.7.0/Relink-Windows-x64.zip) | ![Portable ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP and open `Relink.exe`. |
+| Mac · Apple Silicon | [**DMG for M-series**](https://github.com/La2o/Relink/releases/download/v1.7.0/Relink-macOS-arm64.dmg) | ![DMG for M-series downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-macOS-arm64.dmg?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Open the disk image and drag Relink to Applications. |
+| Mac · Intel | [**DMG for Intel**](https://github.com/La2o/Relink/releases/download/v1.7.0/Relink-macOS-x64.dmg) | ![DMG for Intel downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-macOS-x64.dmg?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Open the disk image and drag Relink to Applications. |
+| Linux x64 | [**Ubuntu package**](https://github.com/La2o/Relink/releases/download/v1.7.0/Relink-Linux-x64.deb) | ![Ubuntu package downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Linux-x64.deb?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Install the package and open Relink from the app menu. |
+| Linux x64 | [**AppImage**](https://github.com/La2o/Relink/releases/download/v1.7.0/Relink-Linux-x64.AppImage) | ![AppImage downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Linux-x64.AppImage?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Allow the file to run as a program and open it. |
 
-[SHA-256 checksums](https://github.com/La2o/Relink/releases/download/v1.6.0/SHA256SUMS.txt) · [All releases](https://github.com/La2o/Relink/releases)
+[SHA-256 checksums](https://github.com/La2o/Relink/releases/download/v1.7.0/SHA256SUMS.txt) · [All releases](https://github.com/La2o/Relink/releases)
 
 **Windows** · The installer includes the optional File Explorer menu. Close Relink before upgrading. Your folders and undo history stay in place. The Windows downloads are unsigned.
 
@@ -41,7 +41,17 @@ On every platform, try the example first and keep backups. Choose files in the a
 
 <sub>GitHub counts repeat downloads and includes checksum files in the totals. Relink does not track what you do in the app.</sub>
 
-## New in 1.6
+## New in 1.7
+
+**Moving a picture used in your notes, book or game?** Relink now checks Markdown and Obsidian notes, LaTeX documents and Godot text projects. It can update supported paths and undo those changes.
+
+Choose **Supported files → Try writing example**. Four projects share one picture. Preview the move, move the practice files, then choose **Undo this move** to put everything back.
+
+![Relink showing the four practice projects that share a picture](docs/Writing.png)
+
+Short Obsidian names like `[[Cover]]` and Godot resources with a unique ID need a manual check. Use explicit file paths for LaTeX images. See [supported links and limits](docs/Details.md#what-relink-can-check).
+
+## Design tools and appearance
 
 **Moving artwork or 3D models?** Relink checks linked images in SVG drawings, external images and geometry in glTF 2.0 files, and the materials and textures used by Wavefront OBJ and MTL files. Choose **Supported files → Try design example** to move a practice artwork folder and undo it.
 

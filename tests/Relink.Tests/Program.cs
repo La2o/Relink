@@ -67,6 +67,7 @@ internal static partial class Program
             TestLibrary(root.FullName);
             TestMediaFormats(root.FullName);
             TestDesign(root.FullName);
+            TestWriting(root.FullName);
         }
         finally { root.Delete(true); }
         var examples = Path.Combine(AppContext.BaseDirectory, "Examples");
@@ -332,6 +333,21 @@ internal static partial class Program
         Click("Restore projects");
         AwaitScreen("Projects restored");
         Check(ProjectHealth.Check(library.Source).Links.Count(l => !l.Original.Exists) == 2, "undo whole library in one step");
+        Click("Done");
+        Click("Supported files");
+        Click("Try writing example");
+        AwaitScreen("Preview a practice move");
+        Frame("Writing");
+        foreach (var format in new[] { "Godot", "LaTeX", "Markdown / Obsidian" })
+            Check(controls.Any(t => t.Text == format), "practice includes " + format);
+        Click("Preview a practice move");
+        Click("Review move");
+        Click("Move practice files");
+        AwaitScreen("Move complete");
+        Check(service.History().First().Updates == 4, "writing trial fixes all four documents");
+        Click("Undo this move");
+        Click("Put files back");
+        AwaitScreen("Files restored");
         Click("Done");
         Click("Supported files");
         Click("Try design example");

@@ -135,6 +135,8 @@ public sealed class LibraryPlan
                     return Row(Outcome.Review, "Check this project by hand");
                 if (mode != LibraryMode.Reconnect && !f.Exists)
                     return Row(Outcome.Missing, "Already missing");
+                if (mode != LibraryMode.Reconnect && DocumentPaths.RootMove(f, project, asset, Map) is { } state)
+                    return Row(state, state == Outcome.Preserved ? "Still works" : "Check the project folder");
                 if (Paths.Comparer.Equals(Paths.Resolve(project, f.Link), asset))
                     return Row(Outcome.Preserved, "Still works");
                 var value = Paths.Suggest(project, asset, f.Link);

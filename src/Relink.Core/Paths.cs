@@ -46,6 +46,7 @@ public static class Paths
 
     public static string? Resolve(string project, Reference link)
     {
+        if (DocumentPaths.Handles(link)) return DocumentPaths.Resolve(project, link);
         var path = link.Value;
         if (link.Style == LinkStyle.Web)
         {
@@ -70,6 +71,7 @@ public static class Paths
 
     internal static string? Suggest(string project, string asset, Reference link)
     {
+        if (DocumentPaths.Handles(link)) return DocumentPaths.Suggest(project, asset, link);
         if (link.Style == LinkStyle.FileUri) return new Uri(asset).AbsoluteUri + link.Value[WebPath(link.Value).Length..];
         if (Base(project, link) is not { } root) return null;
         var path = link.Style == LinkStyle.Absolute ? asset : Path.GetRelativePath(root, asset);
