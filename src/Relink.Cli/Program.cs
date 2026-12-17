@@ -15,6 +15,8 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
         relink-cli --collect PROJECT --to NEW_FOLDER [--compact] [--json] [--apply --confirm CODE]
         relink-cli --health FOLDER [--json] [--save REPORT.txt | --apply --confirm CODE]
         relink-cli --share-media FOLDER --keep FILE [--json] [--apply --confirm CODE]
+        relink-cli --library reconnect|move|copy PROJECTS --from PATH [--from PATH ...] --to DEST
+                   [--json] [--save REPORT.txt | --apply --confirm CODE [--trust-paths] [--allow-review]]
         relink-cli --clear-index
         relink-cli --history [--json]
         relink-cli --undo MOVE_ID [--json]
@@ -22,6 +24,10 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
         Scan selected folders for references. NEW_PATH includes the file or folder name.
         No files move unless you include --apply. It moves the item and fixes supported links.
         Close your editing apps first. Use --allow-review to leave flagged links for you to fix.
+        --library reconnect uses an old folder or drive and an existing new location.
+        move puts items in an existing folder on the same drive. copy creates a new folder.
+        --trust-paths accepts matches by folder structure when originals are unavailable.
+        --allow-review leaves skipped links unchanged. Undo keeps verified copies.
         --health checks if links will travel with a folder. Review every suggestion before
         using --apply --confirm CODE to accept all suggested fixes. Undo is available.
         --collect previews a new copy of a project and its local files, even on another drive.
@@ -51,7 +57,8 @@ try
     static void PrintReceipt(Receipt r)
     {
         Console.WriteLine($"{r.Id}  {r.State}  {r.Created:u}");
-        Console.WriteLine(r.LinksOnly ? $"  Fixed links in {r.Source}" : $"  {r.Source} -> {r.Destination}");
+        if (r.Library != null) Console.WriteLine($"  Library {r.Library}   {r.Destination}");
+        else Console.WriteLine(r.LinksOnly ? $"  Fixed links in {r.Source}" : $"  {r.Source} -> {r.Destination}");
         Console.WriteLine($"  {r.Updates} paths in {r.Projects.Count} projects, {r.Manual} manual");
     }
     if (args[0] is "--history" or "--undo")
@@ -69,6 +76,60 @@ try
     bool json = false, apply = false, allowReview = false;
     using var cancel = new CancellationTokenSource();
     Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancel.Cancel(); };
+    if (args[0] == "--library")
+    {
+        if (args.Length < 7) throw new ArgumentException("Use --library reconnect|move|copy PROJECTS --from PATH --to DEST.");
+        var mode = args[1] switch
+        {
+            "reconnect" => LibraryMode.Reconnect,
+            "move" => LibraryMode.Move,
+            "copy" => LibraryMode.Copy,
+            _ => throw new ArgumentException("Choose reconnect, move or copy.")
+        };
+        var items = new List<string>();
+        bool trust = false;
+        string? code = null;
+        for (int i = 3; i < args.Length; i++)
+        {
+            string Next() => ++i < args.Length && !args[i].StartsWith("--") ? args[i]
+                : throw new ArgumentException("Missing library option value.");
+            switch (args[i])
+            {
+                case "--from": items.Add(Next()); break;
+                case "--to" when dest == null: dest = Next(); break;
+                case "--save" when save == null: save = Next(); break;
+                case "--json": json = true; break;
+                case "--apply": apply = true; break;
+                case "--confirm" when code == null: code = Next(); break;
+                case "--trust-paths": trust = true; break;
+                case "--allow-review": allowReview = true; break;
+                default: throw new ArgumentException("Invalid library options. See --help.");
+            }
+        }
+        if (dest == null || items.Count == 0 || (apply && save != null) || (!apply && (trust || allowReview || code != null)))
+            throw new ArgumentException("Preview with --from and --to first. Save and apply separately.");
+        var library = new LibraryPlan(mode, args[2], items, dest, cancel.Token);
+        if (apply)
+        {
+            if (code != library.Confirmation) throw new ArgumentException("Review the current library preview and use --apply --confirm CODE.");
+            var result = migrations.Relocate(library, trust, allowReview, cancel.Token);
+            if (json) Console.WriteLine(JsonSerializer.Serialize(result, RelinkJson.Default.Receipt));
+            else PrintReceipt(result);
+            return 0;
+        }
+        if (save != null) library.Save(save);
+        if (json) Console.WriteLine(JsonSerializer.Serialize(library, RelinkJson.Default.LibraryPlan));
+        else
+        {
+            Console.Write(library.Report());
+            if (!library.EnoughSpace) Console.WriteLine("Not enough free space.");
+            else if (mode != LibraryMode.Reconnect || library.Updates > 0)
+                Console.WriteLine($"After review, repeat with --apply --confirm {library.Confirmation}" +
+                    (library.ByLocation > 0 ? " --trust-paths" : "") +
+                    (library.Manual + library.Issues.Count > 0 ? " --allow-review" : ""));
+        }
+        return library.Issues.Count == 0 && library.EnoughSpace ? 0 : 2;
+    }
     if (args[0] == "--health")
     {
         if (args.Length < 2) throw new ArgumentException("Use --health FOLDER.");

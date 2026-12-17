@@ -41,6 +41,7 @@ public record MigrationPlan(Scan Scan, string Destination, List<Change> Changes)
 
 // Compile all JSON contracts up front, including the on-disk format used by v0.3.
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, WriteIndented = true, UseStringEnumConverter = true)]
+[JsonSerializable(typeof(LibraryPlan))]
 [JsonSerializable(typeof(SharedMediaPlan))]
 [JsonSerializable(typeof(SharedFile[]))]
 [JsonSerializable(typeof(ProjectHealth))]

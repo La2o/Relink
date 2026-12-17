@@ -43,6 +43,16 @@ internal static partial class Program
         var root = Directory.CreateTempSubdirectory("Relink-tests-");
         try
         {
+            if (args is ["--cross-drive", var other])
+            {
+                if (Path.GetPathRoot(root.FullName) == Path.GetPathRoot(Path.GetFullPath(other)))
+                    throw new IOException("Supply a folder on another drive.");
+                var trial = Directory.CreateDirectory(Path.Combine(other, "library-test-" + Guid.NewGuid().ToString("N")));
+                try { TestLibrary(root.FullName, trial.FullName); }
+                finally { trial.Delete(true); }
+                Console.WriteLine($"{passed} cross-drive checks passed.");
+                return;
+            }
             if (args.Contains("--benchmark")) { BenchmarkIndex(root.FullName); return; }
             Run(root.FullName);
             TestRecovery(root.FullName);
@@ -51,6 +61,7 @@ internal static partial class Program
             TestMilestone(root.FullName);
             TestHealth(root.FullName);
             TestDuplicates(root.FullName);
+            TestLibrary(root.FullName);
         }
         finally { root.Delete(true); }
         var examples = Path.Combine(AppContext.BaseDirectory, "Examples");
@@ -248,6 +259,32 @@ internal static partial class Program
         var compact = Directory.GetDirectories(Path.Combine(Directory.GetParent(service.HistoryDirectory)!.FullName, "Trials"), "Concert copy *").Single();
         Check(Directory.GetFiles(Path.Combine(compact, "Media")).Length == 1 && ProjectHealth.Check(compact).Ready,
             "practice compact copy uses one media file");
+        Click("Done");
+        Click("Move a library");
+        Frame("Library start");
+        Click("Move together");
+        Frame("Library move");
+        Click("Back");
+        Click("Copy and reconnect");
+        Frame("Library copy");
+        Click("Back");
+        Click("Reconnect a folder");
+        Frame("Library reconnect");
+        Click("Back");
+        Click("Try reconnecting");
+        AwaitScreen("Reconnect links");
+        Click("I’ve reviewed the changes.");
+        Check(!controls.Single(t => t.Text == "Reconnect links").IsEffectivelyEnabled, "offline paths require extra consent");
+        Click("I checked the folder matches without the originals.");
+        Click("Reconnect links");
+        AwaitScreen("Links fixed");
+        var library = service.History().First();
+        Check(library.Library == LibraryMode.Reconnect && library.Updates == 2 &&
+            ProjectHealth.Check(library.Source).Links.All(l => l.Original.Exists), "reconnect both practice playlists");
+        Click("Undo this repair");
+        Click("Restore projects");
+        AwaitScreen("Projects restored");
+        Check(ProjectHealth.Check(library.Source).Links.Count(l => !l.Original.Exists) == 2, "undo whole library in one step");
         Click("Done");
         window.Width = 740;
         window.Height = 540;

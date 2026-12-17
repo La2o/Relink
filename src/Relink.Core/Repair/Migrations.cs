@@ -10,9 +10,13 @@ public record Receipt(string Id, DateTimeOffset Created, string Source, string D
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool LinksOnly { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public MovePart[]? Batch { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public LibraryMode? Library { get; init; }
 }
 
-public sealed class Migrations(string? historyDirectory = null)
+public sealed partial class Migrations(string? historyDirectory = null)
 {
     public string HistoryDirectory { get; } = Paths.Full(historyDirectory ?? Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Relink", "History"));
@@ -42,7 +46,8 @@ public sealed class Migrations(string? historyDirectory = null)
         if (!Directory.Exists(HistoryDirectory)) return [];
         return Directory.GetDirectories(HistoryDirectory).Select(Path.GetFileName)
             .Where(id => Guid.TryParseExact(id, "N", out _) && File.Exists(Path.Combine(Job(id!), "receipt.json")))
-            .Select(id => Read(id!)).Where(r => r.State != MoveState.Aborted)
+            .Select(id => Read(id!)).Where(r => r.State != MoveState.Aborted &&
+                !(r.Library == LibraryMode.Copy && r.Projects.Count == 0 && r.State is MoveState.Applied or MoveState.Undone))
             .OrderByDescending(r => r.Created).ToArray();
     }
 
@@ -134,12 +139,12 @@ public sealed class Migrations(string? historyDirectory = null)
     }
 
     Receipt Commit(MigrationPlan plan, bool linksOnly, CancellationToken token,
-        Dictionary<string, string>? proofs = null)
+        Dictionary<string, string>? proofs = null, LibraryPlan? library = null, IProgress<string>? progress = null)
     {
         string id = Guid.NewGuid().ToString("N");
         string dir = Job(id);
         MakePrivateDirectory(dir);
-        try { return Execute(plan, id, dir, linksOnly, token, proofs); }
+        try { return Execute(plan, id, dir, linksOnly, token, proofs, library, progress); }
         finally
         {
             // Undo only needs the originals. Never retain copies from failed preflights.
@@ -160,7 +165,7 @@ public sealed class Migrations(string? historyDirectory = null)
     }
 
     Receipt Execute(MigrationPlan plan, string id, string dir, bool linksOnly, CancellationToken token,
-        Dictionary<string, string>? proofs)
+        Dictionary<string, string>? proofs, LibraryPlan? library, IProgress<string>? progress)
     {
         var scan = plan.Scan;
         var from = scan.Target;
@@ -171,6 +176,7 @@ public sealed class Migrations(string? historyDirectory = null)
         {
             token.ThrowIfCancellationRequested();
             string path = group.Key;
+            if (library?.Mode == LibraryMode.Copy && group.First().ProjectAfter != path) continue;
             CheckPath(path);
             if (Paths.Inside(path, HistoryDirectory) || scan.Issues.Any(i => Paths.Comparer.Equals(i.Path, path)))
                 throw new IOException($"Cannot repair a partial scan or internal file. {path}");
@@ -187,7 +193,7 @@ public sealed class Migrations(string? historyDirectory = null)
             projects.Add(new(path, group.First().ProjectAfter, hash, Hash(next)));
         }
 
-        var tree = linksOnly ? "" : Fingerprint(from, projects, false, token);
+        var tree = linksOnly || library != null ? "" : Fingerprint(from, projects, false, token);
         for (int i = 0; i < projects.Count; i++)
         {
             var p = projects[i];
@@ -197,15 +203,33 @@ public sealed class Migrations(string? historyDirectory = null)
         }
         token.ThrowIfCancellationRequested();
         var receipt = new Receipt(id, DateTimeOffset.UtcNow, from, dest, scan.Folder,
-            plan.Updates, plan.Manual, projects, tree, MoveState.Prepared) { LinksOnly = linksOnly };
+            plan.Updates, plan.Manual, projects, tree, MoveState.Prepared)
+        {
+            LinksOnly = linksOnly, Library = library?.Mode,
+            Batch = library?.Mode == LibraryMode.Move ? library.Moves.ToArray() : null
+        };
         Record(receipt, MoveState.Prepared);
-        try { if (!linksOnly) Move(from, dest, scan.Folder); }
+        try { if (!linksOnly && library == null) Move(from, dest, scan.Folder); }
         catch { Record(receipt, MoveState.Aborted); throw; }
 
         try
         {
+            if (library != null)
+            {
+                if (library.Mode == LibraryMode.Copy) CopyLibrary(library, token, progress);
+                foreach (var part in library.Moves)
+                {
+                    progress?.Report(part.From);
+                    token.ThrowIfCancellationRequested();
+                    Move(part.From, part.To, part.Folder);
+                }
+                foreach (var part in library.Moves)
+                    if (Fingerprint(part.To, [], true, token) != part.Fingerprint)
+                        throw new IOException($"Moved files changed. {part.To}");
+                library.VerifyLinks(HistoryDirectory, token);
+            }
             var verified = new HashSet<string>(Paths.Comparer);
-            foreach (var c in plan.Changes.Where(c => c.Status == Outcome.Update))
+            foreach (var c in plan.Changes.Where(c => library == null && c.Status == Outcome.Update))
             {
                 if (linksOnly)
                 {
@@ -225,6 +249,7 @@ public sealed class Migrations(string? historyDirectory = null)
                 }
                 else if (!Path.Exists(c.AssetAfter)) throw new IOException($"Asset missing after move. {c.AssetAfter}");
             }
+            token.ThrowIfCancellationRequested();
             for (int i = 0; i < projects.Count; i++)
             {
                 var p = projects[i];
@@ -239,6 +264,9 @@ public sealed class Migrations(string? historyDirectory = null)
             {
                 throw new IOException($"Repair interrupted. Open History and recover {id}. {failure.Message} {recovery.Message}", failure);
             }
+            if (library?.Mode == LibraryMode.Copy && Directory.Exists(dest))
+                throw new IOException($"Project edits rolled back. Check the retained copy at {dest}. {failure.Message}", failure);
+            if (failure is OperationCanceledException) throw;
             throw new IOException((linksOnly ? "Repair" : "Move") + $" rolled back. {failure.Message}", failure);
         }
     }
@@ -254,6 +282,7 @@ public sealed class Migrations(string? historyDirectory = null)
 
     Receipt Restore(Receipt r)
     {
+        if (r.Batch != null) return RestoreBatch(r);
         var dir = Job(r.Id);
         // A crash may have occurred before the rename, or just after reversing it.
         bool returned = false;

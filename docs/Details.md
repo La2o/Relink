@@ -61,9 +61,19 @@ Unavailable drives, moved folders and stale alternative paths in project files c
 
 Before editing, Relink repeats the search and compares missing locations, project hashes, candidate locations, sizes and modification times. It checks the proposed links, backs up each affected project and tries to restore the batch if any write fails. Repair and undo both leave media files in place. Use **Undo changes → Undo → Restore projects** to restore the original project bytes. Later edits to those projects stop undo.
 
+## Moving a library
+
+**Reconnect a folder** maps the part of each detected path below one old folder or drive to the new location. A missing target or a SHA-256 mismatch is skipped. When the old file is unavailable, a separate confirmation is required for matches based only on folder structure. If your folder layout changed, use **Find missing files** to choose replacements individually.
+
+**Move together** places the selected files and folders directly inside an existing destination on the same drive. Nested selections, duplicate destination names, linked or offline items and occupied paths are refused. A batch can include projects as well as their media. Relink previews all locations together, checks each moved item and records the batch in one undo entry. Changed or newly added files block undo. An interrupted batch can be restored from **Undo changes**.
+
+**Copy and reconnect** creates a new folder on a local or attached drive. All selected contents are included, even unreferenced files. Free space is compared with source sizes. Rewritten project sizes, allocation and backups can require more space. Relink stages and verifies the copy before updating projects outside the selection. It rewrites included projects in the copy and preserves the source versions. Undo restores changes to existing projects. The verified copy stays on disk. When only copied projects change there is no original edit to undo. A power loss can leave a temporary folder starting with `.relink-` at the destination.
+
+Relative REAPER and M3U links can become full paths when the target is on another drive. Check skipped links, unsupported formats, plugins and projects outside the search folder separately. A saved report contains private paths and cannot be executed.
+
 ## What happens during a move
 
-Relink rescans, checks project hashes, prepares and reparses each edit, and backs up the original projects before moving. It verifies the displaced file during each replacement. If an update fails, it attempts to roll back the batch. There must be at least one supported update. Use a local destination on the same volume. Linked and offline items in the moved tree are refused. Scans may read large files and repair hashes the entire moved selection.
+Relink rescans, checks project hashes, prepares and reparses each edit, and backs up the original projects before moving. It verifies the displaced file during each replacement. If an update fails, it attempts to roll back the batch. A single-item move requires at least one supported update. Use a local destination on the same volume. Linked and offline items in the moved tree are refused. Scans may read large files and repair hashes the entire moved selection.
 
 Choose **Undo changes → Undo → Put files back** to put the files back and restore the original project bytes. Relink remembers moves after you close the app. Undo stops if the old location is occupied, a backup is damaged, or project or asset contents changed. For interrupted operations, close your editing applications and use **Finish restoring** under **Undo a move**. Do not discard backups if recovery stops. Undo restores the file contents. File dates, permissions and hard links may differ.
 
@@ -101,6 +111,16 @@ To check a folder before sharing, use the first command. The optional report nee
 ```
 
 With `--json`, inspect `ready` to see if all detected links travel with the folder. A successful check can still find problems.
+
+To preview a library operation, choose one of these commands. For **reconnect**, enter one full old location even when the drive is disconnected. For **move**, use an existing destination folder. For **copy**, use a new folder name. Repeat `--from` for additional files or folders in move or copy mode.
+
+```powershell
+.\relink-cli.exe --library reconnect .\Projects --from D:\Media --to E:\Media --save .\preview.txt
+.\relink-cli.exe --library move .\Projects --from D:\Music --from D:\Clips --to D:\Archive
+.\relink-cli.exe --library copy .\Projects --from D:\Music --from D:\Clips --to "E:\New library"
+```
+
+Review the preview first. Remove `--save` and repeat the same command with `--apply --confirm CODE` using the printed code. Add `--trust-paths` only after verifying location-only matches. Add `--allow-review` to accept skipped items. Run `--history` and `--undo ID` to restore a batch. JSON previews include reason codes, changes and space estimates.
 
 To collect one project on another drive, choose a new folder path and review the complete file list. Substitute the code printed by the preview. Any changed selection requires a new confirmation.
 

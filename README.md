@@ -18,14 +18,14 @@
 
 ## Downloads
 
-**New in Relink 1.2** · Find duplicate media, see which projects use each file and make smaller project copies.
+**New in Relink 1.3** · Move several items together, copy a library to a new drive or reconnect projects after a move.
 
-| Platform | Windows v1.2.0 | All-time downloads | What to do |
+| Platform | Windows v1.3.0 | All-time downloads | What to do |
 | --- | --- | --- | --- |
-| Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v1.2.0/Relink-Windows-x64-Setup.exe) | ![Setup downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Best for most people. Open it and click **Install**. |
-| Windows x64 | [Portable ZIP](https://github.com/La2o/Relink/releases/download/v1.2.0/Relink-Windows-x64.zip) | ![ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP, then open `Relink.exe`. |
+| Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v1.3.0/Relink-Windows-x64-Setup.exe) | ![Setup downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Best for most people. Open it and click **Install**. |
+| Windows x64 | [Portable ZIP](https://github.com/La2o/Relink/releases/download/v1.3.0/Relink-Windows-x64.zip) | ![ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP, then open `Relink.exe`. |
 
-[SHA-256 checksums](https://github.com/La2o/Relink/releases/download/v1.2.0/SHA256SUMS.txt) · [All releases](https://github.com/La2o/Relink/releases)
+[SHA-256 checksums](https://github.com/La2o/Relink/releases/download/v1.3.0/SHA256SUMS.txt) · [All releases](https://github.com/La2o/Relink/releases)
 
 **Start with the installer.** It puts Relink in your Start menu. Leave the second box checked if you want to use Relink when you right-click a file or folder.
 
@@ -49,6 +49,24 @@ Imagine you’ve used a song in a video. If you move the song, your video editor
 2. Click **Preview a practice move**, then **Review move**. Relink shows which projects it can fix and which you’ll need to check.
 3. Tick the box and click **Move practice files**. The example moves the music into a folder called Archive.
 4. Click **Undo this move**, then **Put files back** to see how undo works.
+
+## Moving a library or switching drives?
+
+Choose **Move a library**. To practice, click **Try reconnecting**. Two playlists use songs called Intro.wav, one from Friday and one from Saturday. Relink uses the subfolders to tell them apart.
+
+| What happened? | What to choose |
+| --- | --- |
+| I already moved the files | **Reconnect a folder**. Enter the full old folder or drive and choose its new location. The subfolders and names should match. |
+| I want a copy on a different drive | **Copy and reconnect**. Add files and folders, pick a destination and name the new folder. Relink checks the free space and verifies the copy. Originals stay in place. |
+| I’m reorganizing one drive | **Move together**. Select files and folders, then choose an existing folder on that drive. You can also drop several items on the start screen. |
+
+Choose the folder where you keep your projects. Click **Preview library** and check the locations and skipped links. **Save report** creates a text summary that includes full file paths. Close your editing apps and keep a separate backup before continuing.
+
+If the old drive is available, Relink compares both files and skips different contents. If the original is missing, Relink asks you to confirm the folder matches. Check those carefully. Matching names and subfolders alone cannot prove the files are the same.
+
+**Undo changes** restores project links and reverses a batch move. When you copy a library, undo restores links in existing projects and leaves the verified copy in place.
+
+![A library preview matches two songs with the same name by their folders](docs/Library.png)
 
 ## Do my projects use different copies of the same file?
 
@@ -127,7 +145,7 @@ Relink can remember the links it found on this computer. It checks each project 
 | **Check in Blender** or **Check by hand** | Open the project yourself and make sure it can still find the file. Relink leaves those links alone. |
 | **No projects found here** | Check whether you added all your project folders. Other projects may still use this file. |
 
-Relink can fix common links in **Premiere Pro, Ableton Live, REAPER, OBS Studio, local M3U playlists and web pages**. It can spot possible links in **Blender**. You’ll need to fix those yourself. For now, Relink only moves files on the same drive and only when there’s a link it can fix.
+Relink can fix common links in **Premiere Pro, Ableton Live, REAPER, OBS Studio, local M3U playlists and web pages**. It can spot possible links in **Blender**. You’ll need to fix those yourself. Direct moves stay on one drive. To switch drives, use **Move a library → Copy and reconnect**.
 
 ## Changed your mind?
 

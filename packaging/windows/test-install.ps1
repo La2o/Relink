@@ -71,10 +71,10 @@ try {
 Write-Output 'Blocked setup and uninstall with locked program files'
 Test-RelinkRemoval
 
-$prior = Join-Path $env:RUNNER_TEMP 'Relink-1.1.0.exe'
-Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v1.1.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
-if ((Get-FileHash -LiteralPath $prior).Hash -ne 'faf9efed3adf88ceb9a726a0e0d6f0a04fa1665a19e78706a6ec57c50f0438bf') {
-    throw 'Wrong v1.1.0 installer checksum'
+$prior = Join-Path $env:RUNNER_TEMP 'Relink-1.2.0.exe'
+Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v1.2.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
+if ((Get-FileHash -LiteralPath $prior).Hash -ne '5e8a6530829f9e85340d36314091100ea1a0b66b4af315797aa197979dc60c43') {
+    throw 'Wrong v1.2.0 installer checksum'
 }
 Invoke-RelinkSetup $prior
 $trial = Join-Path $env:RUNNER_TEMP 'trial with spaces'
@@ -86,7 +86,7 @@ $settings = Join-Path $profileDir 'folders.json'
 ConvertTo-Json -InputObject @($trial) | Set-Content -LiteralPath $settings -Encoding utf8NoBOM
 Invoke-RelinkSetup $installer
 Test-RelinkUndo $dir $oldId
-Write-Output 'Upgraded from v1.1.0 and restored every original file'
+Write-Output 'Upgraded from v1.2.0 and restored every original file'
 foreach ($item in $owned) {
     if (-not (Test-Path -LiteralPath $item)) { throw "Missing installation item $item" }
 }
@@ -146,7 +146,7 @@ if ($LASTEXITCODE -or $copied.findings.Count -ne 3 -or $copied.outgoing.Count -o
 $healthy = & "$dir\relink-cli.exe" --health $projectCopy --json | ConvertFrom-Json
 if ($LASTEXITCODE -or !$healthy.ready -or $healthy.links.Count -ne 3) { throw 'Web health check failed' }
 $external = Join-Path $env:RUNNER_TEMP 'Old song.wav'
-Set-Content -LiteralPath $external -Value 'Relink health check fixture 1.1.0' -Encoding utf8
+Set-Content -LiteralPath $external -Value 'Relink health check fixture 1.2.0' -Encoding utf8
 Copy-Item -LiteralPath $external -Destination $projectCopy
 Set-Content -LiteralPath "$projectCopy\Show.m3u8" -Value $external -Encoding utf8
 $healthBefore = Get-RelinkSnapshot $projectCopy
@@ -193,6 +193,45 @@ $reduced = & "$dir\relink-cli.exe" @copyArgs --compact --apply --confirm $limite
 if ($LASTEXITCODE -or !$reduced.verified -or $reduced.savedMediaBytes -ne (Get-Item $keep).Length -or
     @(Get-ChildItem -LiteralPath "$small\Media" -File).Count -ne 1 -or (Get-RelinkSnapshot $musicRoot) -cne $initial) { throw 'Compact copy failed' }
 Write-Output 'Verified duplicate review, sharing, undo and compact copying across installer and ZIP'
+# A single job must cover repeated names in separate folders and work across distributions.
+$tree = (New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'Library trial')).FullName
+$shows = (New-Item -ItemType Directory -Path "$tree\Playlists").FullName
+$albums = (New-Item -ItemType Directory -Path "$tree\Albums").FullName
+$organized = (New-Item -ItemType Directory -Path "$tree\Organized").FullName
+foreach ($day in 'Fri','Sat') {
+    New-Item -ItemType Directory -Path "$albums\$day" | Out-Null
+    Set-Content -LiteralPath "$albums\$day\Intro.wav" -Value $day -Encoding utf8
+    Set-Content -LiteralPath "$shows\$day.m3u8" -Value "$albums\$day\Intro.wav" -Encoding utf8
+}
+$sourceHash = Get-RelinkSnapshot $albums
+$showsHash = Get-RelinkSnapshot $shows
+$batch = @('--library','move',$shows,'--from',"$albums\Fri",'--from',"$albums\Sat",'--to',$organized,'--json')
+$plan = & "$dir\relink-cli.exe" @batch --save "$tree\plan.txt" | ConvertFrom-Json
+if ($LASTEXITCODE -or $plan.updates -ne 2 -or !(Test-Path "$tree\plan.txt")) { throw 'Library preview failed' }
+$result = & "$zip\relink-cli.exe" @batch --apply --confirm $plan.confirmation | ConvertFrom-Json
+if ($LASTEXITCODE -or $result.batch.Count -ne 2 -or (Get-RelinkSnapshot $organized) -cne $sourceHash) { throw 'Library move failed' }
+& "$dir\relink-cli.exe" --undo $result.id
+if ($LASTEXITCODE -or (Get-RelinkSnapshot $albums) -cne $sourceHash -or (Get-RelinkSnapshot $shows) -cne $showsHash) { throw 'Library move undo failed' }
+$transfer = @('--library','copy',$shows,'--from',"$albums\Fri",'--from',"$albums\Sat",'--to',"$tree\Verified",'--json')
+$plan = & "$zip\relink-cli.exe" @transfer | ConvertFrom-Json
+if ($LASTEXITCODE -or $plan.updates -ne 2 -or !$plan.enoughSpace) { throw 'Library preflight failed' }
+$result = & "$dir\relink-cli.exe" @transfer --apply --confirm $plan.confirmation | ConvertFrom-Json
+if ($LASTEXITCODE -or $result.projects.Count -ne 2 -or (Get-RelinkSnapshot "$tree\Verified") -cne $sourceHash) { throw 'Verified library failed' }
+& "$zip\relink-cli.exe" --undo $result.id
+if ($LASTEXITCODE -or (Get-RelinkSnapshot $shows) -cne $showsHash -or (Get-RelinkSnapshot "$tree\Verified") -cne $sourceHash) { throw 'Library copy undo failed' }
+$offline = @('--library','reconnect',$shows,'--from',$albums,'--to',"$tree\Verified",'--json')
+$online = & "$dir\relink-cli.exe" @offline | ConvertFrom-Json
+if ($LASTEXITCODE -or $online.byLocation -ne 0 -or $online.updates -ne 2) { throw 'Live comparison failed' }
+Rename-Item -LiteralPath $albums -NewName 'Offline'
+$plan = & "$zip\relink-cli.exe" @offline | ConvertFrom-Json
+if ($LASTEXITCODE -or $plan.byLocation -ne 2 -or $plan.confirmation -eq $online.confirmation) { throw 'Offline preview failed' }
+& "$dir\relink-cli.exe" @offline --apply --confirm $plan.confirmation 2>$null
+if ($LASTEXITCODE -ne 1 -or (Get-RelinkSnapshot $shows) -cne $showsHash) { throw 'Unconfirmed path match accepted' }
+$result = & "$dir\relink-cli.exe" @offline --apply --confirm $plan.confirmation --trust-paths | ConvertFrom-Json
+if ($LASTEXITCODE -or $result.updates -ne 2 -or (Get-Content "$shows\Fri.m3u8") -ne "$tree\Verified\Fri\Intro.wav") { throw 'Wrong library match' }
+& "$zip\relink-cli.exe" --undo $result.id
+if ($LASTEXITCODE -or (Get-RelinkSnapshot $shows) -cne $showsHash) { throw 'Offline reconnection undo failed' }
+Write-Output 'Verified library preview, batch moves, copy, offline folder matching and undo across installer and ZIP'
 # Verify reuse across processes and safe index removal on the temporary account.
 & "$dir\relink-cli.exe" --clear-index
 if ($LASTEXITCODE) { throw 'Could not reset the search index' }

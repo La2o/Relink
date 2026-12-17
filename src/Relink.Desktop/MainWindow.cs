@@ -67,7 +67,9 @@ public sealed partial class MainWindow : Window
             if (busy) return;
             var files = e.DataTransfer.TryGetFiles()?.ToList();
             if (files?.Count == 1 && files[0].TryGetLocalPath() is { } path) Select(path);
-            else Message("Drop a single local file or folder.");
+            else if (files is { Count: > 1 } && files.All(f => f.TryGetLocalPath() != null))
+                LibraryStart(files.Select(f => f.TryGetLocalPath()!).ToList());
+            else Message("Drop local files or folders.");
         });
         Closed += (_, _) => { lifetime.Cancel(); job?.Cancel(); };
         Closing += (_, e) => { if (busy) e.Cancel = true; };

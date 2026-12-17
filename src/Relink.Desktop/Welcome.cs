@@ -86,8 +86,8 @@ public sealed partial class MainWindow
         welcomeArt = Picture();
         var choose = Stack(10, welcomeArt, Stack(6,
             Center(Heading("What do you want to move?", 28)),
-            Center(Detail("Drop a file or folder here to see which projects use it.", Ink))),
-            Center(Row(12, chooseFile, chooseFolder)),
+            Center(Detail("Drop one item to check its links or several to move them together.", Ink))),
+            Center(Row(10, chooseFile, chooseFolder, ActionButton("Move a library", () => LibraryStart(), Arrow))),
             Center(Row(7, Icon(Check, Green, 17), Label("Nothing moves until you confirm.", 14, Muted))));
         var practice = ActionButton("Try an example", CopyExample, "M8 5 L19 12 8 19 Z", flat: true);
         var health = Box(Columns("54,*,Auto",
@@ -222,6 +222,8 @@ public sealed partial class MainWindow
                 Step("3", "Plan the move", "Choose a new folder or type a new name. Relink shows what it can fix and which projects you’ll need to check yourself."),
                 Step("4", "Close your editing apps and confirm", "Keep a separate backup. Let Relink move the files and fix the links. Open your projects afterwards to check that everything works.")),
                 pad: new(22), border: Line),
+            Heading("Moving several items or changing drives?", 18),
+            Detail("Choose “Move a library”. You can move files together, make a verified copy or reconnect projects after a move. If the old drive is gone, enter its old location and check each folder match before you confirm."),
             Heading("Already moved your files?", 18),
             Detail("Choose “Find missing files”. Pick your project folder and the folder where the files are now. Check each match before fixing the links. Matching names can belong to different files."),
             Heading("Copying a project to a new drive?", 18),

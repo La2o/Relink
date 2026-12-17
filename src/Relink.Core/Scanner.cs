@@ -14,6 +14,7 @@ public class Scanner(params IProjectReader[] readers)
         .SelectMany(r => r.Extensions.Select(ext => (ext, r)))
         .ToDictionary(p => p.ext, p => p.r, StringComparer.OrdinalIgnoreCase);
 
+    internal bool IncludeAll { get; init; }
     internal Action<FileInfo>? ObserveFile { get; init; }
 
     public Scan Inspect(string selected, IEnumerable<string> searchFolders, CancellationToken token = default,
@@ -44,7 +45,9 @@ public class Scanner(params IProjectReader[] readers)
                     issues.Add(new(dir, "Skipped a linked folder."));
                     continue;
                 }
-                foreach (var item in new DirectoryInfo(dir).EnumerateFileSystemInfos())
+                IEnumerable<FileSystemInfo> items = IncludeAll && File.Exists(dir)
+                    ? [new FileInfo(dir)] : new DirectoryInfo(dir).EnumerateFileSystemInfos();
+                foreach (var item in items)
                 {
                     token.ThrowIfCancellationRequested();
                     if ((item.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Offline)) != 0)
@@ -57,6 +60,7 @@ public class Scanner(params IProjectReader[] readers)
                         if (item.Name is not (".git" or "node_modules" or ".svn")) pending.Push(item.FullName);
                         continue;
                     }
+                    if (IncludeAll && !seen.Add(item.FullName) && !Paths.Comparer.Equals(dir, item.FullName)) continue;
                     ObserveFile?.Invoke((FileInfo)item);
                     if (!formats.TryGetValue(item.Extension, out var reader)) continue;
                     inspected++;
@@ -89,7 +93,7 @@ public class Scanner(params IProjectReader[] readers)
                             var asset = Paths.Resolve(item.FullName, link);
                             if (asset is null) continue;
                             var incoming = Paths.Inside(asset, target);
-                            if (!incoming && !Paths.Inside(item.FullName, target)) continue;
+                            if (!IncludeAll && !incoming && !Paths.Inside(item.FullName, target)) continue;
                             (incoming ? found : outgoing).Add(new(item.FullName, reader.Format, link, asset, Path.Exists(asset)));
                             affected = true;
                         }

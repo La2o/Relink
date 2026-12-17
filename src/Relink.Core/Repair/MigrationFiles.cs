@@ -71,7 +71,7 @@ internal static class MigrationFiles
             }
             else
             {
-                hash = HashFile(path);
+                hash = token.CanBeCanceled ? ProjectHealth.Digest(path, token) : HashFile(path);
                 if (known.TryGetValue(path, out var edit))
                 {
                     if (hash != edit.BeforeHash && hash != edit.AfterHash)

@@ -117,6 +117,16 @@ public sealed partial class MainWindow
 
     Control MoveRoute(Receipt receipt, bool undo)
     {
+        if (receipt.Batch is { } batch)
+        {
+            var items = Stack(6, Heading($"{Plural(batch.Length, "item")} in one move", 16));
+            foreach (var m in batch)
+                items.Children.Add(Location($"{ItemLocation(receipt, undo ? m.To : m.From)}  →  {ItemLocation(receipt, undo ? m.From : m.To)}", Ink));
+            return Box(items, pad: new(16), border: Line);
+        }
+        if (receipt.Library == LibraryMode.Copy)
+            return Box(Stack(6, Heading("Verified library copy", 16), Location(ItemLocation(receipt, receipt.Destination)),
+                Detail("Undo restores links in the original projects. The new copy stays in place.", Green)), pad: new(18), border: Line);
         if (receipt.LinksOnly)
             return Box(Stack(6, Heading("Project folder", 16), Location(ItemLocation(receipt, receipt.Source)),
                 Detail("Your media files stay where they are.", Green)), pad: new(18), border: Line);
@@ -143,7 +153,7 @@ public sealed partial class MainWindow
                     record.State == MoveState.Applied ? "Undo" : "Finish restoring", () => ConfirmUndo(record), Back);
                 action.VerticalAlignment = VerticalAlignment.Center;
                 string location = ItemLocation(record, record.Destination);
-                var name = (IsTrial(record) ? "Practice   ·   " : "") + (record.LinksOnly ? "Repaired links" : NameOf(record.Source));
+                var name = (IsTrial(record) ? "Practice   ·   " : "") + (record.Library != null ? $"Library · {record.Library}" : record.LinksOnly ? "Repaired links" : NameOf(record.Source));
                 var info = Stack(5, Label(name, 16, Ink, true),
                     Detail(record.LinksOnly ? ItemLocation(record, record.Source) : complete ? "Restored to " + ItemLocation(record, record.Source) : "Moved to " + location),
                     Detail($"{record.Created.ToLocalTime():g}   ·   {Plural(record.Projects.Count, "project")}"));
@@ -181,26 +191,28 @@ public sealed partial class MainWindow
         catch (Exception) { Message("You can find the files in " + path); }
     }
 
-    async void RunChange(Func<Receipt> operation, bool undo, MigrationPlan? plan, Action? recheck = null)
+    async void RunChange(Func<Receipt> operation, bool undo, MigrationPlan? plan, Action? recheck = null, CancellationTokenSource? transfer = null, TextBlock? transferDetail = null)
     {
         if (busy) return;
         busy = true;
         Message();
         header.Content = Box(Row(10, Brand(33), Label("Relink", 20, Ink, true)), radius: 0, pad: new(32, 15));
         Body(Stack(18, Heading(undo ? "Restoring your files…" : "Checking files and fixing links…"),
-            new ProgressBar { IsIndeterminate = true }, Detail("Keep your editing apps closed until this finishes. Large files may take a few minutes.")));
-        Footer(Label("Working on this computer", 14, Muted), new Border { Height = 42 });
+            new ProgressBar { IsIndeterminate = true }, Detail("Keep your editing apps closed until this finishes. Large files may take a few minutes."),
+            transferDetail ?? Detail("")));
+        Footer(Label("Working on this computer", 14, Muted), transfer == null
+            ? new Border { Height = 42 } : ActionButton("Cancel", transfer.Cancel));
         try
         {
             var receipt = await Task.Run(operation);
             current = null;
             goBack = Welcome;
-            var title = receipt.LinksOnly ? (undo ? "Projects restored" : "Links fixed") : undo ? "Files restored" : "Move complete";
+            var title = !undo && receipt.Library == LibraryMode.Copy ? "Library copied" : receipt.LinksOnly ? (undo ? "Projects restored" : "Links fixed") : undo ? "Files restored" : "Move complete";
             var summary = Stack(17,
                 Row(11, Icon(Check, Green, 27), Heading(title)),
                 MoveRoute(receipt, undo),
                 Detail(undo ? $"Relink restored {Plural(receipt.Projects.Count, "project")}."
-                    : $"Relink fixed {Plural(receipt.Updates, "link")} in {Plural(receipt.Projects.Count, "project")}.", Ink));
+                    : $"Relink fixed {Plural(receipt.Updates, "link")} in {Plural(plan?.EditableProjects ?? receipt.Projects.Count, "project")}.", Ink));
             if (!undo && receipt.LinksOnly && receipt.Manual > 0 && plan != null)
                 summary.Children.Add(UnchangedLinks(plan));
             if (!undo && !receipt.LinksOnly && plan != null && (receipt.Manual > 0 || plan.Scan.Issues.Count != 0))
@@ -217,14 +229,19 @@ public sealed partial class MainWindow
                 summary.Children.Add(Detail("Open your projects to check that the files work. If you want to undo, do it before saving any new changes."));
             if (!IsTrial(receipt))
             {
-                var folder = receipt.LinksOnly ? receipt.Source : Path.GetDirectoryName(undo ? receipt.Source : receipt.Destination);
+                var folder = (receipt.Library is LibraryMode.Copy or LibraryMode.Move) && !undo ? receipt.Destination : receipt.LinksOnly ? receipt.Source : Path.GetDirectoryName(undo ? receipt.Source : receipt.Destination);
                 if (folder != null) summary.Children.Add(ActionButton("Show folder", () => OpenFolder(folder), Folder));
             }
             if (recheck != null) summary.Children.Add(ActionButton("Check folder again", recheck, Refresh));
             Body(summary);
             Footer(ActionButton("All changes", History, ClockIcon, flat: true), Row(8,
-                undo ? new Border() : ActionButton(receipt.LinksOnly ? "Undo this repair" : "Undo this move", () => ConfirmUndo(receipt), Back),
+                undo || receipt.Library == LibraryMode.Copy && receipt.Projects.Count == 0 ? new Border() : ActionButton(receipt.LinksOnly ? "Undo this repair" : "Undo this move", () => ConfirmUndo(receipt), Back),
                 ActionButton("Done", Welcome, Check, true)));
+        }
+        catch (OperationCanceledException) when (transfer != null)
+        {
+            Welcome();
+            Message("Transfer cancelled. Your original files are in place.");
         }
         catch (Exception e)
         {
@@ -243,6 +260,6 @@ public sealed partial class MainWindow
                 new Expander { Header = "Show details", Content = Detail(e.Message) }));
             Footer(ActionButton("Start over", Welcome, Back), ActionButton("See history", History, ClockIcon, true));
         }
-        finally { busy = false; }
+        finally { transfer?.Dispose(); busy = false; }
     }
 }
