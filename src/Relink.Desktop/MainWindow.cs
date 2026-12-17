@@ -12,7 +12,9 @@ namespace Relink.Desktop;
 
 public sealed partial class MainWindow : Window
 {
-    readonly string exampleRoot = Path.Combine(AppContext.BaseDirectory, "Examples");
+    readonly string exampleRoot = OperatingSystem.IsMacOS() && Path.GetFileName(Paths.Full(AppContext.BaseDirectory)) == "MacOS"
+        ? Paths.Full(Path.Combine(AppContext.BaseDirectory, "..", "Resources", "Examples"))
+        : Path.Combine(AppContext.BaseDirectory, "Examples");
     readonly ContentControl header = new(), body = new(), footer = new();
     readonly TextBlock notice = Detail("", Amber);
     string[] folders = [];

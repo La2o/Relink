@@ -71,10 +71,10 @@ try {
 Write-Output 'Blocked setup and uninstall with locked program files'
 Test-RelinkRemoval
 
-$prior = Join-Path $env:RUNNER_TEMP 'Relink-1.2.0.exe'
-Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v1.2.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
-if ((Get-FileHash -LiteralPath $prior).Hash -ne '5e8a6530829f9e85340d36314091100ea1a0b66b4af315797aa197979dc60c43') {
-    throw 'Wrong v1.2.0 installer checksum'
+$prior = Join-Path $env:RUNNER_TEMP 'Relink-1.3.0.exe'
+Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v1.3.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
+if ((Get-FileHash -LiteralPath $prior).Hash -ne '08e82804d9554be8eb84d73b3cc51347542f8dd4793300669403dc4ce1cc3ba8') {
+    throw 'Wrong v1.3.0 installer checksum'
 }
 Invoke-RelinkSetup $prior
 $trial = Join-Path $env:RUNNER_TEMP 'trial with spaces'
@@ -86,7 +86,7 @@ $settings = Join-Path $profileDir 'folders.json'
 ConvertTo-Json -InputObject @($trial) | Set-Content -LiteralPath $settings -Encoding utf8NoBOM
 Invoke-RelinkSetup $installer
 Test-RelinkUndo $dir $oldId
-Write-Output 'Upgraded from v1.2.0 and restored every original file'
+Write-Output 'Upgraded from v1.3.0 and restored every original file'
 foreach ($item in $owned) {
     if (-not (Test-Path -LiteralPath $item)) { throw "Missing installation item $item" }
 }
@@ -146,7 +146,7 @@ if ($LASTEXITCODE -or $copied.findings.Count -ne 3 -or $copied.outgoing.Count -o
 $healthy = & "$dir\relink-cli.exe" --health $projectCopy --json | ConvertFrom-Json
 if ($LASTEXITCODE -or !$healthy.ready -or $healthy.links.Count -ne 3) { throw 'Web health check failed' }
 $external = Join-Path $env:RUNNER_TEMP 'Old song.wav'
-Set-Content -LiteralPath $external -Value 'Relink health check fixture 1.2.0' -Encoding utf8
+Set-Content -LiteralPath $external -Value 'Relink health check fixture 1.3.0' -Encoding utf8
 Copy-Item -LiteralPath $external -Destination $projectCopy
 Set-Content -LiteralPath "$projectCopy\Show.m3u8" -Value $external -Encoding utf8
 $healthBefore = Get-RelinkSnapshot $projectCopy

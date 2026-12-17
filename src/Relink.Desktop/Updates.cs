@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 
 namespace Relink.Desktop;
@@ -34,8 +35,20 @@ public sealed class Updates(string dataFolder)
         return (version, number);
     }
 
-    public static string? FindNewer(string current, string json)
+    public static string Platform => OperatingSystem.IsMacOS()
+        ? RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "osx-arm64" : "osx-x64"
+        : OperatingSystem.IsLinux() ? "linux-x64" : "win-x64";
+
+    public static string? FindNewer(string current, string json, string? platform = null)
     {
+        string[] packages = (platform ?? Platform) switch
+        {
+            "osx-arm64" => ["Relink-macOS-arm64.dmg"],
+            "osx-x64" => ["Relink-macOS-x64.dmg"],
+            "linux-x64" => ["Relink-Linux-x64.AppImage", "Relink-Linux-x64.deb"],
+            "win-x64" => ["Relink-Windows-x64-Setup.exe", "Relink-Windows-x64.zip"],
+            _ => throw new PlatformNotSupportedException()
+        };
         var latest = Parse(current) ?? throw new InvalidDataException("Unknown installed version.");
         bool stableOnly = latest.Candidate == int.MaxValue;
         using var doc = JsonDocument.Parse(json);
@@ -52,7 +65,7 @@ public sealed class Updates(string dataFolder)
                 a.TryGetProperty("state", out var state) && state.ValueKind == JsonValueKind.String && state.GetString() == "uploaded" &&
                 a.TryGetProperty("name", out var name) && name.ValueKind == JsonValueKind.String)
                 .Select(a => a.GetProperty("name").GetString()).ToHashSet();
-            if (!names.IsSupersetOf(["Relink-Windows-x64-Setup.exe", "Relink-Windows-x64.zip", "SHA256SUMS.txt"])) continue;
+            if (!names.Contains("SHA256SUMS.txt") || !packages.All(names.Contains)) continue;
             valid = true;
             if (stableOnly && (parsed.Candidate != int.MaxValue ||
                 !release.TryGetProperty("prerelease", out var preview) || preview.ValueKind != JsonValueKind.False))

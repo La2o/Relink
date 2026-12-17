@@ -217,7 +217,9 @@ public sealed partial class MainWindow
         Body(Stack(16, Heading("Moving files without losing track of them"),
             Detail("A video project might save the location of a song. If you move the song, the video editor may no longer find it. Relink can update those saved locations for you."),
             Box(Stack(17,
-                Step("1", "Pick the file or folder before you move it", "Choose the song or its folder. You can also right-click it in File Explorer and choose “What depends on this?”"),
+                Step("1", "Pick the file or folder before you move it", OperatingSystem.IsWindows()
+                    ? "Choose the song or its folder. You can also right-click it in File Explorer and choose “What depends on this?”"
+                    : "Choose the song or its folder, or drag it onto the start screen."),
                 Step("2", "Show Relink where to look", "Add the folders where you save projects, such as your video edits. Relink only looks in the folders you choose and their subfolders."),
                 Step("3", "Plan the move", "Choose a new folder or type a new name. Relink shows what it can fix and which projects you’ll need to check yourself."),
                 Step("4", "Close your editing apps and confirm", "Keep a separate backup. Let Relink move the files and fix the links. Open your projects afterwards to check that everything works.")),

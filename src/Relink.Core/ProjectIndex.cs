@@ -8,8 +8,7 @@ namespace Relink.Core;
 // Store raw references only. Their resolved locations and existence change independently.
 public sealed class ProjectIndex
 {
-    public static ProjectIndex Default => new(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Relink"));
+    public static ProjectIndex Default => new(Paths.DataFolder);
     readonly string directory;
     readonly string path;
     readonly string off;

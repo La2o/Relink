@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Relink
+Comment=Check and repair project links before moving media
+Exec=relink %f
+Icon=relink
+Terminal=false
+Categories=Utility;FileTools;
+StartupWMClass=Relink

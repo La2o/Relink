@@ -18,8 +18,7 @@ public record Receipt(string Id, DateTimeOffset Created, string Source, string D
 
 public sealed partial class Migrations(string? historyDirectory = null)
 {
-    public string HistoryDirectory { get; } = Paths.Full(historyDirectory ?? Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Relink", "History"));
+    public string HistoryDirectory { get; } = Paths.Full(historyDirectory ?? Path.Combine(Paths.DataFolder, "History"));
 
     string Job(string id)
     {

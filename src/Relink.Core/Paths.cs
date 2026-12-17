@@ -4,6 +4,21 @@ namespace Relink.Core;
 
 public static class Paths
 {
+    public static string DataFolder
+    {
+        get
+        {
+            // A new Linux profile may have no .local/share yet. Never resolve
+            // history or settings relative to the current project directory.
+            var root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData,
+                Environment.SpecialFolderOption.DoNotVerify);
+            if (OperatingSystem.IsMacOS())
+                root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support");
+            if (!Path.IsPathFullyQualified(root)) throw new IOException("Your local app data folder is unavailable.");
+            return Path.Combine(root, "Relink");
+        }
+    }
+
     public static StringComparer Comparer => OperatingSystem.IsWindows()
         ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
 

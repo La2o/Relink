@@ -7,7 +7,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-24.04]
+        os: [windows-latest, ubuntu-24.04, macos-15, macos-15-intel]
+        include:
+          - os: ubuntu-24.04
+            rid: linux-x64
+          - os: macos-15
+            rid: osx-arm64
+          - os: macos-15-intel
+            rid: osx-x64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -17,8 +24,47 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
+      - name: Use a physical temporary directory for macOS file checks
+        if: runner.os == 'macOS'
+        run: |
+          mkdir -p artifacts/temp
+          echo "TMPDIR=$(pwd -P)/artifacts/temp/" >> "$GITHUB_ENV"
+      - name: Install Linux packaging and display tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang zlib1g-dev libfontconfig1 desktop-file-utils squashfs-tools xvfb xauth
       - run: dotnet build -c Release
       - run: dotnet run -c Release --no-build --project tests/Relink.Tests -- artifacts/screens
+      - name: Build and test native Unix applications
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          dotnet publish tests/Relink.Tests -c Release -r ${{ matrix.rid }} -o artifacts/native-tests -p:PublishAot=true -p:DebugType=None -p:ILLinkTreatWarningsAsErrors=true -warnaserror
+          ./artifacts/native-tests/Relink.Tests artifacts/screens-native --native
+          bash packaging/unix/publish.sh ${{ matrix.rid }}
+      - name: Install, launch and remove the Debian package and test the AppImage
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./artifacts/Relink-Linux-x64.deb
+          xvfb-run -a python3 packaging/unix/smoke.py /usr/bin/relink /usr/bin/relink-cli
+          sudo apt-get remove -y relink
+          test ! -e /usr/bin/relink
+          test ! -e /usr/bin/relink-cli
+          image="$PWD/artifacts/Relink-Linux-x64.AppImage"
+          xvfb-run -a python3 packaging/unix/smoke.py "$image" "$image"
+      - name: Keep verified Unix packages
+        if: runner.os != 'Windows' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Relink-${{ matrix.rid }}
+          retention-days: 3
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            artifacts/*.dmg
+            artifacts/*.deb
+            artifacts/*.AppImage
       - name: Run native Windows checks
         if: runner.os == 'Windows'
         shell: pwsh
@@ -30,7 +76,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./Publish-Windows.ps1
-      - name: Verify setup, upgrade from v1.2.0, Explorer, recovery, undo and removal
+      - name: Verify setup, upgrade from v1.3.0, Explorer, recovery, undo and removal
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./packaging/windows/test-install.ps1

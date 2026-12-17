@@ -5,8 +5,7 @@ namespace Relink.Desktop;
 
 public static class Scope
 {
-    static readonly string Settings = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Relink", "folders.json");
+    static readonly string Settings = Path.Combine(Paths.DataFolder, "folders.json");
 
     public static string[] Load() => !File.Exists(Settings) ? []
         : (JsonSerializer.Deserialize(File.ReadAllText(Settings), RelinkJson.Default.StringArray) ?? [])

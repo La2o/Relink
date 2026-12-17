@@ -63,7 +63,8 @@ public sealed partial class MainWindow
         bool reconnect = mode == LibraryMode.Reconnect;
         bool copy = mode == LibraryMode.Copy;
         void BackToOptions() => LibraryStart(items.Count > 0 ? items : null);
-        var old = new TextBox { Text = oldPath, Watermark = @"For example, D:\Music", FontSize = 15 };
+        var old = new TextBox { Text = oldPath, Watermark = OperatingSystem.IsWindows() ? @"For example, D:\Music" :
+            OperatingSystem.IsMacOS() ? "For example, /Volumes/Old drive/Music" : "For example, /mnt/old-drive/Music", FontSize = 15 };
         var name = new TextBox { Text = copyName ?? "Library copy", FontSize = 15 };
         var selection = Stack(6);
         var search = Detail(projects ?? "Choose the folder containing the projects to check.");

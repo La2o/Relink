@@ -77,9 +77,21 @@ Relink rescans, checks project hashes, prepares and reparses each edit, and back
 
 Choose **Undo changes → Undo → Put files back** to put the files back and restore the original project bytes. Relink remembers moves after you close the app. Undo stops if the old location is occupied, a backup is damaged, or project or asset contents changed. For interrupted operations, close your editing applications and use **Finish restoring** under **Undo a move**. Do not discard backups if recovery stops. Undo restores the file contents. File dates, permissions and hard links may differ.
 
-On Windows, `%LOCALAPPDATA%\Relink` holds folder settings, trial copies and **History**. The history folder contains private project backups and path records. It stays on disk after uninstall. Deleting it removes your ability to undo.
+Folder settings, trial copies and **History** are kept under `%LOCALAPPDATA%\Relink` on Windows, `~/Library/Application Support/Relink` on macOS and `$XDG_DATA_HOME/Relink` (normally `~/.local/share/Relink`) on Linux. The history folder contains private project backups and path records. It stays on disk after uninstall. Deleting it removes your ability to undo.
 
 
+
+## Linux installation
+
+For Ubuntu 24.04 x64, open a terminal in the download folder and run `sudo apt install ./Relink-Linux-x64.deb`. Launch **Relink** from the app menu or run `relink`. The command line is `relink-cli`. To uninstall, run `sudo apt remove relink`.
+
+For the portable AppImage, run `chmod +x Relink-Linux-x64.AppImage` and open it. If FUSE is unavailable, run `./Relink-Linux-x64.AppImage --appimage-extract-and-run`. To run the command line, use `./Relink-Linux-x64.AppImage --cli --help`. The desktop requires X11 or XWayland.
+
+## macOS installation
+
+Use the DMG for your processor on macOS 15 or later. Drag Relink into Applications and eject the disk image. Launch it from Applications. The CLI is `/Applications/Relink.app/Contents/MacOS/relink-cli`. Local signatures check bundle integrity. There is no Developer ID signature or notarization. See [Apple’s app security guidance](https://support.apple.com/en-us/102445).
+
+On Mac and Linux, use the buttons or drag files onto the window. Only Windows has a File Explorer command. Use local paths in the examples below. Automatic translation of foreign drive letters and mount points is outside this release.
 
 ## Explorer menu for portable copies
 
@@ -153,7 +165,7 @@ Use `--json` for machine-readable results. Exit codes are 0 for success, 1 for e
 
 ## Updates
 
-The Windows app checks the [published releases](https://github.com/La2o/Relink/releases) when you choose **Settings → Check now**. Automatic checking is optional. Enabling it creates a local preference file and checks at startup at most once a day. Checks send a standard request to GitHub with no project data. Stable builds check for newer stable releases with a Windows installer, ZIP and checksum file. Preview builds can also find release candidates. It opens the official release page only when you choose **View release**.
+The desktop app checks the [published releases](https://github.com/La2o/Relink/releases) when you choose **Settings → Check now**. Automatic checking is optional. Enabling it creates a local preference file and checks at startup at most once a day. Checks send a standard request to GitHub with no project data. Stable builds check for newer stable releases with packages for the running platform and a checksum file. Preview builds can also find release candidates. It opens the official release page only when you choose **View release**.
 
 ## Build and test
 
@@ -165,6 +177,8 @@ dotnet run --project tests/Relink.Tests -- artifacts/screens
 dotnet run --project src/Relink.Desktop
 dotnet run --project src/Relink.Cli -- Examples/Assets/Music --root Examples
 ```
+
+Run `bash packaging/unix/publish.sh linux-x64` on Ubuntu 24.04 with clang, zlib development headers, desktop-file-utils and squashfs-tools. Use `osx-arm64` or `osx-x64` on the corresponding Mac with Xcode tools. The workflow verifies the native builds and tests each package.
 
 Windows releases use Native AOT for both the desktop app and the command line. To build them, install Visual Studio 2022 or newer with **Desktop development with C++**, including the x64 tools and Windows SDK. In PowerShell 7, run the native checks with the following commands.
 
