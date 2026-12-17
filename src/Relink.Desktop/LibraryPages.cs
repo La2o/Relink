@@ -181,6 +181,7 @@ public sealed partial class MainWindow
             if (!library.EnoughSpace) paths.Children.Add(Detail("Choose a drive with more free space.", Amber));
         }
         list.Children.Add(Box(paths, border: Line, pad: new(15)));
+        WarnGltf(list, library.Links.Select(l => l.Change));
         bool manual = library.Manual + library.Issues.Count > 0;
         var trust = new CheckBox { Content = Label("I checked the folder matches without the originals.", 14, Ink, true) };
         var acknowledge = new CheckBox { Content = Label("I’ll check the skipped items myself.", 14, Ink, true) };

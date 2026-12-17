@@ -191,6 +191,7 @@ public sealed partial class MainWindow
             Detail(example ? "Only practice projects will change. You can undo this repair."
                 : "Close your editing apps first. Relink backs up each project before fixing its links. No media will move.", Ink));
         if (plan.Manual > 0) list.Children.Add(UnchangedLinks(plan));
+        WarnGltf(list, plan.Changes);
         if (report.Issues.Count > 0)
             list.Children.Add(Detail($"Relink couldn’t fully check {Plural(report.Issues.Count, "item")}. Go back to see details.", Amber));
         foreach (var group in plan.Changes.Where(c => c.Status == Outcome.Update).GroupBy(c => c.Original.Asset, Paths.Comparer))

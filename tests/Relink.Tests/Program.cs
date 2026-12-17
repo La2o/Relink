@@ -4,6 +4,9 @@ using Avalonia.Controls;
 using Avalonia.VisualTree;
 using Avalonia.Media.Imaging;
 using Avalonia.Input;
+using Avalonia.Styling;
+using Avalonia.Media;
+using Avalonia.Automation;
 using Avalonia.Threading;
 using Relink.Core;
 using Relink.Desktop;
@@ -63,6 +66,7 @@ internal static partial class Program
             TestDuplicates(root.FullName);
             TestLibrary(root.FullName);
             TestMediaFormats(root.FullName);
+            TestDesign(root.FullName);
         }
         finally { root.Delete(true); }
         var examples = Path.Combine(AppContext.BaseDirectory, "Examples");
@@ -118,6 +122,42 @@ internal static partial class Program
             Dispatcher.UIThread.RunJobs();
         }
         Check(controls.Any(t => t.Text == "Choose a file") && !controls.Any(t => t.Text == "Music"), "start with a choice, not sample results");
+        var application = Application.Current!;
+        var preference = Path.Combine(Directory.GetParent(service.HistoryDirectory)!.FullName, "appearance.txt");
+        Check(window.Title == "Relink " + Updates.Current && application.RequestedThemeVariant == ThemeVariant.Default,
+            "title version and default system appearance");
+        Click("About");
+        Frame("About");
+        Check(controls.Any(t => t.Text?.StartsWith(Updates.Current) == true) &&
+            controls.Any(t => t.Text == "Commercial licensing"), "about page shows version and licensing");
+        Click("Back to start");
+        Click("Settings");
+        Click("Dark");
+        Frame("Dark settings");
+        Check(window.ActualThemeVariant == ThemeVariant.Dark && File.ReadAllText(preference) == "Dark" &&
+            ((ISolidColorBrush)window.Background!).Color.R < 40, "dark mode applies and saves");
+        Click("Done");
+        Frame("Dark");
+        Click("About");
+        Frame("Dark about");
+        Click("Back to start");
+        application.RequestedThemeVariant = ThemeVariant.Light;
+        var repeat = new MainWindow(autoStart: false, service: service);
+        Check(application.ActualThemeVariant == ThemeVariant.Dark, "dark preference survives reopening");
+        repeat.Close();
+        var shortcut = window.GetVisualDescendants().OfType<Button>().First(b => AutomationProperties.GetName(b) == "Switch to light mode");
+        var buttonPoint = shortcut.TranslatePoint(new Point(15, 15), window)!.Value;
+        window.MouseMove(buttonPoint);
+        window.MouseDown(buttonPoint, MouseButton.Left);
+        window.MouseUp(buttonPoint, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        Check(application.ActualThemeVariant == ThemeVariant.Light && File.ReadAllText(preference) == "Light" &&
+            ((ISolidColorBrush)window.Background!).Color.R > 200, "home toggle recolors current page");
+        Click("Settings");
+        Click("System");
+        Check(application.RequestedThemeVariant == ThemeVariant.Default && File.ReadAllText(preference) == "System",
+            "return to following system theme");
+        Click("Done");
         Click("Settings");
         Frame("Settings");
         Check(controls.Any(t => t.Text == "Check now") && controls.Any(t => t.Text == "Relink " + Updates.Current), "manual updates and installed version");
@@ -293,6 +333,26 @@ internal static partial class Program
         AwaitScreen("Projects restored");
         Check(ProjectHealth.Check(library.Source).Links.Count(l => !l.Original.Exists) == 2, "undo whole library in one step");
         Click("Done");
+        Click("Supported files");
+        Click("Try design example");
+        AwaitScreen("Preview a practice move");
+        Frame("Design");
+        foreach (var format in new[] { "SVG", "glTF", "Wavefront OBJ", "Wavefront MTL" })
+            Check(controls.Any(t => t.Text == format), "practice includes " + format);
+        application.RequestedThemeVariant = ThemeVariant.Dark;
+        Frame("Design dark");
+        Click("Preview a practice move");
+        Frame("Design preview");
+        Check(controls.Any(t => t.Text == "Let’s move the Artwork folder"), "artwork preview identifies folder");
+        Click("Review move");
+        Click("Move practice files");
+        AwaitScreen("Move complete");
+        Check(service.History().First().Updates == 5, "design trial repairs five paths");
+        Click("Undo this move");
+        Click("Put files back");
+        AwaitScreen("Files restored");
+        Click("Done");
+        application.RequestedThemeVariant = ThemeVariant.Default;
         window.Width = 740;
         window.Height = 540;
         using (window.CaptureRenderedFrame()) { }

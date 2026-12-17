@@ -37,7 +37,10 @@ public sealed partial class MainWindow : Window
         migrations = service ?? new();
         index = new ProjectIndex(Directory.GetParent(migrations.HistoryDirectory)!.FullName);
         updates = new(Directory.GetParent(migrations.HistoryDirectory)!.FullName);
-        Title = "Relink";
+        Title = $"Relink {Updates.Current}";
+        themeFile = Path.Combine(Directory.GetParent(migrations.HistoryDirectory)!.FullName, "appearance.txt");
+        if (autoStart || service != null) LoadTheme();
+        ActualThemeVariantChanged += (_, _) => RefreshThemeButton();
         SizeChanged += (_, _) => FitWelcome();
         using var icon = AssetLoader.Open(new Uri("avares://Relink/Relink.ico"));
         Icon = new WindowIcon(icon);
@@ -167,7 +170,7 @@ public sealed partial class MainWindow : Window
     }
     void Footer(Control info, Control actions)
     {
-        footer.Content = new Border { Background = Brushes.White, BorderBrush = Paint(Line),
+        footer.Content = new Border { Background = Paint(PanelColor), BorderBrush = Paint(Line),
             BorderThickness = new(0, 1, 0, 0), Padding = new(32, 15),
             Child = Columns("*,Auto", info, actions) };
     }

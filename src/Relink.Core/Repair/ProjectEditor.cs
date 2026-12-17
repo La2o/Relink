@@ -43,7 +43,7 @@ internal static class ProjectEditor
             WebFiles web => WebEdits(text, web, map),
             LocalMedia media => media.Locate(text).Where(x => map.ContainsKey(x.Link))
                 .Select(x => new Edit(x.Start, x.Length, media.Encode(x, map[x.Link]))),
-            Obs => JsonEdits(bytes.AsMemory(bom), map),
+            Obs or Gltf => JsonEdits(bytes.AsMemory(bom), map, reader is Gltf),
             _ => throw new NotSupportedException("This reader is scan-only.")
         };
         var output = new StringBuilder(text.Length);
@@ -169,11 +169,13 @@ internal static class ProjectEditor
                 foreach (var s in Strings(child)) yield return s;
     }
 
-    static List<Edit> JsonEdits(ReadOnlyMemory<byte> utf8, Dictionary<Reference, string> map)
+    static List<Edit> JsonEdits(ReadOnlyMemory<byte> utf8, Dictionary<Reference, string> map, bool gltf)
     {
         using var doc = JsonDocument.Parse(utf8, new JsonDocumentOptions
             { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
-        var fields = Obs.Fields(doc.RootElement).ToDictionary(x => x.Element, x => x.Field);
+        var fields = gltf
+            ? Gltf.Fields(doc.RootElement).ToDictionary(x => x.Element, x => x.Link)
+            : Obs.Fields(doc.RootElement).ToDictionary(x => x.Element, x => Paths.Local(x.Element.GetString()!, x.Field));
         using var values = Strings(doc.RootElement).GetEnumerator();
         var stream = new Utf8JsonReader(utf8.Span, new JsonReaderOptions
             { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
@@ -183,8 +185,7 @@ internal static class ProjectEditor
         {
             if (stream.TokenType != JsonTokenType.String) continue;
             if (!values.MoveNext()) throw new InvalidDataException("Unexpected JSON token.");
-            if (!fields.TryGetValue(values.Current, out var field) ||
-                !map.TryGetValue(Paths.Local(stream.GetString()!, field), out var proposal)) continue;
+            if (!fields.TryGetValue(values.Current, out var link) || !map.TryGetValue(link, out var proposal)) continue;
             int start = (int)stream.TokenStartIndex, end = (int)stream.BytesConsumed;
             int at = lastChar + Utf8.GetCharCount(utf8.Span[lastByte..start]);
             int length = Utf8.GetCharCount(utf8.Span[start..end]);

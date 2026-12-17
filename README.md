@@ -18,18 +18,18 @@
 
 ## Downloads
 
-**Relink 1.5 runs on Windows, macOS and Linux.** The desktop app and command line are included. No separate .NET installation is needed.
+**Relink 1.6 runs on Windows, macOS and Linux.** The desktop app and command line are included. No separate .NET installation is needed.
 
-| Platform | Download v1.5.0 | All-time downloads | What to do |
+| Platform | Download v1.6.0 | All-time downloads | What to do |
 | --- | --- | --- | --- |
-| Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v1.5.0/Relink-Windows-x64-Setup.exe) | ![Installer downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Recommended for Windows. Open it and choose **Install**. |
-| Windows x64 | [**Portable ZIP**](https://github.com/La2o/Relink/releases/download/v1.5.0/Relink-Windows-x64.zip) | ![Portable ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP and open `Relink.exe`. |
-| Mac · Apple Silicon | [**DMG for M-series**](https://github.com/La2o/Relink/releases/download/v1.5.0/Relink-macOS-arm64.dmg) | ![DMG for M-series downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-macOS-arm64.dmg?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Open the disk image and drag Relink to Applications. |
-| Mac · Intel | [**DMG for Intel**](https://github.com/La2o/Relink/releases/download/v1.5.0/Relink-macOS-x64.dmg) | ![DMG for Intel downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-macOS-x64.dmg?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Open the disk image and drag Relink to Applications. |
-| Linux x64 | [**Ubuntu package**](https://github.com/La2o/Relink/releases/download/v1.5.0/Relink-Linux-x64.deb) | ![Ubuntu package downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Linux-x64.deb?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Install the package and open Relink from the app menu. |
-| Linux x64 | [**AppImage**](https://github.com/La2o/Relink/releases/download/v1.5.0/Relink-Linux-x64.AppImage) | ![AppImage downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Linux-x64.AppImage?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Allow the file to run as a program and open it. |
+| Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v1.6.0/Relink-Windows-x64-Setup.exe) | ![Installer downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Recommended for Windows. Open it and choose **Install**. |
+| Windows x64 | [**Portable ZIP**](https://github.com/La2o/Relink/releases/download/v1.6.0/Relink-Windows-x64.zip) | ![Portable ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP and open `Relink.exe`. |
+| Mac · Apple Silicon | [**DMG for M-series**](https://github.com/La2o/Relink/releases/download/v1.6.0/Relink-macOS-arm64.dmg) | ![DMG for M-series downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-macOS-arm64.dmg?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Open the disk image and drag Relink to Applications. |
+| Mac · Intel | [**DMG for Intel**](https://github.com/La2o/Relink/releases/download/v1.6.0/Relink-macOS-x64.dmg) | ![DMG for Intel downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-macOS-x64.dmg?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Open the disk image and drag Relink to Applications. |
+| Linux x64 | [**Ubuntu package**](https://github.com/La2o/Relink/releases/download/v1.6.0/Relink-Linux-x64.deb) | ![Ubuntu package downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Linux-x64.deb?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Install the package and open Relink from the app menu. |
+| Linux x64 | [**AppImage**](https://github.com/La2o/Relink/releases/download/v1.6.0/Relink-Linux-x64.AppImage) | ![AppImage downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Linux-x64.AppImage?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Allow the file to run as a program and open it. |
 
-[SHA-256 checksums](https://github.com/La2o/Relink/releases/download/v1.5.0/SHA256SUMS.txt) · [All releases](https://github.com/La2o/Relink/releases)
+[SHA-256 checksums](https://github.com/La2o/Relink/releases/download/v1.6.0/SHA256SUMS.txt) · [All releases](https://github.com/La2o/Relink/releases)
 
 **Windows** · The installer includes the optional File Explorer menu. Close Relink before upgrading. Your folders and undo history stay in place. The Windows downloads are unsigned.
 
@@ -41,11 +41,15 @@ On every platform, try the example first and keep backups. Choose files in the a
 
 <sub>GitHub counts repeat downloads and includes checksum files in the totals. Relink does not track what you do in the app.</sub>
 
-## New in 1.5
+## New in 1.6
 
-Relink can now find and fix links in **Adobe Audition** sessions, **Kdenlive** and **Shotcut** projects, **Final Cut Pro XML exports** and **SFZ** instruments. Click **Supported files** on the start screen for the list. Choose **Try an example** to practice moving music shared by all five.
+**Moving artwork or 3D models?** Relink checks linked images in SVG drawings, external images and geometry in glTF 2.0 files, and the materials and textures used by Wavefront OBJ and MTL files. Choose **Supported files → Try design example** to move a practice artwork folder and undo it.
 
-For Final Cut Pro, export XML first. Relink changes the exported file only. Import the repaired XML and check it before relying on it. Keep your original library and a separate backup.
+![Design practice projects in dark mode](docs/Design.png)
+
+**Choose a theme.** Relink follows your computer’s appearance by default. Click the moon or sun on the start screen to switch between dark and light. Choose **Settings → Appearance → System** to follow your computer again. Relink remembers your choice.
+
+The window title shows the installed version. Click **About** on the start screen for your version, platform, release notes and license information.
 
 ## Check for updates
 
@@ -157,7 +161,7 @@ Relink can remember the links it found on this computer. It checks each project 
 | **Check in Blender** or **Check by hand** | Open the project yourself and make sure it can still find the file. Relink leaves those links alone. |
 | **No projects found here** | Check whether you added all your project folders. Other projects may still use this file. |
 
-Along with the five new formats, Relink can fix common links in **Premiere Pro, Ableton Live, REAPER, OBS Studio, local M3U playlists and web pages**. It can spot possible links in **Blender**. You’ll need to fix those yourself. Direct moves stay on one drive. To switch drives, use **Move a library → Copy and reconnect**.
+Relink also fixes common links in **Premiere Pro, Audition, Ableton Live, REAPER, Kdenlive, Shotcut, Final Cut XML exports, SFZ instruments, OBS Studio, local M3U playlists and web pages**. For Final Cut Pro, import the repaired XML to check it. Your original library stays unchanged. It can spot possible links in **Blender**. You’ll need to fix those yourself. Direct moves stay on one drive. To switch drives, use **Move a library → Copy and reconnect**.
 
 ## Changed your mind?
 

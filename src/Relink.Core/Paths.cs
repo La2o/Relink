@@ -77,6 +77,13 @@ public static class Paths
             (link.BaseDirectory != null || link.Field == "relativePath")) return null;
         if (link.Field == Sfz.Sample && (!Sfz.SafePath(path) ||
             link.BaseDirectory != null && !Inside(asset, root))) return null;
+        if (link.Field == "OBJ mtllib" || link.Field.StartsWith("MTL ", StringComparison.Ordinal))
+        {
+            if (!Wavefront.SafePath(path) ||
+                link.Field == "OBJ mtllib" && (!path.EndsWith(".mtl", StringComparison.OrdinalIgnoreCase)
+                || path.Contains(".mtl ", StringComparison.OrdinalIgnoreCase))) return null;
+            return link.Value.Contains('\\') ? path : path.Replace('\\', '/');
+        }
         if (link.Style == LinkStyle.Web)
         {
             if (Path.IsPathRooted(path)) return null;

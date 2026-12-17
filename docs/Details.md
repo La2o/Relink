@@ -6,6 +6,9 @@
 
 | Reader | Paths checked | Repair limits |
 | --- | --- | --- |
+| [SVG](https://www.w3.org/TR/SVG2/linking.html) | External images, filter images and symbols in `.svg` | Reads href and xlink:href on image, feImage and use. Local fragments and embedded data stay untouched. Check conflicting links and custom XML base folders by hand. |
+| [glTF 2.0](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html) | External images and binary buffers in `.gltf` | Leaves embedded data and remote addresses alone. Binary .glb files and extension-specific links are outside this check. Relink encodes special characters in URLs. Some importers, including Assimp 5.3, read those codes literally. Use simple file and folder names and check the model in your app. |
+| [Wavefront OBJ and MTL](https://www.loc.gov/preservation/digital/formats/fdd/fdd000508.shtml) | Material libraries in `.obj` and texture maps in `.mtl` | Reads mtllib entries ending in .mtl and common texture options. Texture locations are relative to the material file. Verify how your importer handles spaces, quotes and nested folders. Check custom options and continued lines by hand. |
 | [Adobe Audition](https://helpx.adobe.com/audition/desktop/importing-recording-and-playing/creating-opening-files.html) | Media in `.sesx` sessions | Checks absolutePath and relativePath on file entries. They can appear as two links for one recording. Check conflicting or stale fallback locations in Audition. |
 | [Kdenlive](https://docs.kdenlive.org/en/project_and_asset_management/file_management/project_files.html) and [Shotcut](https://www.shotcut.org/stockmedia/Shotcut%20User%20Guide.pdf) | Local clips in `.kdenlive` and `.mlt`, including original and proxy paths | Reads common producer and chain resources with [MLT base folders](https://mltframework.org/plugins/ConsumerXml/). Check speed changes and image sequences yourself. Skips generators, effects and embedded projects. |
 | [Final Cut XML](https://developer.apple.com/documentation/professional-video-applications/media-rep) | Local original and proxy URLs in `.fcpxml` exports | Checks asset and media-rep sources. Bookmark-backed entries need review. Import your repaired export to check it. Relink never edits the Final Cut library database. |
@@ -20,7 +23,7 @@
 
 Repeated mentions of a stored value in the same field count once per project. Repair covers all matching occurrences. Absolute and relative fields for one asset may both appear. Preview also checks references pointing out of a moving project. Applications can have fallback paths.
 
-Scans recurse through the selected folders. Unsupported formats, .git, .svn, node_modules, links, offline items and network references are excluded. Scan limits after decompression are 16 MiB for web, playlists, SFZ and JSON, 64 MiB for REAPER, Audition, MLT and Final Cut XML, 256 MiB for Premiere and Ableton and 1 GiB for Blender. Repair requires UTF-8 and limits project files and expanded XML to 64 MiB. A clean scan cannot rule out undetected dependencies.
+Scans recurse through the selected folders. Unsupported formats, .git, .svn, node_modules, links, offline items and network references are excluded. Scan limits after decompression are 16 MiB for web, playlists, SFZ and JSON, 64 MiB for REAPER, Audition, MLT, Final Cut XML, SVG, glTF and Wavefront, 256 MiB for Premiere and Ableton and 1 GiB for Blender. Repair requires UTF-8 and limits project files and expanded XML to 64 MiB. A clean scan cannot rule out undetected dependencies.
 
 
 ## Project health
@@ -29,7 +32,7 @@ Relink reads supported projects in the chosen folder and resolves their links ag
 
 For duplicate detection Relink compares files of matching sizes by SHA-256. It can read files referenced outside the folder to verify copies. An outside file needs a single identical copy inside the folder with the same name before Relink suggests reconnecting it. Missing originals go through **Find missing files** instead. No duplicates are deleted.
 
-REAPER and M3U links can be made relative to the project. Other formats keep their path style, so some repaired links still need the folder to stay in place. Relink rechecks the project and file contents before committing a repair and keeps the original projects for undo. Recent checks show the last five folders during the current session and disappear on exit. Reopening a folder runs a fresh check.
+REAPER, M3U, SFZ and Wavefront file paths can be made relative to the project. Other formats keep their path style, so some repaired links still need the folder to stay in place. Relink rechecks the project and file contents before committing a repair and keeps the original projects for undo. Recent checks show the last five folders during the current session and disappear on exit. Reopening a folder runs a fresh check.
 
 ## Duplicate media
 

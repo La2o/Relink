@@ -25,7 +25,37 @@ internal static class Ui
         Save = "M12 3 V15 M7 10 L12 15 17 10 M3 15 V19 Q3 21 5 21 H19 Q21 21 21 19 V15",
         Settings = "M3 7 H6 M11 7 H21 M3 17 H13 M18 17 H21 M6 7 A2.5 2.5 0 1 0 11 7 A2.5 2.5 0 1 0 6 7 M13 17 A2.5 2.5 0 1 0 18 17 A2.5 2.5 0 1 0 13 17";
 
-    internal static IBrush Paint(string hex) => Brush.Parse(hex);
+    internal const string PanelColor = "#FFFFFF";
+    const string Primary = "#245ADE";
+    // Share mutable brushes so a system theme change also recolors an open
+    // form or a scan in progress without replacing controls or losing focus.
+    static readonly Dictionary<string, string> Night = new()
+    {
+        [Ink] = "#F1F5FF", [Muted] = "#B3C0D4", [Line] = "#39485F",
+        [Surface] = "#101723", [PanelColor] = "#1A2434", [Primary] = "#3063DA",
+        [Blue] = "#93B8FF", [Green] = "#65DCB1", [Amber] = "#FFC989",
+        ["#EAF0FF"] = "#20365A", ["#ECF2FF"] = "#20365A", ["#F0F5FF"] = "#243653",
+        ["#F9FAFD"] = "#212E41", ["#EBEFF5"] = "#344358",
+        ["#E8F7F0"] = "#153D36", ["#E7F7F0"] = "#153D36", ["#E8F7F1"] = "#153D36",
+        ["#FFF1DC"] = "#4A3320", ["#FFF5E6"] = "#402C1C",
+        ["#EFE9FF"] = "#392D59", ["#7340CF"] = "#CCA8FF", ["#E54C55"] = "#FF808B",
+        ["#E2EFFF"] = "#1B385D", ["#2263D6"] = "#8AB4FF", ["#2366CF"] = "#8AB4FF",
+        ["#EDF2FC"] = "#263750", ["#52647E"] = "#94A8C8"
+    };
+    static readonly Dictionary<string, SolidColorBrush> BrushesByColor = new();
+    static bool dark;
+    static Color ResolveColor(string key) => Color.Parse(dark ? Night.GetValueOrDefault(key, key) : key);
+    internal static void ApplyPalette(bool isDark)
+    {
+        dark = isDark;
+        foreach (var (key, brush) in BrushesByColor) brush.Color = ResolveColor(key);
+    }
+    internal static IBrush Paint(string hex)
+    {
+        if (!BrushesByColor.TryGetValue(hex, out var brush))
+            BrushesByColor[hex] = brush = new SolidColorBrush(ResolveColor(hex));
+        return brush;
+    }
     internal static TextBlock Label(string text, double size = 14, string color = Ink, bool bold = false) =>
         new() { Text = text, FontSize = size, Foreground = Paint(color),
             FontWeight = bold ? FontWeight.SemiBold : FontWeight.Normal, TextTrimming = TextTrimming.CharacterEllipsis,
@@ -48,7 +78,7 @@ internal static class Ui
                 new ShapePath { Data = Geometry.Parse(data), StrokeThickness = thickness, Stroke = Paint(color),
                     StrokeLineCap = PenLineCap.Round, StrokeJoin = PenLineJoin.Round } } } };
 
-    internal static Border Box(Control child, string color = "White", double radius = 12,
+    internal static Border Box(Control child, string color = PanelColor, double radius = 12,
         Thickness pad = default, string? border = null) => new()
         { Child = child, CornerRadius = new(radius), Background = Paint(color), Padding = pad,
             BorderBrush = border == null ? null : Paint(border), BorderThickness = new(border == null ? 0 : 1) };
@@ -80,8 +110,8 @@ internal static class Ui
         {
             Content = icon == null ? Label(text, 14, color, true) : text == "" ? Icon(icon, color)
                 : Row(8, Icon(icon, color), Label(text, 14, color, true)),
-            BorderBrush = Paint(primary ? Blue : Line), BorderThickness = new(flat ? 0 : 1),
-            Background = Paint(primary ? Blue : flat ? "Transparent" : "White"), CornerRadius = new(8),
+            BorderBrush = Paint(primary ? Primary : Line), BorderThickness = new(flat ? 0 : 1),
+            Background = Paint(primary ? Primary : flat ? "Transparent" : PanelColor), CornerRadius = new(8),
             Padding = new(text == "" ? 10 : 14, 0), Height = primary ? 44 : 40,
             HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center, Cursor = new(Avalonia.Input.StandardCursorType.Hand)
@@ -115,7 +145,7 @@ internal static class Ui
 
     internal static Control Brand(double size) => Box(Icon(
         "M9 14 L15 8 M7.5 10 L4.8 12.7 A4.6 4.6 0 0 0 11.3 19.2 L14 16.5 M10 7.5 L12.7 4.8 A4.6 4.6 0 0 1 19.2 11.3 L16.5 14",
-        "White", size * .83, 2.45), Blue, size * .265, new(size * .085));
+        "White", size * .83, 2.45), Primary, size * .265, new(size * .085));
 
     internal static Control TargetIcon(bool folder)
     {
@@ -134,6 +164,7 @@ internal static class Ui
         "Premiere Pro" => "#7963EA", "Ableton Live" => "#52647E", "Blender" => "#F29336",
         "Adobe Audition" => "#5365CB", "Final Cut XML" => "#AE508D", "Kdenlive" => "#297CB6",
         "Shotcut / MLT" => "#087D99", "SFZ instrument" => "#976236",
+        "SVG" => "#BC7713", "glTF" => "#54892F", "Wavefront OBJ" => "#3083B2", "Wavefront MTL" => "#8D58C1",
         "REAPER" => "#1F8065", "M3U playlist" => "#8157DF", "Web" => "#3684EB", "OBS Studio" => "#259E86", _ => Blue
     };
     internal static Control Badge(string format)
@@ -146,6 +177,10 @@ internal static class Ui
             "Kdenlive" => ("#DBEFFF", Label("K", 17, "#1769A2", true)),
             "Shotcut / MLT" => ("#DDF4F9", Label("Sc", 15, "#096783", true)),
             "SFZ instrument" => ("#FFF1DD", Label("SFZ", 11, "#86501C", true)),
+            "SVG" => ("#FFF1DD", Label("SVG", 11, "#86501C", true)),
+            "glTF" => ("#ECF6E1", Label("glTF", 12, "#396719", true)),
+            "Wavefront OBJ" => ("#D9EFFB", Label("OBJ", 11, "#176782", true)),
+            "Wavefront MTL" => ("#F4E6FF", Label("MTL", 11, "#682C99", true)),
             "Ableton Live" => ("#252938", Icon("M3 5 V19 M6 5 V19 M9 5 V19 M12 5 V19 M15 5 H22 M15 9.6 H22 M15 14.3 H22 M15 19 H22", "White", 22, 1.45)),
             "Blender" => ("#FFF1E3", Icon("M12 3 L20 10 M4 8 H14 M2 16 L9 10 M21 14 A7.5 6.2 0 1 1 6 14 A7.5 6.2 0 1 1 21 14 M14 14 H14.5", "#E87520", 26, 3)),
             "REAPER" => ("#E5F7F2", Icon("M3 10 V14 M7 6 V18 M11 3 V21 M15 8 V16 M19 5 V19 M23 10 V14", "#1F8065", 22, 2)),

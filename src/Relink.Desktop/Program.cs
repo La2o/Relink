@@ -16,7 +16,9 @@ public sealed class App : Application
 
     public override void Initialize()
     {
-        RequestedThemeVariant = ThemeVariant.Light;
+        RequestedThemeVariant = ThemeVariant.Default;
+        ActualThemeVariantChanged += (_, _) => Ui.ApplyPalette(ActualThemeVariant == ThemeVariant.Dark);
+        Ui.ApplyPalette(ActualThemeVariant == ThemeVariant.Dark);
         Styles.Add(new FluentTheme());
     }
 
@@ -33,7 +35,8 @@ public sealed class App : Application
                 window.Welcome();
                 window.Opened += (_, _) => DispatcherTimer.RunOnce(() =>
                 {
-                    bool ready = window.IsVisible && window.GetVisualDescendants().OfType<TextBlock>()
+                    bool ready = window.IsVisible && window.Title == $"Relink {Updates.Current}" &&
+                        window.GetVisualDescendants().OfType<TextBlock>()
                         .Any(t => t.Text == "Move a library" && t.Bounds.Width > 0);
                     Console.WriteLine(ready ? "Relink desktop ready" : "Relink desktop failed");
                     desktop.Shutdown(ready ? 0 : 1);

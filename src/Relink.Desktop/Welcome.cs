@@ -43,7 +43,7 @@ public sealed partial class MainWindow
         }
         void Tile(string icon, string color, string shade, int left, int top, int angle)
         {
-            Place(Box(Icon(icon, color, 26, 2), shade, 12, new(10), "White"), left, top, angle);
+            Place(Box(Icon(icon, color, 26, 2), shade, 12, new(10), PanelColor), left, top, angle);
         }
         Place(new Avalonia.Controls.Shapes.Path {
             Data = Geometry.Parse("M42 54 C72 80 76 27 123 54 M158 52 C195 76 205 22 236 48"),
@@ -56,7 +56,7 @@ public sealed partial class MainWindow
         folder.Width = 78;
         folder.Height = 66;
         Place(folder, 98, 17, -5);
-        Place(Box(Brand(28), "White", 11, new(3)), 149, 57);
+        Place(Box(Brand(28), PanelColor, 11, new(3)), 149, 57);
         return Center(canvas);
     }
 
@@ -75,7 +75,9 @@ public sealed partial class MainWindow
         credit.Padding = new(0);
         var brand = Row(10, Brand(33), Label("Relink", 21, Ink, true), credit);
         settingsButton = ActionButton(available == null ? "Settings" : "Update available", SearchSettings, Settings, flat: true);
-        var tools = Row(5, settingsButton, ActionButton("Help", Help, HelpIcon, flat: true),
+        themeButton = ActionButton("", ToggleTheme, Moon, flat: true);
+        RefreshThemeButton();
+        var tools = Row(5, themeButton, settingsButton, ActionButton("Help", Help, HelpIcon, flat: true),
             ActionButton("Undo changes", History, ClockIcon));
         header.Content = Box(Columns("*,Auto", brand, tools), radius: 0, pad: new(31, 13));
 
@@ -110,7 +112,8 @@ public sealed partial class MainWindow
         main.VerticalAlignment = VerticalAlignment.Center;
         var support = ActionButton("", () => OpenLink("https://ko-fi.com/ygsnaffy"), flat: true);
         support.Content = Row(7, Icon("M3 5 H17 V13 Q17 19 10 19 Q3 19 3 13 Z M17 7 H19 C24 7 24 14 17 14 M8 10 L10 12 12 10", "#E54C55", 20, 2.1), Label("Support on Ko-fi", 13, Ink, true));
-        Footer(ActionButton("Supported files", Formats, Ui.File, flat: true), Row(8, practice, support));
+        Footer(Row(3, ActionButton("Supported files", Formats, Ui.File, flat: true),
+            ActionButton("About", About, flat: true)), Row(8, practice, support));
     }
 
     bool checking;
@@ -197,7 +200,7 @@ public sealed partial class MainWindow
             catch (Exception e) { Message("Couldn’t clear saved links. " + e.Message); }
         });
         clear.IsEnabled = index.HasData;
-        Body(Stack(16, UpdateControls(), Heading("Faster repeat searches", 20),
+        Body(Stack(14, Appearance(), UpdateControls(), Heading("Faster repeat searches", 20),
             Detail("Relink checks the contents of each project. If nothing changed, it can reuse the file names and paths it found last time."),
             Box(Columns("*,Auto", Stack(6, Heading(enabled ? "Faster searches are on" : "Faster searches are off", 17),
                 Detail("Saved links stay on this computer. Turning this off clears them.")), toggle), pad: new(20), border: Line),
@@ -218,10 +221,12 @@ public sealed partial class MainWindow
             Box(Stack(8, Heading("Music and audio", 17),
                 Detail("Audition (.sesx), Ableton Live (.als), REAPER (.rpp), SFZ instruments (.sfz) and playlists (.m3u and .m3u8)."),
                 Detail("If an SFZ instrument uses macros or includes other files, check it in your sampler.")), pad: new(20, 16), border: Line),
-            Box(Stack(8, Heading("Web and 3D", 17),
+            Box(Stack(8, Heading("Design, web and 3D", 17),
+                Detail("SVG drawings (.svg), glTF 2.0 models (.gltf), Wavefront models (.obj) and materials (.mtl). Relink checks linked images, textures, materials and external model data."),
                 Detail("HTML pages and CSS files. Relink can also spot possible links in Blender (.blend). Fix these in Blender.")), pad: new(20, 16), border: Line),
             Detail("Only supported local links are checked. Review skipped items and open your project after a repair.")));
-        Footer(ActionButton("Back to start", Welcome, Back, flat: true), ActionButton("Try an example", CopyExample, Arrow, true));
+        Footer(ActionButton("Back to start", Welcome, Back, flat: true), Row(8,
+            ActionButton("Try music example", CopyExample), ActionButton("Try design example", () => CopyExample(false, true), Arrow, true)));
     }
 
     void Help()

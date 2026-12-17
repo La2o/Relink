@@ -1,0 +1,3 @@
+newmtl Paint
+Kd 1 1 1
+map_Kd ../Assets/Artwork/Tile.png

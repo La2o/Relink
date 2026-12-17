@@ -168,6 +168,7 @@ public sealed partial class MainWindow
             changes.Children.Add(Heading(plan.EditableProjects > 0 ? $"Relink can fix links in {Plural(plan.EditableProjects, "project")}" : "Projects to check", 18));
             if (plan.Manual > 0 || scan.Issues.Count > 0)
                 changes.Children.Add(Detail(ManualNote(plan.Manual, scan.Issues.Count), Amber));
+            WarnGltf(changes, plan.Changes);
             var grouped = plan.Changes.GroupBy(c => c.Original.Project, Paths.Comparer)
                 .OrderByDescending(g => g.Any(c => NeedsHelp(c.Status))).ToList();
             foreach (var project in grouped.Skip(page * 30).Take(30))
@@ -247,12 +248,18 @@ public sealed partial class MainWindow
         if (!example) input.TextChanging += (_, _) => Calculate();
         Calculate();
         var intro = example
-            ? Stack(10, Heading("Let’s move the Music folder"), Detail("We’ll put it inside Archive. Only the practice files will change. Choose a project to see which files it uses."),
+            ? Stack(10, Heading($"Let’s move the {NameOf(scan.Target)} folder"), Detail("We’ll put it inside Archive. Only the practice files will change. Choose a project to see which files it uses."),
                 Route(DisplayPath(selected), DisplayPath(Path.Combine(parent, initialName))))
             : Stack(12, Heading($"Where should “{name}” go?"), Location("Current location   " + selected),
                 Box(form, pad: new(20, 16), border: Line));
         Body(Stack(20, intro, changes));
         Footer(Label("Nothing has moved yet.", 14, Muted), Row(10, save, review));
+    }
+
+    static void WarnGltf(StackPanel list, IEnumerable<Change> changes)
+    {
+        if (changes.Any(c => c.Status == Outcome.Update && c.Original.Format == "glTF" && c.ProposedValue.Contains('%')))
+            list.Children.Add(Detail("Some 3D apps can’t open glTF links with spaces or special characters. Use simple file and folder names for the widest compatibility.", Amber));
     }
 
     static bool CanMove(MigrationPlan plan) => plan.Updates > 0 &&

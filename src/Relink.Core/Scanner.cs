@@ -10,7 +10,8 @@ public class Scanner(params IProjectReader[] readers)
 {
     public static readonly IProjectReader[] Builtins =
         [new Premiere(), new Ableton(), new Blender(), new WebFiles(), new WebFiles(true), new Obs(),
-         new Reaper(), new Playlist(), new Audition(), new Mlt(true), new Mlt(false), new FinalCut(), new Sfz()];
+         new Reaper(), new Playlist(), new Audition(), new Mlt(true), new Mlt(false), new FinalCut(), new Sfz(),
+         new Svg(), new Gltf(), new Wavefront(false), new Wavefront(true)];
     readonly Dictionary<string, IProjectReader> formats = (readers.Length == 0 ? Builtins : readers)
         .SelectMany(r => r.Extensions.Select(ext => (ext, r)))
         .ToDictionary(p => p.ext, p => p.r, StringComparer.OrdinalIgnoreCase);
@@ -69,6 +70,7 @@ public class Scanner(params IProjectReader[] readers)
                     try
                     {
                         using var file = File.OpenRead(item.FullName);
+                        if (reader is Wavefront model && model.IsObjectCode(file)) { inspected--; continue; }
                         string? key = null, digest = null;
                         Reference[]? cached = null;
                         if (cache != null && file.Length <= 64L * 1024 * 1024)
@@ -139,7 +141,8 @@ public class Scanner(params IProjectReader[] readers)
             else if (n == 4 && header.SequenceEqual(new byte[] { 0x28, 0xB5, 0x2F, 0xFD }))
                 data = new ZstdSharp.DecompressionStream(file);
         }
-        long limit = reader switch { Blender => 1024L, Premiere or Ableton => 256L, Reaper or MediaXml => 64L, _ => 16L };
+        long limit = reader switch { Blender => 1024L, Premiere or Ableton => 256L,
+            Reaper or MediaXml or Gltf or Wavefront => 64L, _ => 16L };
         return new LimitedStream(data, limit * 1024 * 1024, token);
     }
 

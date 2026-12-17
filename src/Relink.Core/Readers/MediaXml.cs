@@ -21,7 +21,8 @@ internal abstract class MediaXml(string format, string extension, string root) :
 
     internal IEnumerable<(Reference, XObject)> Fields(XDocument doc)
     {
-        if (doc.Root is not { } top || top.Name != root)
+        if (doc.Root is not { } top || top.Name != root &&
+            !(this is Svg && top.Name == Svg.Namespace + "svg"))
             throw new InvalidDataException($"Expected a {Format} project.");
         if (top.DescendantsAndSelf().Attributes(XNamespace.Xml + "base").Any())
             throw new InvalidDataException("Projects with custom XML base addresses need manual review.");
