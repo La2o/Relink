@@ -132,6 +132,8 @@ internal static class Ui
     internal static string Accent(string format) => format switch
     {
         "Premiere Pro" => "#7963EA", "Ableton Live" => "#52647E", "Blender" => "#F29336",
+        "Adobe Audition" => "#5365CB", "Final Cut XML" => "#AE508D", "Kdenlive" => "#297CB6",
+        "Shotcut / MLT" => "#087D99", "SFZ instrument" => "#976236",
         "REAPER" => "#1F8065", "M3U playlist" => "#8157DF", "Web" => "#3684EB", "OBS Studio" => "#259E86", _ => Blue
     };
     internal static Control Badge(string format)
@@ -139,6 +141,11 @@ internal static class Ui
         var (bg, glyph) = format switch
         {
             "Premiere Pro" => ("#201457", (Control)Label("Pr", 18, "#C6B7FF", true)),
+            "Adobe Audition" => ("#212653", Label("Au", 16, "#A6D4FE", true)),
+            "Final Cut XML" => ("#F9E6F3", Label("FC", 14, "#973578", true)),
+            "Kdenlive" => ("#DBEFFF", Label("K", 17, "#1769A2", true)),
+            "Shotcut / MLT" => ("#DDF4F9", Label("Sc", 15, "#096783", true)),
+            "SFZ instrument" => ("#FFF1DD", Label("SFZ", 11, "#86501C", true)),
             "Ableton Live" => ("#252938", Icon("M3 5 V19 M6 5 V19 M9 5 V19 M12 5 V19 M15 5 H22 M15 9.6 H22 M15 14.3 H22 M15 19 H22", "White", 22, 1.45)),
             "Blender" => ("#FFF1E3", Icon("M12 3 L20 10 M4 8 H14 M2 16 L9 10 M21 14 A7.5 6.2 0 1 1 6 14 A7.5 6.2 0 1 1 21 14 M14 14 H14.5", "#E87520", 26, 3)),
             "REAPER" => ("#E5F7F2", Icon("M3 10 V14 M7 6 V18 M11 3 V21 M15 8 V16 M19 5 V19 M23 10 V14", "#1F8065", 22, 2)),

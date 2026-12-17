@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -26,8 +27,20 @@ with tempfile.TemporaryDirectory(prefix="Relink-package-") as temp:
         binaries = Path(cli).resolve().parent
         sample = (binaries.parent / "Resources" if sys.platform == "darwin" else binaries) / "Examples"
         check = run(sample / "Assets/Music", "--root", sample)
-        assert check["projects"] == 15 and len(check["findings"]) == 36
+        assert check["projects"] == 20 and len(check["findings"]) == 41
         assert not (sample.parent / "Explorer.ps1").exists()
+        practice = work / "Practice"
+        shutil.copytree(sample, practice)
+        projects = practice / "Projects"
+        before = {p: p.read_bytes() for p in projects.rglob("*") if p.is_file()}
+        args = [practice / "Assets/Music", "--root", practice, "--to", practice / "Moved music"]
+        receipt = run(*args, "--apply", "--allow-review")
+        assert receipt["updates"] == 36 and len(receipt["projects"]) == 17
+        moved = run(practice / "Moved music", "--root", practice)
+        assert len([f for f in moved["findings"] if f["exists"]]) == 36
+        run("--undo", receipt["id"])
+        assert all(p.read_bytes() == data for p, data in before.items())
+        print("Verified practice repair and exact undo in 17 projects", flush=True)
     media = work / "Audio material"
     projects = work / "Projects"
     output = work / "Library copy"

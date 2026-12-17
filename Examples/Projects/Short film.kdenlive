@@ -1,0 +1,6 @@
+<mlt>
+  <chain id="chain0">
+    <property name="mlt_service">avformat</property>
+    <property name="resource">../Assets/Music/Tides.wav</property>
+  </chain>
+</mlt>

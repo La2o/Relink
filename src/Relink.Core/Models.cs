@@ -6,7 +6,12 @@ namespace Relink.Core;
 public enum LinkStyle { Absolute, Relative, FileUri, Web, Blender }
 public enum Outcome { Update, Preserved, Missing, Review }
 
-public record Reference(string Value, string Field, LinkStyle Style, bool Uncertain = false);
+public record Reference(string Value, string Field, LinkStyle Style, bool Uncertain = false)
+{
+    // MLT roots and SFZ sample directories can be relative to the project itself.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BaseDirectory { get; init; }
+}
 public interface IProjectReader
 {
     string Format { get; }

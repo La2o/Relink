@@ -32,9 +32,9 @@ function Get-RelinkSnapshot([string]$Folder) {
     }
     $files -join '|'
 }
-function Invoke-RelinkTrial([string]$Folder) {
+function Invoke-RelinkTrial([string]$Folder, [int]$Links = 36, [int]$Projects = 17) {
     $receipt = & "$Folder\relink-cli.exe" @moveArgs --apply --allow-review --json | ConvertFrom-Json
-    if ($LASTEXITCODE -or $receipt.updates -ne 31 -or $receipt.projects.Count -ne 12 -or
+    if ($LASTEXITCODE -or $receipt.updates -ne $Links -or $receipt.projects.Count -ne $Projects -or
         $receipt.manual -ne 5 -or $receipt.state -ne 'Applied' -or -not (Test-Path "$trial\Assets\Sound")) {
         throw 'Unexpected repair result'
     }
@@ -71,22 +71,25 @@ try {
 Write-Output 'Blocked setup and uninstall with locked program files'
 Test-RelinkRemoval
 
-$prior = Join-Path $env:RUNNER_TEMP 'Relink-1.3.0.exe'
-Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v1.3.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
-if ((Get-FileHash -LiteralPath $prior).Hash -ne '08e82804d9554be8eb84d73b3cc51347542f8dd4793300669403dc4ce1cc3ba8') {
-    throw 'Wrong v1.3.0 installer checksum'
+$prior = Join-Path $env:RUNNER_TEMP 'Relink-1.4.0.exe'
+Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v1.4.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
+if ((Get-FileHash -LiteralPath $prior).Hash -ne 'd2aa2d9bc2b334a69e8786b018b39dd009b0e79d6633c6fd52b6c84ee3372ef6') {
+    throw 'Wrong v1.4.0 installer checksum'
 }
 Invoke-RelinkSetup $prior
 $trial = Join-Path $env:RUNNER_TEMP 'trial with spaces'
 Copy-Item -LiteralPath "$dir\Examples" -Destination $trial -Recurse
 $before = Get-RelinkSnapshot $trial
 $moveArgs = @("$trial\Assets\Music", '--root', $trial, '--to', "$trial\Assets\Sound")
-$oldId = Invoke-RelinkTrial $dir
+$oldId = Invoke-RelinkTrial $dir 31 12
 $settings = Join-Path $profileDir 'folders.json'
 ConvertTo-Json -InputObject @($trial) | Set-Content -LiteralPath $settings -Encoding utf8NoBOM
 Invoke-RelinkSetup $installer
 Test-RelinkUndo $dir $oldId
-Write-Output 'Upgraded from v1.3.0 and restored every original file'
+# The upgraded installer also has five new practice projects.
+Copy-Item -Path "$dir\Examples\*" -Destination $trial -Recurse -Force
+$before = Get-RelinkSnapshot $trial
+Write-Output 'Upgraded from v1.4.0 and restored every original file'
 foreach ($item in $owned) {
     if (-not (Test-Path -LiteralPath $item)) { throw "Missing installation item $item" }
 }
@@ -106,7 +109,7 @@ foreach ($item in Get-ChildItem -LiteralPath $zip -Recurse -File) {
 $planPath = Join-Path $env:RUNNER_TEMP 'move plan.json'
 & "$zip\relink-cli.exe" @moveArgs --save $planPath --json | Out-Null
 $plan = Get-Content -LiteralPath $planPath -Raw | ConvertFrom-Json
-if ($LASTEXITCODE -or $plan.updates -ne 31 -or $plan.manual -ne 5 -or -not $plan.simulationOnly) { throw 'Plan failed' }
+if ($LASTEXITCODE -or $plan.updates -ne 36 -or $plan.manual -ne 5 -or -not $plan.simulationOnly) { throw 'Plan failed' }
 & "$zip\relink-cli.exe" @moveArgs --apply 2>$null
 if ($LASTEXITCODE -ne 1 -or (Get-RelinkSnapshot $trial) -cne $before) { throw 'Review required before moving' }
 $newId = Invoke-RelinkTrial $dir
@@ -125,14 +128,14 @@ if ($LASTEXITCODE -or $report.files.Count -ne 9 -or -not $report.confirmation) {
 & "$dir\relink-cli.exe" @findArgs --apply --confirm WRONG 2>$null
 if ($LASTEXITCODE -ne 1 -or (Get-RelinkSnapshot $lost) -cne $projectSnapshot) { throw 'Confirmation check failed' }
 $repair = & "$dir\relink-cli.exe" @findArgs --apply --confirm $report.confirmation | ConvertFrom-Json
-if ($LASTEXITCODE -or !$repair.linksOnly -or $repair.updates -ne 31 -or $repair.manual -ne 5 -or
-    $repair.projects.Count -ne 12 -or (Get-RelinkSnapshot $lost) -ceq $projectSnapshot) { throw 'Batch recovery failed' }
+if ($LASTEXITCODE -or !$repair.linksOnly -or $repair.updates -ne 36 -or $repair.manual -ne 5 -or
+    $repair.projects.Count -ne 17 -or (Get-RelinkSnapshot $lost) -ceq $projectSnapshot) { throw 'Batch recovery failed' }
 $remaining = & "$zip\relink-cli.exe" @findArgs | ConvertFrom-Json
 if ($LASTEXITCODE -or @($remaining.files.links | Where-Object format -ne Blender).Count) { throw 'Unrepaired links' }
 & "$zip\relink-cli.exe" --undo $repair.id
 if ($LASTEXITCODE -or (Get-RelinkSnapshot $lost) -cne $projectSnapshot -or
     (Get-RelinkSnapshot $found) -cne $mediaSnapshot) { throw 'Recovery undo did not restore original files' }
-Write-Output 'Recovered 31 links in 12 projects and restored all originals without moving media'
+Write-Output 'Recovered 36 links in 17 projects and restored all originals without moving media'
 # Create a copy using the installed app after previewing with the ZIP.
 $projectCopy = Join-Path $env:RUNNER_TEMP 'Verified project'
 $collect = @('--collect', "$trial\Projects\index.html", '--to', $projectCopy, '--json')
@@ -146,7 +149,7 @@ if ($LASTEXITCODE -or $copied.findings.Count -ne 3 -or $copied.outgoing.Count -o
 $healthy = & "$dir\relink-cli.exe" --health $projectCopy --json | ConvertFrom-Json
 if ($LASTEXITCODE -or !$healthy.ready -or $healthy.links.Count -ne 3) { throw 'Web health check failed' }
 $external = Join-Path $env:RUNNER_TEMP 'Old song.wav'
-Set-Content -LiteralPath $external -Value 'Relink health check fixture 1.3.0' -Encoding utf8
+Set-Content -LiteralPath $external -Value 'Relink health check fixture 1.4.0' -Encoding utf8
 Copy-Item -LiteralPath $external -Destination $projectCopy
 Set-Content -LiteralPath "$projectCopy\Show.m3u8" -Value $external -Encoding utf8
 $healthBefore = Get-RelinkSnapshot $projectCopy
@@ -236,9 +239,9 @@ Write-Output 'Verified library preview, batch moves, copy, offline folder matchi
 & "$dir\relink-cli.exe" --clear-index
 if ($LASTEXITCODE) { throw 'Could not reset the search index' }
 $indexed = & "$dir\relink-cli.exe" @moveArgs --index --json | ConvertFrom-Json
-if ($LASTEXITCODE -or $indexed.updates -ne 31) { throw 'Could not create index' }
+if ($LASTEXITCODE -or $indexed.updates -ne 36) { throw 'Could not create index' }
 $repeat = & "$zip\relink-cli.exe" "$trial\Assets\Music" --root $trial --index
-if ($LASTEXITCODE -or $repeat -notcontains 'Reused links from 15 unchanged files.') { throw 'Could not reuse index' }
+if ($LASTEXITCODE -or $repeat -notcontains 'Reused links from 20 unchanged files.') { throw 'Could not reuse index' }
 & "$zip\relink-cli.exe" --clear-index
 if ($LASTEXITCODE -or (Test-Path "$profileDir\links-v1.bin")) { throw 'Could not clear index' }
 Test-RelinkStartup $dir

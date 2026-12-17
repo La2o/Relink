@@ -1,0 +1,6 @@
+<mlt>
+  <producer id="intro">
+    <property name="resource">../Assets/Music/Neon.wav</property>
+    <property name="mlt_service">avformat</property>
+  </producer>
+</mlt>

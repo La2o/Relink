@@ -6,6 +6,10 @@
 
 | Reader | Paths checked | Repair limits |
 | --- | --- | --- |
+| [Adobe Audition](https://helpx.adobe.com/audition/desktop/importing-recording-and-playing/creating-opening-files.html) | Media in `.sesx` sessions | Checks absolutePath and relativePath on file entries. They can appear as two links for one recording. Check conflicting or stale fallback locations in Audition. |
+| [Kdenlive](https://docs.kdenlive.org/en/project_and_asset_management/file_management/project_files.html) and [Shotcut](https://www.shotcut.org/stockmedia/Shotcut%20User%20Guide.pdf) | Local clips in `.kdenlive` and `.mlt`, including original and proxy paths | Reads common producer and chain resources with [MLT base folders](https://mltframework.org/plugins/ConsumerXml/). Check speed changes and image sequences yourself. Skips generators, effects and embedded projects. |
+| [Final Cut XML](https://developer.apple.com/documentation/professional-video-applications/media-rep) | Local original and proxy URLs in `.fcpxml` exports | Checks asset and media-rep sources. Bookmark-backed entries need review. Import your repaired export to check it. Relink never edits the Final Cut library database. |
+| [SFZ instruments](https://sfzformat.com/opcodes/sample/) | Local sample paths in `.sfz`, including names with spaces | Supports plain samples and simple [default sample folders](https://sfzformat.com/opcodes/default_path/). Keep samples under that folder. Check macros, includes, block comments and custom prefixes in your sampler. Skips generated tones. |
 | Premiere Pro | Media FilePath, ActualMediaFilePath and RelativePath in plain or gzip XML | Simple UTF-8 text fields only. No dynamic links or opaque plugin data. |
 | Ableton Live | FileRef Path and project-relative RelativePath in plain or gzip .als sets | Relative paths use the set directory. Older sets with separate folder elements and sample names are for manual review. Nested sets, older encodings and pack paths may be missed. |
 | REAPER | Local FILE references in WAVE, VIDEO and VORBIS sources under track items in UTF-8 .rpp files, including nested SECTION sources | Leaves recording paths, plugin data and other source types alone. [Source blocks](https://github.com/ReaTeam/Doc/blob/master/State%20Chunk%20Definitions) and [quoting conventions](https://fileformats.org/audio/music-project/rpp/syntax/). |
@@ -16,7 +20,7 @@
 
 Repeated mentions of a stored value in the same field count once per project. Repair covers all matching occurrences. Absolute and relative fields for one asset may both appear. Preview also checks references pointing out of a moving project. Applications can have fallback paths.
 
-Scans recurse through the selected folders. Unsupported formats, .git, .svn, node_modules, links, offline items and network references are excluded. Scan limits after decompression are 16 MiB for web, playlists and JSON, 64 MiB for REAPER, 256 MiB for XML and 1 GiB for Blender. Repair requires UTF-8 and limits project files and expanded XML to 64 MiB. A clean scan cannot rule out undetected dependencies.
+Scans recurse through the selected folders. Unsupported formats, .git, .svn, node_modules, links, offline items and network references are excluded. Scan limits after decompression are 16 MiB for web, playlists, SFZ and JSON, 64 MiB for REAPER, Audition, MLT and Final Cut XML, 256 MiB for Premiere and Ableton and 1 GiB for Blender. Repair requires UTF-8 and limits project files and expanded XML to 64 MiB. A clean scan cannot rule out undetected dependencies.
 
 
 ## Project health

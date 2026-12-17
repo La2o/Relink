@@ -62,11 +62,12 @@ internal static partial class Program
             TestHealth(root.FullName);
             TestDuplicates(root.FullName);
             TestLibrary(root.FullName);
+            TestMediaFormats(root.FullName);
         }
         finally { root.Delete(true); }
         var examples = Path.Combine(AppContext.BaseDirectory, "Examples");
         var scan = new Scanner().Inspect(Path.Combine(examples, "Assets", "Music"), [examples]);
-        Check(scan.Issues.Count == 0 && scan.Projects == 15 && scan.Findings.Count == 36
+        Check(scan.Issues.Count == 0 && scan.Projects == 20 && scan.Findings.Count == 41
             && scan.Assets == 9 && scan.Findings.All(f => f.Exists), "sample workspace");
         if (args.Length > 0)
         {
@@ -127,10 +128,16 @@ internal static partial class Program
         Click("Help");
         Frame("Help");
         Click("Back to start");
+        Click("Supported files");
+        Frame("Supported files");
+        Check(controls.Any(t => t.Text?.Contains(".fcpxml") == true), "explain the supported Final Cut export");
+        Click("Back to start");
         Frame("Home");
         Click("Try an example");
         AwaitScreen("Preview a practice move");
         Frame("Overview");
+        foreach (var format in new[] { "Adobe Audition", "Kdenlive", "Shotcut / MLT", "Final Cut XML", "SFZ instrument" })
+            Check(controls.Any(t => t.Text == format), $"practice results include {format}");
         Click("Premiere Pro");
         Frame("Projects");
         Check(controls.Any(t => t.Text == "Launch film.prproj"), "expand real project list");
@@ -155,7 +162,7 @@ internal static partial class Program
         }
         AwaitScreen("Move complete");
         var receipt = service.History().Single();
-        Check(receipt.State == MoveState.Applied && receipt.Updates == 31 && Directory.Exists(scan.Target), "interactive trial preserves shipped example");
+        Check(receipt.State == MoveState.Applied && receipt.Updates == 36 && Directory.Exists(scan.Target), "interactive trial preserves shipped example");
         Click("All changes");
         Frame("History");
         Click("Undo");
@@ -179,11 +186,11 @@ internal static partial class Program
         Click("Select single matches");
         Click("Review repairs");
         Frame("Confirm repair");
-        Check(controls.Any(t => t.Text == "Fix 31 links in 12 projects?"), "batch recovery preview excludes Blender");
+        Check(controls.Any(t => t.Text == "Fix 36 links in 17 projects?"), "batch recovery preview excludes Blender");
         Click("Fix selected links");
         AwaitScreen("Links fixed");
         var repair = service.History().First();
-        Check(repair.LinksOnly && repair.Manual == 5 && repair.Updates == 31 &&
+        Check(repair.LinksOnly && repair.Manual == 5 && repair.Updates == 36 &&
             Recovery.Find(repair.Source, repair.Destination).Files.SelectMany(f => f.Links).All(f => f.Link.Uncertain),
             "practice recovery fixes all supported links");
         Click("Done");
@@ -193,7 +200,7 @@ internal static partial class Program
         Frame("Undo repair");
         Click("Restore projects");
         AwaitScreen("Projects restored");
-        Check(Recovery.Find(repair.Source, repair.Destination).Files.Sum(f => f.Links.Count) == 36,
+        Check(Recovery.Find(repair.Source, repair.Destination).Files.Sum(f => f.Links.Count) == 41,
             "practice repair undo restores all old paths");
         Click("Done");
         Click("Copy a project");

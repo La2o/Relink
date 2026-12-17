@@ -110,7 +110,7 @@ public sealed partial class MainWindow
         main.VerticalAlignment = VerticalAlignment.Center;
         var support = ActionButton("", () => OpenLink("https://ko-fi.com/ygsnaffy"), flat: true);
         support.Content = Row(7, Icon("M3 5 H17 V13 Q17 19 10 19 Q3 19 3 13 Z M17 7 H19 C24 7 24 14 17 14 M8 10 L10 12 12 10", "#E54C55", 20, 2.1), Label("Support on Ko-fi", 13, Ink, true));
-        Footer(Detail("Premiere, Live, REAPER, OBS, web, M3U and Blender (check only)."), Row(8, practice, support));
+        Footer(ActionButton("Supported files", Formats, Ui.File, flat: true), Row(8, practice, support));
     }
 
     bool checking;
@@ -205,6 +205,23 @@ public sealed partial class MainWindow
                 Detail("This leaves your projects, folder choices and undo history alone.")), clear), pad: new(20), border: Line),
             Detail("Before a move or repair, Relink always reads your projects again.")));
         Footer(Detail("Practice files are never added to saved links."), ActionButton("Done", Welcome, Check, true));
+    }
+
+    void Formats()
+    {
+        Subheader("Supported files", Welcome);
+        Body(Stack(15, Heading("Which projects can I check?"),
+            Detail("Choose a file you want to move, then pick the folders where you keep your projects. Relink checks these project types automatically."),
+            Box(Stack(8, Heading("Video and streaming", 17),
+                Detail("Premiere Pro (.prproj), Kdenlive (.kdenlive), Shotcut (.mlt) and OBS Studio scene collections (.json)."),
+                Detail("For Final Cut Pro, export XML (.fcpxml) first. Relink checks that export. Your Final Cut library stays unchanged.")), pad: new(20, 16), border: Line),
+            Box(Stack(8, Heading("Music and audio", 17),
+                Detail("Audition (.sesx), Ableton Live (.als), REAPER (.rpp), SFZ instruments (.sfz) and playlists (.m3u and .m3u8)."),
+                Detail("If an SFZ instrument uses macros or includes other files, check it in your sampler.")), pad: new(20, 16), border: Line),
+            Box(Stack(8, Heading("Web and 3D", 17),
+                Detail("HTML pages and CSS files. Relink can also spot possible links in Blender (.blend). Fix these in Blender.")), pad: new(20, 16), border: Line),
+            Detail("Only supported local links are checked. Review skipped items and open your project after a repair.")));
+        Footer(ActionButton("Back to start", Welcome, Back, flat: true), ActionButton("Try an example", CopyExample, Arrow, true));
     }
 
     void Help()

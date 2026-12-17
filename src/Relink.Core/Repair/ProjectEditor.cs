@@ -21,7 +21,8 @@ internal static class ProjectEditor
         var project = changes[0].Original.Project;
         var reader = Scanner.Builtins.Single(r => r.Extensions.Contains(Path.GetExtension(project), StringComparer.OrdinalIgnoreCase));
         Reference Updated(Reference link, string value) => reader is LocalMedia
-            ? Paths.Local(value, link.Field, link.Uncertain) : link with { Value = value };
+            ? Paths.Local(value, link.Field, link.Uncertain) with { BaseDirectory = link.BaseDirectory }
+            : link with { Value = value };
         var map = changes.ToDictionary(c => c.Original.Link, c => c.ProposedValue);
         foreach (var c in changes)
         {
@@ -38,7 +39,7 @@ internal static class ProjectEditor
 
         var edits = reader switch
         {
-            XmlProject xml => XmlEdits(text, xml, map),
+            XmlProject or MediaXml => XmlEdits(text, reader, map),
             WebFiles web => WebEdits(text, web, map),
             LocalMedia media => media.Locate(text).Where(x => map.ContainsKey(x.Link))
                 .Select(x => new Edit(x.Start, x.Length, media.Encode(x, map[x.Link]))),
@@ -96,10 +97,10 @@ internal static class ProjectEditor
         }
     }
 
-    static IEnumerable<Edit> XmlEdits(string text, XmlProject reader, Dictionary<Reference, string> map)
+    static IEnumerable<Edit> XmlEdits(string text, IProjectReader reader, Dictionary<Reference, string> map)
     {
         using var input = XmlReader.Create(new StringReader(text), new XmlReaderSettings {
-            DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
+            DtdProcessing = reader is MediaXml ? DtdProcessing.Ignore : DtdProcessing.Prohibit, XmlResolver = null });
         var doc = XDocument.Load(input, LoadOptions.PreserveWhitespace | LoadOptions.SetLineInfo);
         if (doc.Declaration?.Encoding is { } encoding && !encoding.Equals("utf-8", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Only UTF-8 XML can be repaired.");
@@ -107,6 +108,28 @@ internal static class ProjectEditor
         for (int i = 0; i < text.Length; i++)
             if (text[i] == '\n' || text[i] == '\r' && (i + 1 == text.Length || text[i + 1] != '\n')) lines.Add(i + 1);
         int Position(IXmlLineInfo node) => lines[node.LineNumber - 1] + node.LinePosition - 1;
+
+        if (reader is MediaXml media)
+        {
+            foreach (var (link, location) in media.Fields(doc))
+            {
+                if (!map.TryGetValue(link, out var replacement)) continue;
+                var escaped = SecurityElement.Escape(replacement)!;
+                if (location is XAttribute attribute)
+                {
+                    int quote = text.IndexOfAny(['"', '\''], Position(attribute));
+                    int end = text.IndexOf(text[quote], quote + 1);
+                    yield return new(quote + 1, end - quote - 1, escaped);
+                }
+                else if (location is XText content and not XCData && content.NextNode == null)
+                {
+                    int start = Position(content);
+                    yield return new(start, text.IndexOf('<', start) - start, escaped);
+                }
+                else throw new InvalidDataException("Complex media fields require manual review.");
+            }
+            yield break;
+        }
 
         foreach (var node in doc.Descendants())
         {

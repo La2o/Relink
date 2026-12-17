@@ -41,6 +41,9 @@ public static class Paths
 
     static string WebPath(string raw) => raw.Split(['?', '#'], 2)[0];
 
+    static string? Base(string project, Reference link) => link.BaseDirectory is { } folder
+        ? Resolve(project, Local(folder, "Base folder")) : Path.GetDirectoryName(project);
+
     public static string? Resolve(string project, Reference link)
     {
         var path = link.Value;
@@ -62,14 +65,18 @@ public static class Paths
             || path.Any(char.IsControl)) return null;
         if (Path.IsPathFullyQualified(path)) return Full(path);
         if (Path.IsPathRooted(path) || Regex.IsMatch(path, @"^[a-zA-Z][a-zA-Z0-9+.-]*:")) return null;
-        return Full(Path.GetFullPath(path, Path.GetDirectoryName(project)!));
+        return Base(project, link) is { } root ? Full(Path.GetFullPath(path, root)) : null;
     }
 
     internal static string? Suggest(string project, string asset, Reference link)
     {
         if (link.Style == LinkStyle.FileUri) return new Uri(asset).AbsoluteUri + link.Value[WebPath(link.Value).Length..];
-        var path = link.Style == LinkStyle.Absolute ? asset
-            : Path.GetRelativePath(Path.GetDirectoryName(project)!, asset);
+        if (Base(project, link) is not { } root) return null;
+        var path = link.Style == LinkStyle.Absolute ? asset : Path.GetRelativePath(root, asset);
+        if (link.Style == LinkStyle.Relative && Path.IsPathRooted(path) &&
+            (link.BaseDirectory != null || link.Field == "relativePath")) return null;
+        if (link.Field == Sfz.Sample && (!Sfz.SafePath(path) ||
+            link.BaseDirectory != null && !Inside(asset, root))) return null;
         if (link.Style == LinkStyle.Web)
         {
             if (Path.IsPathRooted(path)) return null;

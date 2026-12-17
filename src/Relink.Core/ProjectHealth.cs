@@ -140,7 +140,8 @@ public sealed class ProjectHealth
             var value = Paths.Suggest(f.Project, target, style);
             if (value == null || value == f.Link.Value || value.Any(char.IsControl)) return skip;
             if (media && value.StartsWith('#')) value = "./" + value;
-            var next = media ? Paths.Local(value, f.Link.Field) : f.Link with { Value = value };
+            var next = media ? Paths.Local(value, f.Link.Field) with { BaseDirectory = f.Link.BaseDirectory }
+                : f.Link with { Value = value };
             if (!Paths.Comparer.Equals(Paths.Resolve(f.Project, next), target)) return skip;
             bool portable = Travels(f, next, target);
             if ((local && !portable) || Hash(target) == null) return skip;

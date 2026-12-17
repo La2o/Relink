@@ -1,0 +1,6 @@
+<!DOCTYPE fcpxml>
+<fcpxml version="1.10">
+  <resources>
+    <asset id="r1"><media-rep kind="original-media" src="../Assets/Music/Blue%20Hour.wav"/></asset>
+  </resources>
+</fcpxml>
