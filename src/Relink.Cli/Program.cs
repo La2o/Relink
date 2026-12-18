@@ -17,6 +17,10 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
         relink-cli --share-media FOLDER --keep FILE [--json] [--apply --confirm CODE]
         relink-cli --library reconnect|move|copy PROJECTS --from PATH [--from PATH ...] --to DEST
                    [--json] [--save REPORT.txt | --apply --confirm CODE [--trust-paths] [--allow-review]]
+        relink-cli --formats list [--json]
+        relink-cli --formats check PACK.relink [PROJECT] [--json]
+        relink-cli --formats install PACK.relink [--json]
+        relink-cli --formats allow-repair|scan-only|remove ID [--json]
         relink-cli --clear-index
         relink-cli --history [--json]
         relink-cli --undo MOVE_ID [--json]
@@ -35,6 +39,7 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
         --compact includes only one copy of identical supported media in a new project copy.
         --share-media points supported links to a chosen duplicate from --health.
         Review the preview first. Original files stay in place and links can be undone.
+        Format packs start in scan-only mode. Check the fields on a sample project first.
         --index reuses saved links on this computer. --clear-index forgets those links.
         --recover finds missing files in the MEDIA folder. Review the paths, then repeat
         with --apply --confirm CODE to fix single matches only. Use the app to choose duplicates.
@@ -46,6 +51,46 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
 
 try
 {
+    if (args[0] == "--formats")
+    {
+        bool outputJson = args[^1] == "--json";
+        var command = outputJson ? args[1..^1] : args[1..];
+        var store = FormatStore.Current;
+        if (command is ["check", var path, var project])
+        {
+            var links = FormatStore.Preview(FormatStore.Open(path), project);
+            if (outputJson) Console.WriteLine(JsonSerializer.Serialize(links, RelinkJson.Default.ReferenceArray));
+            else
+            {
+                Console.WriteLine($"{links.Length} matching paths. Nothing installed.");
+                foreach (var link in links) Console.WriteLine($"  {link.Field}  {link.Value}");
+            }
+            return 0;
+        }
+        FormatPack Find(string id) => store.List().SingleOrDefault(f => f.Pack.Id == id)?.Pack
+            ?? throw new ArgumentException("No installed format has that ID. Use --formats list.");
+        InstalledFormat[] formats = command switch
+        {
+            ["list"] => store.List(),
+            ["check", var file] => [new(FormatStore.Open(file), false)],
+            ["install", var file] => store.Install(FormatStore.Open(file)),
+            ["allow-repair", var id] => store.SetRepair(Find(id), true),
+            ["scan-only", var id] => store.SetRepair(Find(id), false),
+            ["remove", var id] => store.Remove(Find(id)),
+            _ => throw new ArgumentException("Invalid format command. See --help.")
+        };
+        if (outputJson) Console.WriteLine(JsonSerializer.Serialize(formats, RelinkJson.Default.InstalledFormatArray));
+        else
+        {
+            Console.WriteLine(command[0] == "check" ? "Format checked. Nothing installed." : $"{formats.Length} installed formats");
+            foreach (var (pack, repair) in formats)
+            {
+                Console.WriteLine($"{pack.Id}   {pack.Name}   {string.Join(", ", pack.Extensions)}   {(repair ? "Repair allowed" : "Scan only")}");
+                Console.WriteLine($"  {pack.Syntax}   {string.Join(", ", pack.Paths)}");
+            }
+        }
+        return 0;
+    }
     if (args is ["--clear-index"])
     {
         ProjectIndex.Default.Clear();

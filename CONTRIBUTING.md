@@ -6,6 +6,10 @@ Each contributor must post the following statement from their own account on the
 
 > I have read and agree to the Relink Contributor License Agreement 1.0 for my contributions to this pull request.
 
+## Share a format pack
+
+For JSON and XML projects with relative paths, start with the [format pack guide](docs/Formats.md). Include a small original sample, an unrelated field that should stay untouched and a list of gaps. Check a practice move and undo on a copy before recommending repairs.
+
 ## Add a format reader
 
 Implement `IProjectReader` in `src/Relink.Core/Readers`. Register the reader in `Scanner.Builtins` and assign unique extensions. Return references with the stored value, field, path style and uncertainty flag. Use `Paths.Local` for ordinary filesystem paths. Readers process bounded, forward-only streams. Keep them offline, read-only and independent of application installations. Never execute project code.

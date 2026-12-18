@@ -84,7 +84,7 @@ public sealed class ProjectIndex
         public void Remember(string key, Reference[] links)
         {
             // Conservative upper bound including JSON escapes. Oversized entries are never truncated.
-            long size = 128 + links.Sum(r => 128L + 6L * (r.Value.Length + r.Field.Length + (r.BaseDirectory?.Length ?? 0)));
+            long size = 128 + links.Sum(r => 128L + 6L * (r.Value.Length + r.Field.Length + (r.FormatKey?.Length ?? 0) + (r.BaseDirectory?.Length ?? 0)));
             if (size > budget || !used.TryAdd(key, links)) return;
             budget -= (int)size;
             if (!previous.ContainsKey(key)) changed = true;

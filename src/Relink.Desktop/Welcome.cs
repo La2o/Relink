@@ -212,7 +212,7 @@ public sealed partial class MainWindow
 
     void Formats()
     {
-        Subheader("Supported files", Welcome);
+        Subheader("Supported files", Welcome, ActionButton("Manage formats", ManageFormats, Arrow, true));
         Body(Stack(15, Heading("Which projects can I check?"),
             Detail("Choose a file you want to move, then pick the folders where you keep your projects. Relink checks these project types automatically."),
             Box(Columns("*,16,Auto", Stack(8, Heading("Word, Excel and PowerPoint", 17),

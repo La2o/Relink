@@ -176,7 +176,7 @@ public sealed class LibraryPlan
         {
             var c = l.Change;
             var f = c.Original;
-            signature.AddRange([f.Project, scan.ProjectHashes.GetValueOrDefault(f.Project, ""), f.Link.Field,
+            signature.AddRange([f.Project, scan.ProjectHashes.GetValueOrDefault(f.Project, ""), f.Link.Field, f.Link.FormatKey ?? "",
                 f.Link.Value, f.Asset, c.ProjectAfter, c.AssetAfter, c.ProposedValue, l.Reason]);
         }
         foreach (var pair in proofs.OrderBy(p => p.Key, Paths.Comparer)) signature.AddRange([pair.Key, pair.Value]);

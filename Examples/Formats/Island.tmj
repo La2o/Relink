@@ -1,0 +1,9 @@
+{
+  "type": "map", "version": "1.10", "orientation": "orthogonal", "renderorder": "right-down",
+  "width": 16, "height": 16, "tilewidth": 32, "tileheight": 32,
+  "layers": [
+    { "id": 1, "type": "imagelayer", "name": "Logo", "image": "Images/Logo.png",
+      "opacity": 1, "visible": true, "x": 0, "y": 0 }
+  ],
+  "tilesets": []
+}

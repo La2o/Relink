@@ -76,7 +76,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./Publish-Windows.ps1
-      - name: Verify setup, upgrade from v1.8.0, Explorer, recovery, undo and removal
+      - name: Verify setup, upgrade from v1.9.0, Explorer, recovery, undo and removal
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./packaging/windows/test-install.ps1

@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "id": "tiled-json",
+  "name": "Tiled JSON",
+  "extensions": [".tmj", ".tsj"],
+  "syntax": "json",
+  "paths": [
+    "layers/*/image", "layers/*/layers/*/image",
+    "tilesets/*/source", "tilesets/*/image", "tilesets/*/tiles/*/image",
+    "image", "tiles/*/image"
+  ]
+}

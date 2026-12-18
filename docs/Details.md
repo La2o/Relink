@@ -4,6 +4,8 @@
 
 ## What Relink can check
 
+You can also [install a format pack](Formats.md) from **Supported files → Manage formats**. The included Tiled examples cover selected image and tileset paths. Packs start with repairs off.
+
 | Reader | Paths checked | Repair limits |
 | --- | --- | --- |
 | [Word](https://learn.microsoft.com/en-us/office/open-xml/word/structure-of-a-wordprocessingml-document) | Local hyperlinks and linked pictures in .docx files | Check field codes such as INCLUDEPICTURE separately. |

@@ -33,6 +33,8 @@ public sealed class ProjectPackage
         Shared = shared;
         var manifest = JsonSerializer.SerializeToUtf8Bytes(files, RelinkJson.Default.PackageFileArray);
         var signature = new List<string> { project, destination, Hash(manifest) };
+        foreach (var edit in edits.Values.SelectMany(list => list))
+            if (edit.Original.Link.FormatKey is { } key) signature.AddRange([key, edit.Original.Link.Field, edit.ProposedValue]);
         if (compact) signature.Add(Hash(JsonSerializer.SerializeToUtf8Bytes(shared, RelinkJson.Default.SharedFileArray)));
         Confirmation = Hash(JsonSerializer.SerializeToUtf8Bytes(signature.ToArray(), RelinkJson.Default.StringArray))[..16];
     }
@@ -100,16 +102,17 @@ public sealed class ProjectPackage
             return relative;
         }
 
+        var readers = Scanner.Available();
         Assign(project);
         while (queue.TryDequeue(out var path))
         {
             token.ThrowIfCancellationRequested();
             var info = new FileInfo(path);
-            var reader = Scanner.Builtins.FirstOrDefault(r => r.Extensions.Contains(info.Extension, StringComparer.OrdinalIgnoreCase));
+            var reader = readers.FirstOrDefault(r => r.Extensions.Contains(info.Extension, StringComparer.OrdinalIgnoreCase));
             // A placed PSD can still travel as an ordinary asset, but never
             // promise to collect or repair its own external dependencies.
             if (reader is AdobeProject && path != project) reader = null;
-            if (reader is Blender or AdobeProject || (reader == null && path == project))
+            if (reader is Blender or AdobeProject or FormatReader { Repair: false } || (reader == null && path == project))
                 throw new InvalidDataException($"Choose a project Relink can repair. Unsupported project: {path}");
             string? hash = null;
             if (reader != null)

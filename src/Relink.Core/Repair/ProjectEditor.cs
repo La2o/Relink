@@ -19,7 +19,11 @@ internal static class ProjectEditor
     public static byte[] Rewrite(byte[] original, IReadOnlyList<Change> changes)
     {
         var project = changes[0].Original.Project;
-        var reader = Scanner.Builtins.Single(r => r.Extensions.Contains(Path.GetExtension(project), StringComparer.OrdinalIgnoreCase));
+        var reader = Scanner.Available().SingleOrDefault(r => r.Extensions.Contains(Path.GetExtension(project), StringComparer.OrdinalIgnoreCase));
+        var formatKey = (reader as FormatReader)?.Key;
+        if (reader == null || reader is FormatReader { Repair: false } ||
+            changes.Any(c => c.Original.Link.FormatKey != formatKey))
+            throw new InvalidDataException("Format settings changed. Scan the project again.");
         Reference Updated(Reference link, string value) => reader is LocalMedia
             ? Paths.Local(value, link.Field, link.Uncertain) with { BaseDirectory = link.BaseDirectory }
             : link with { Value = value };
@@ -34,6 +38,8 @@ internal static class ProjectEditor
         bool compressed = reader is XmlProject && original is [0x1f, 0x8b, ..];
         byte[] bytes = compressed ? Expand(original) : original;
         var updated = reader is OfficeProject office ? RewriteOffice(bytes, office, map) : RewriteText(bytes, reader, map);
+        if (reader is FormatReader && updated.Length > 16 * 1024 * 1024)
+            throw new InvalidDataException("Result exceeds the 16 MiB format pack limit.");
         if (updated.Length > MaxBytes) throw new InvalidDataException("Result exceeds the 64 MiB repair limit.");
 
         // Include duplicates, order and every unrelated reference in this check.
@@ -93,11 +99,11 @@ internal static class ProjectEditor
 
         var edits = reader switch
         {
-            XmlProject or MediaXml or OfficeProject => XmlEdits(text, reader, map),
+            XmlProject or MediaXml or OfficeProject or FormatReader { Xml: true } => XmlEdits(text, reader, map),
             WebFiles web => WebEdits(text, web, map),
             TextProject media => media.Locate(text).Where(x => map.ContainsKey(x.Link))
                 .Select(x => new Edit(x.Start, x.Length, media.Encode(x, map[x.Link]))),
-            Obs or Gltf => JsonEdits(bytes.AsMemory(bom), map, reader is Gltf),
+            Obs or Gltf or FormatReader => JsonEdits(bytes.AsMemory(bom), map, reader),
             _ => throw new NotSupportedException("This reader is scan-only.")
         };
         var output = new StringBuilder(text.Length);
@@ -152,9 +158,10 @@ internal static class ProjectEditor
             if (text[i] == '\n' || text[i] == '\r' && (i + 1 == text.Length || text[i + 1] != '\n')) lines.Add(i + 1);
         int Position(IXmlLineInfo node) => lines[node.LineNumber - 1] + node.LinePosition - 1;
 
-        if (reader is MediaXml or OfficeProject)
+        if (reader is MediaXml or OfficeProject or FormatReader)
         {
-            var fields = reader is MediaXml media ? media.Fields(doc) : OfficeProject.Fields(doc);
+            var fields = reader is FormatReader pack ? pack.XmlFields(doc) :
+                reader is MediaXml media ? media.Fields(doc) : OfficeProject.Fields(doc);
             foreach (var (link, location) in fields)
             {
                 if (!map.TryGetValue(link, out var replacement)) continue;
@@ -213,11 +220,12 @@ internal static class ProjectEditor
                 foreach (var s in Strings(child)) yield return s;
     }
 
-    static List<Edit> JsonEdits(ReadOnlyMemory<byte> utf8, Dictionary<Reference, string> map, bool gltf)
+    static List<Edit> JsonEdits(ReadOnlyMemory<byte> utf8, Dictionary<Reference, string> map, IProjectReader reader)
     {
         using var doc = JsonDocument.Parse(utf8, new JsonDocumentOptions
             { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip });
-        var fields = gltf
+        var fields = reader is FormatReader pack ? pack.JsonFields(doc.RootElement).ToDictionary(x => x.Element, x => x.Link)
+            : reader is Gltf
             ? Gltf.Fields(doc.RootElement).ToDictionary(x => x.Element, x => x.Link)
             : Obs.Fields(doc.RootElement).ToDictionary(x => x.Element, x => Paths.Local(x.Element.GetString()!, x.Field));
         using var values = Strings(doc.RootElement).GetEnumerator();

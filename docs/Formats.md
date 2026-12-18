@@ -1,0 +1,72 @@
+# Add a project type to Relink
+
+A **format pack** is a small text file that tells Relink which parts of a project contain file paths. It works offline. You can share the same pack across Windows, macOS and Linux.
+
+## Try one first
+
+1. Open **Supported files → Manage formats**. Pick **View Tiled JSON** or **View Tiled XML**. If someone shared a pack, choose **Open a .relink file**.
+2. Choose **Test on a project** to see the paths it recognizes. This leaves your project unchanged. Check for missing links and unrelated text.
+3. Choose **Add for scanning**. Relink will look for these links the next time you scan. For the included packs, **Try map example** works on a fresh copy of the sample files.
+4. If you trust the pack and the paths look right, choose **Manage → Allow repairs**. Close the project in its editor, keep a backup and review the move preview. After moving, open the project in its editor to check it.
+
+**Manage → Switch to scan only** turns repairs off. **Remove pack** stops future scans with that pack. You can still undo previous repairs. To replace a pack, remove it and add the new version. Packs and permissions are saved per user on this computer.
+
+## What the included packs cover
+
+- [Tiled JSON](../Examples/Formats/Tiled%20JSON.relink) checks selected image layers, tileset sources, tileset images and tile images in `.tmj` maps and `.tsj` tilesets. See the [Tiled JSON reference](https://doc.mapeditor.org/en/stable/reference/json-map-format/).
+- [Tiled XML](../Examples/Formats/Tiled%20XML.relink) checks selected image layers, tileset sources and embedded tileset image paths in `.tmx` maps. See the [Tiled TMX reference](https://doc.mapeditor.org/en/stable/reference/tmx-map-format/).
+
+These examples handle image layers at the top level and within one group. Check deeper groups, object templates, custom properties and the contents of external `.tsx` files separately. A copy can only collect links that Relink recognizes.
+
+## Make a pack
+
+Suppose your project ends in `.storyboard` and contains the following JSON.
+
+```json
+{
+  "shots": [
+    { "image": "Pictures/Intro.png", "caption": "Pictures/Intro.png" }
+  ]
+}
+```
+
+Save this as **Storyboard.relink** in UTF-8. The rule picks the image from every shot and leaves the caption alone.
+
+```json
+{
+  "version": 1,
+  "id": "storyboard",
+  "name": "Storyboard",
+  "extensions": [".storyboard"],
+  "syntax": "json",
+  "paths": ["shots/*/image"]
+}
+```
+
+Use `/` to go one level deeper. Names match exactly, including capitals. In JSON, `*` selects each array entry. Only string values match.
+
+For XML such as `<scene><clip file="Audio/Intro.wav"/></scene>`, use `"syntax": "xml"` and `"paths": ["scene/clip/@file"]`. Start with the root element. Use `scene/clip` for a simple text value inside the clip instead. XML rules support unqualified names. Mixed content, CDATA and namespaces are outside this format. Relink rejects DTDs and custom XML base folders.
+
+### Limits and good practice
+
+- Each selected value should be a complete plain path relative to the project file. Use forward slashes. Avoid URLs, encoded paths, absolute locations, variables and expressions. A value that looks like a relative filename may be interpreted as one.
+- Use a unique name, ID and extensions. IDs and extension names start with a lowercase English letter and allow lowercase letters, digits and hyphens, up to 40 characters. Include the dot for extensions. Packs cannot replace built-in or installed formats.
+- Use 1–8 extensions and 1–32 paths with at most 12 steps and 160 characters per path. Use simple XML-compatible names for field names in both syntaxes.
+- Pack files are limited to 32 KiB. Up to 64 packs can be installed. Each project is limited to 16 MiB and 20,000 matching paths. Repairs require UTF-8. Keep a path within 4,096 characters.
+- A pack has no scripts, download URLs or repair permission. Relink ignores pack files it finds while scanning. Only add packs you trust. Start with a disposable project and make sure a move and undo work before sharing.
+
+## Command line
+
+Run these examples from the folder containing your pack and test project. Add `--json` at the end for structured output. The first two commands work without installing the pack.
+
+```text
+relink-cli --formats check Storyboard.relink
+relink-cli --formats check Storyboard.relink Demo.storyboard
+relink-cli --formats install Storyboard.relink
+relink-cli --formats list
+relink-cli --formats allow-repair storyboard
+relink-cli --formats scan-only storyboard
+relink-cli --formats remove storyboard
+```
+
+The app and command line share installed packs. To contribute an example, see [Contributing](../CONTRIBUTING.md).

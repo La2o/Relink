@@ -18,18 +18,18 @@
 
 ## Downloads
 
-**Relink 1.9 runs on Windows, macOS and Linux.** The desktop app and command line are included. No separate .NET installation is needed.
+**Relink 2.0 runs on Windows, macOS and Linux.** The desktop app and command line are included. No separate .NET installation is needed.
 
-| Platform | Download v1.9.0 | All-time downloads | What to do |
+| Platform | Download v2.0.0 | All-time downloads | What to do |
 | --- | --- | --- | --- |
-| Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v1.9.0/Relink-Windows-x64-Setup.exe) | ![Installer downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Recommended for Windows. Open it and choose **Install**. |
-| Windows x64 | [**Portable ZIP**](https://github.com/La2o/Relink/releases/download/v1.9.0/Relink-Windows-x64.zip) | ![Portable ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP and open `Relink.exe`. |
-| Mac · Apple Silicon | [**DMG for M-series**](https://github.com/La2o/Relink/releases/download/v1.9.0/Relink-macOS-arm64.dmg) | ![DMG for M-series downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-macOS-arm64.dmg?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Open the disk image and drag Relink to Applications. |
-| Mac · Intel | [**DMG for Intel**](https://github.com/La2o/Relink/releases/download/v1.9.0/Relink-macOS-x64.dmg) | ![DMG for Intel downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-macOS-x64.dmg?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Open the disk image and drag Relink to Applications. |
-| Linux x64 | [**Ubuntu package**](https://github.com/La2o/Relink/releases/download/v1.9.0/Relink-Linux-x64.deb) | ![Ubuntu package downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Linux-x64.deb?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Install the package and open Relink from the app menu. |
-| Linux x64 | [**AppImage**](https://github.com/La2o/Relink/releases/download/v1.9.0/Relink-Linux-x64.AppImage) | ![AppImage downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Linux-x64.AppImage?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Allow the file to run as a program and open it. |
+| Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v2.0.0/Relink-Windows-x64-Setup.exe) | ![Installer downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Recommended for Windows. Open it and choose **Install**. |
+| Windows x64 | [**Portable ZIP**](https://github.com/La2o/Relink/releases/download/v2.0.0/Relink-Windows-x64.zip) | ![Portable ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP and open `Relink.exe`. |
+| Mac · Apple Silicon | [**DMG for M-series**](https://github.com/La2o/Relink/releases/download/v2.0.0/Relink-macOS-arm64.dmg) | ![DMG for M-series downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-macOS-arm64.dmg?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Open the disk image and drag Relink to Applications. |
+| Mac · Intel | [**DMG for Intel**](https://github.com/La2o/Relink/releases/download/v2.0.0/Relink-macOS-x64.dmg) | ![DMG for Intel downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-macOS-x64.dmg?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Open the disk image and drag Relink to Applications. |
+| Linux x64 | [**Ubuntu package**](https://github.com/La2o/Relink/releases/download/v2.0.0/Relink-Linux-x64.deb) | ![Ubuntu package downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Linux-x64.deb?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Install the package and open Relink from the app menu. |
+| Linux x64 | [**AppImage**](https://github.com/La2o/Relink/releases/download/v2.0.0/Relink-Linux-x64.AppImage) | ![AppImage downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Linux-x64.AppImage?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Allow the file to run as a program and open it. |
 
-[SHA-256 checksums](https://github.com/La2o/Relink/releases/download/v1.9.0/SHA256SUMS.txt) · [All releases](https://github.com/La2o/Relink/releases)
+[SHA-256 checksums](https://github.com/La2o/Relink/releases/download/v2.0.0/SHA256SUMS.txt) · [All releases](https://github.com/La2o/Relink/releases)
 
 **Windows** · The installer includes the optional File Explorer menu. Close Relink before upgrading. Your folders and undo history stay in place. The Windows downloads are unsigned.
 
@@ -41,7 +41,19 @@ On every platform, try the example first and keep backups. Choose files in the a
 
 <sub>GitHub counts repeat downloads and includes checksum files in the totals. Relink does not track what you do in the app.</sub>
 
-## New in 1.9
+## New in 2.0
+
+**Add a project type without waiting for a new version of Relink.** A format pack tells Relink where a project stores its file links. You can test it on a project before adding it. Each pack starts in scan-only mode.
+
+1. Open **Supported files → Manage formats**.
+2. Choose **View Tiled JSON → Add for scanning** to try the included game maps. For a pack someone shared with you, choose **Open a .relink file**.
+3. Choose **Try map example** to see which map uses the picture. To practice fixing links, choose **Manage → Allow repairs** first. You can undo the practice move.
+
+![Managing a Tiled format pack and trying a practice map](docs/Maps.png)
+
+Only use packs you trust. Packs work with supported relative file paths in JSON and XML. [Learn how to make, test and share a format pack](docs/Formats.md).
+
+## Word, Excel and PowerPoint
 
 **Moving a picture, a video or a source workbook?** Relink now checks Word, Excel and PowerPoint files. Preview the affected documents, update supported local links together and undo the move if needed. If you already moved the files, use **Find missing files**.
 

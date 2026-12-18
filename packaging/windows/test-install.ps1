@@ -71,10 +71,10 @@ try {
 Write-Output 'Blocked setup and uninstall with locked program files'
 Test-RelinkRemoval
 
-$prior = Join-Path $env:RUNNER_TEMP 'Relink-1.8.0.exe'
-Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v1.8.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
-if ((Get-FileHash -LiteralPath $prior).Hash -ne 'b7f55562affc474410cbaf1befe03708004aa9a2302ed8428ffd8db899664da0') {
-    throw 'Wrong v1.8.0 installer checksum'
+$prior = Join-Path $env:RUNNER_TEMP 'Relink-1.9.0.exe'
+Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v1.9.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
+if ((Get-FileHash -LiteralPath $prior).Hash -ne '157032aa2dca2c2abf8b7a667c4a0df567ab15ccacf77d8b1e20985d1faaaa50') {
+    throw 'Wrong v1.9.0 installer checksum'
 }
 Invoke-RelinkSetup $prior
 $trial = Join-Path $env:RUNNER_TEMP 'trial with spaces'
@@ -86,10 +86,10 @@ $settings = Join-Path $profileDir 'folders.json'
 ConvertTo-Json -InputObject @($trial) | Set-Content -LiteralPath $settings -Encoding utf8NoBOM
 Invoke-RelinkSetup $installer
 Test-RelinkUndo $dir $oldId
-# Add the new Office practice files after verifying the previous version’s undo.
+# Add the new map practice files after verifying the previous version’s undo.
 Copy-Item -Path "$dir\Examples\*" -Destination $trial -Recurse -Force
 $before = Get-RelinkSnapshot $trial
-Write-Output 'Upgraded from v1.8.0 and restored every original file'
+Write-Output 'Upgraded from v1.9.0 and restored every original file'
 foreach ($item in $owned) {
     if (-not (Test-Path -LiteralPath $item)) { throw "Missing installation item $item" }
 }
@@ -136,6 +136,26 @@ if ($LASTEXITCODE -or $office.updates -ne 3 -or $office.projects.Count -ne 3 -or
 Test-RelinkUndo $zip $office.id
 Write-Output 'Verified Office move and byte-exact undo between installer and ZIP'
 
+foreach ($kind in 'JSON','XML') {
+    & "$dir\relink-cli.exe" --formats install "$trial\Formats\Tiled $kind.relink" --json | Out-Null
+    if ($LASTEXITCODE) { throw 'Cannot install format' }
+}
+$maps = @("$trial\Formats\Images", '--root', "$trial\Formats", '--to', "$trial\Formats\New images")
+$preview = & "$zip\relink-cli.exe" @maps --json | ConvertFrom-Json
+if ($LASTEXITCODE -or $preview.manual -ne 2 -or $preview.updates -ne 0) { throw 'Format must start scan only' }
+foreach ($id in 'tiled-json','tiled-xml') {
+    & "$zip\relink-cli.exe" --formats allow-repair $id --json | Out-Null
+    if ($LASTEXITCODE) { throw 'Cannot enable format' }
+}
+$changed = & "$dir\relink-cli.exe" @maps --apply --json | ConvertFrom-Json
+if ($LASTEXITCODE -or $changed.updates -ne 2) { throw 'Map repair failed' }
+foreach ($id in 'tiled-json','tiled-xml') {
+    & "$dir\relink-cli.exe" --formats remove $id --json | Out-Null
+    if ($LASTEXITCODE) { throw 'Cannot remove format' }
+}
+Test-RelinkUndo $zip $changed.id
+Write-Output 'Verified format packs and exact undo after removal'
+
 # A separate copy simulates media moved outside Relink. Only projects should change.
 $lost = Join-Path $env:RUNNER_TEMP 'projects to recover'
 $found = Join-Path $env:RUNNER_TEMP 'new media folder'
@@ -170,7 +190,7 @@ if ($LASTEXITCODE -or $copied.findings.Count -ne 3 -or $copied.outgoing.Count -o
 $healthy = & "$dir\relink-cli.exe" --health $projectCopy --json | ConvertFrom-Json
 if ($LASTEXITCODE -or !$healthy.ready -or $healthy.links.Count -ne 3) { throw 'Web health check failed' }
 $external = Join-Path $env:RUNNER_TEMP 'Old song.wav'
-Set-Content -LiteralPath $external -Value 'Relink health check fixture 1.8.0' -Encoding utf8
+Set-Content -LiteralPath $external -Value 'Relink health check fixture 1.9.0' -Encoding utf8
 Copy-Item -LiteralPath $external -Destination $projectCopy
 Set-Content -LiteralPath "$projectCopy\Show.m3u8" -Value $external -Encoding utf8
 $healthBefore = Get-RelinkSnapshot $projectCopy

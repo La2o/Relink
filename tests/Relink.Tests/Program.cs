@@ -44,6 +44,7 @@ internal static partial class Program
             return;
         }
         var root = Directory.CreateTempSubdirectory("Relink-tests-");
+        FormatStore.Current = new(Path.Combine(root.FullName, "formats"));
         try
         {
             if (args is ["--cross-drive", var other])
@@ -70,6 +71,7 @@ internal static partial class Program
             TestWriting(root.FullName);
             TestAdobe(root.FullName);
             TestOffice(root.FullName);
+            TestFormats(root.FullName);
         }
         finally { root.Delete(true); }
         var examples = Path.Combine(AppContext.BaseDirectory, "Examples");
@@ -79,6 +81,7 @@ internal static partial class Program
         if (args.Length > 0)
         {
             var ui = Directory.CreateTempSubdirectory("Relink-ui-");
+            FormatStore.Current = new(Path.Combine(ui.FullName, "formats"));
             try { Render(scan, args[0], new Migrations(Path.Combine(ui.FullName, "History"))); }
             finally { ui.Delete(true); }
         }
@@ -351,6 +354,36 @@ internal static partial class Program
         Click("Restore projects");
         AwaitScreen("Projects restored");
         Check(ProjectHealth.Check(library.Source).Links.Count(l => !l.Original.Exists) == 2, "undo whole library in one step");
+        Click("Done");
+        Click("Supported files");
+        Click("Manage formats");
+        Frame("Formats");
+        Click("View Tiled JSON");
+        Frame("Pack");
+        Click("Add for scanning");
+        Check(FormatStore.Current.List().Single().Repair == false, "packs start scan only in the app");
+        Click("Manage");
+        Click("Allow repairs");
+        Frame("Maps");
+        Click("Try map example");
+        AwaitScreen("Preview a practice move");
+        Check(controls.Any(t => t.Text == "Tiled JSON"), "practice finds installed pack");
+        Click("Preview a practice move");
+        Click("Review move");
+        Click("Move practice files");
+        AwaitScreen("Move complete");
+        Check(service.History().First().Updates == 1, "map practice repairs one image");
+        Click("Undo this move");
+        Click("Put files back");
+        AwaitScreen("Files restored");
+        Click("Done");
+        Click("Supported files");
+        Click("Manage formats");
+        Click("Manage");
+        Click("Switch to scan only");
+        Click("Manage");
+        Click("Remove pack");
+        Check(FormatStore.Current.List().Length == 0, "pack removal");
         Click("Done");
         Click("Supported files");
         Click("Try Office example");

@@ -38,6 +38,7 @@ public sealed class Recovery
             foreach (var f in item.Links)
             {
                 snapshot.Add(f.Project);
+                if (f.Link.FormatKey != null) snapshot.Add(f.Link.FormatKey);
                 snapshot.Add(scan.ProjectHashes.GetValueOrDefault(f.Project, ""));
             }
             foreach (var candidate in item.Matches)

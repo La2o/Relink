@@ -155,7 +155,7 @@ public sealed class ProjectHealth
         foreach (var l in Links)
         {
             var f = l.Original;
-            snapshot.AddRange([f.Project, scan.ProjectHashes.GetValueOrDefault(f.Project, ""), f.Link.Field,
+            snapshot.AddRange([f.Project, scan.ProjectHashes.GetValueOrDefault(f.Project, ""), f.Link.Field, f.Link.FormatKey ?? "",
                 f.Link.Value, f.Asset, l.Status.ToString(), l.Replacement ?? "", l.Proposed ?? "",
                 Proofs.GetValueOrDefault(f.Asset, ""), Proofs.GetValueOrDefault(l.Replacement ?? "", "")]);
         }

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "id": "tiled-xml",
+  "name": "Tiled XML",
+  "extensions": [".tmx"],
+  "syntax": "xml",
+  "paths": [
+    "map/imagelayer/image/@source", "map/group/imagelayer/image/@source",
+    "map/tileset/@source", "map/tileset/image/@source", "map/tileset/tile/image/@source"
+  ]
+}

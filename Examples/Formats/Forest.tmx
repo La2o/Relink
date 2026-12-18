@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<map version="1.10" orientation="orthogonal" renderorder="right-down" width="16" height="16" tilewidth="32" tileheight="32">
+  <imagelayer id="1" name="Logo">
+    <image source="Images/Logo.png"/>
+  </imagelayer>
+</map>

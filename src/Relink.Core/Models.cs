@@ -8,6 +8,9 @@ public enum Outcome { Update, Preserved, Missing, Review }
 
 public record Reference(string Value, string Field, LinkStyle Style, bool Uncertain = false)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FormatKey { get; init; }
+
     // MLT roots and SFZ sample directories can be relative to the project itself.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? BaseDirectory { get; init; }
@@ -46,6 +49,8 @@ public record MigrationPlan(Scan Scan, string Destination, List<Change> Changes)
 
 // Compile all JSON contracts up front, including the on-disk format used by v0.3.
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, WriteIndented = true, UseStringEnumConverter = true)]
+[JsonSerializable(typeof(Reference[]))]
+[JsonSerializable(typeof(InstalledFormat[]))]
 [JsonSerializable(typeof(LibraryPlan))]
 [JsonSerializable(typeof(SharedMediaPlan))]
 [JsonSerializable(typeof(SharedFile[]))]

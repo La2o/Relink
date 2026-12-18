@@ -75,6 +75,12 @@ public static class Paths
         if (link.Style == LinkStyle.FileUri) return new Uri(asset).AbsoluteUri + link.Value[WebPath(link.Value).Length..];
         if (Base(project, link) is not { } root) return null;
         var path = link.Style == LinkStyle.Absolute ? asset : Path.GetRelativePath(root, asset);
+        if (link.FormatKey != null)
+        {
+            if (Path.IsPathRooted(path) || path.Contains(':') || path.Length > 4096 || path.Trim() != path) return null;
+            if (path.StartsWith('#')) path = "./" + path;
+            return link.Value.Contains('\\') ? path : path.Replace('\\', '/');
+        }
         if (link.Style == LinkStyle.Relative && Path.IsPathRooted(path) &&
             (link.BaseDirectory != null || link.Field == "relativePath")) return null;
         if (link.Field == Sfz.Sample && (!Sfz.SafePath(path) ||

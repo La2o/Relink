@@ -10,7 +10,7 @@ namespace Relink.Desktop;
 public sealed partial class MainWindow
 {
     // Keep shipped fixtures intact. A trial uses a new workspace beside the undo log.
-    enum Trial { Music, Recovery, Design, Writing, Creative, Office }
+    enum Trial { Music, Recovery, Design, Writing, Creative, Office, Maps }
     void CopyExample() => CopyExample(Trial.Music);
 
     void CopyExample(Trial trial)
@@ -23,6 +23,7 @@ public sealed partial class MainWindow
             var (source, projects, assets) = trial switch
             {
                 Trial.Creative => (Path.Combine(exampleRoot, "Creative"), ".", "Images"),
+                Trial.Maps => (Path.Combine(exampleRoot, "Formats"), ".", "Images"),
                 Trial.Office => (Path.Combine(exampleRoot, "Office"), ".", "Images"),
                 Trial.Writing => (Path.Combine(exampleRoot, "Writing"), ".", "Pictures"),
                 Trial.Design => (exampleRoot, "Studio", Path.Combine("Assets", "Artwork")),

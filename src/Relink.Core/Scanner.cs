@@ -14,7 +14,10 @@ public class Scanner(params IProjectReader[] readers)
          new Svg(), new Gltf(), new Wavefront(false), new Wavefront(true),
          new Notes(), new Godot(), new Latex(), new AfterEffects(), new InDesign(), new Illustrator(), new Photoshop(),
          .. OfficeProject.Readers()];
-    readonly Dictionary<string, IProjectReader> formats = (readers.Length == 0 ? Builtins : readers)
+    internal static IProjectReader[] Available() =>
+        [.. Builtins, .. FormatStore.Current.List().Select(f => new FormatReader(f))];
+
+    readonly Dictionary<string, IProjectReader> formats = (readers.Length == 0 ? Available() : readers)
         .SelectMany(r => r.Extensions.Select(ext => (ext, r)))
         .ToDictionary(p => p.ext, p => p.r, StringComparer.OrdinalIgnoreCase);
 
@@ -84,6 +87,7 @@ public class Scanner(params IProjectReader[] readers)
                             file.Position = 0;
                             key = (reader switch
                             {
+                                FormatReader pack => "pack:" + pack.Key,
                                 Ableton => ".als-v2",
                                 Reaper => ".rpp-v2",
                                 _ => item.Extension.ToLowerInvariant()
@@ -117,7 +121,7 @@ public class Scanner(params IProjectReader[] readers)
                         }
                         if (key != null && cached == null && unique.Count <= 20000)
                             cache!.Remember(key, unique.ToArray());
-                        if (affected && reader is not (Blender or AdobeProject) &&
+                        if (affected && reader is not (Blender or AdobeProject or FormatReader { Repair: false }) &&
                             (reader is not OfficeProject || unique.Any(link => !link.Uncertain)))
                         {
                             file.Position = 0;

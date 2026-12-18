@@ -66,6 +66,22 @@ with tempfile.TemporaryDirectory(prefix="Relink-package-") as temp:
         run("--undo", docs["id"])
         assert all(p.read_bytes() == data for p, data in originals.items())
         print("Verified Office move and byte-exact undo", flush=True)
+        maps = practice / "Formats"
+        for syntax, project in [("JSON", "Island.tmj"), ("XML", "Forest.tmx")]:
+            pack = maps / ("Tiled " + syntax + ".relink")
+            assert len(run("--formats", "check", pack, maps / project)) == 1
+            assert not run("--formats", "install", pack)[-1]["repair"]
+        move = [maps / "Images", "--root", maps, "--to", maps / "New images"]
+        assert run(*move)["manual"] == 2
+        for pack_id in ["tiled-json", "tiled-xml"]:
+            run("--formats", "allow-repair", pack_id)
+        changed = run(*move, "--apply")
+        assert changed["updates"] == 2
+        for pack_id in ["tiled-json", "tiled-xml"]:
+            run("--formats", "remove", pack_id)
+        run("--undo", changed["id"])
+        assert all(p.read_bytes() == data for p, data in originals.items())
+        print("Verified format packs and exact undo after removal", flush=True)
     media = work / "Audio material"
     projects = work / "Projects"
     output = work / "Library copy"
