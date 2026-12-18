@@ -12,7 +12,7 @@ public class Scanner(params IProjectReader[] readers)
         [new Premiere(), new Ableton(), new Blender(), new WebFiles(), new WebFiles(true), new Obs(),
          new Reaper(), new Playlist(), new Audition(), new Mlt(true), new Mlt(false), new FinalCut(), new Sfz(),
          new Svg(), new Gltf(), new Wavefront(false), new Wavefront(true),
-         new Notes(), new Godot(), new Latex()];
+         new Notes(), new Godot(), new Latex(), new AfterEffects(), new InDesign(), new Illustrator(), new Photoshop()];
     readonly Dictionary<string, IProjectReader> formats = (readers.Length == 0 ? Builtins : readers)
         .SelectMany(r => r.Extensions.Select(ext => (ext, r)))
         .ToDictionary(p => p.ext, p => p.r, StringComparer.OrdinalIgnoreCase);
@@ -100,8 +100,12 @@ public class Scanner(params IProjectReader[] readers)
                             var asset = Paths.Resolve(item.FullName, link);
                             if (asset is null)
                             {
-                                if (DocumentPaths.Handles(link) && (issues.Count == 0 || issues[^1].Path != item.FullName))
-                                    issues.Add(new(item.FullName, DocumentPaths.Warning(link)));
+                                if (issues.Count == 0 || issues[^1].Path != item.FullName)
+                                {
+                                    if (DocumentPaths.Handles(link)) issues.Add(new(item.FullName, DocumentPaths.Warning(link)));
+                                    else if (reader is AdobeProject)
+                                        issues.Add(new(item.FullName, $"Check this path in {reader.Format}. It may belong to another computer."));
+                                }
                                 continue;
                             }
                             var incoming = Paths.Inside(asset, target);
@@ -111,7 +115,7 @@ public class Scanner(params IProjectReader[] readers)
                         }
                         if (key != null && cached == null && unique.Count <= 20000)
                             cache!.Remember(key, unique.ToArray());
-                        if (affected && reader is not Blender)
+                        if (affected && reader is not (Blender or AdobeProject))
                         {
                             file.Position = 0;
                             hashes[item.FullName] = digest ?? Convert.ToHexString(SHA256.HashData(file));
@@ -143,6 +147,9 @@ public class Scanner(params IProjectReader[] readers)
         Span<byte> header = stackalloc byte[4];
         var n = file.Read(header);
         file.Position = 0;
+        // Read only metadata in large creative projects. Skipped image and video
+        // blocks do not count towards the budget. Every actual read still does.
+        if (reader is AdobeProject) return new LimitedStream(file, 64L * 1024 * 1024, token, seekable: true);
         Stream data = file;
         if (reader is Premiere or Ableton or Blender)
         {
@@ -156,8 +163,8 @@ public class Scanner(params IProjectReader[] readers)
         return new LimitedStream(data, limit * 1024 * 1024, token);
     }
 
-    // Bound expanded data as well as plain input. Readers receive a forward-only stream.
-    sealed class LimitedStream(Stream inner, long limit, CancellationToken token) : Stream
+    // Bound expanded data as well as plain input. Only raw metadata readers can seek.
+    sealed class LimitedStream(Stream inner, long limit, CancellationToken token, bool seekable = false) : Stream
     {
         long total;
         public override int Read(byte[] buffer, int offset, int count)
@@ -170,12 +177,13 @@ public class Scanner(params IProjectReader[] readers)
         }
         protected override void Dispose(bool disposing) { if (disposing) inner.Dispose(); base.Dispose(disposing); }
         public override bool CanRead => true;
-        public override bool CanSeek => false;
+        public override bool CanSeek => seekable;
         public override bool CanWrite => false;
-        public override long Length => throw new NotSupportedException();
-        public override long Position { get => total; set => throw new NotSupportedException(); }
+        public override long Length => seekable ? inner.Length : throw new NotSupportedException();
+        public override long Position { get => seekable ? inner.Position : total; set => Seek(value, SeekOrigin.Begin); }
         public override void Flush() { }
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) =>
+            seekable ? inner.Seek(offset, origin) : throw new NotSupportedException();
         public override void SetLength(long value) => throw new NotSupportedException();
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }

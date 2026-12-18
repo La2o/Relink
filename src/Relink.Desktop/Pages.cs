@@ -84,7 +84,7 @@ public sealed partial class MainWindow
         if (scan.Reused > 0) details.Children.Add(Detail($"Reused saved links from {Plural(scan.Reused, "unchanged file")}.", Green));
         foreach (var root in scan.Roots) details.Children.Add(Detail(DisplayPath(root), Ink));
         details.Children.Add(Detail("A project can use the same file in several places. Relink counts each saved location once per project and type of link."));
-        details.Children.Add(Detail("Relink can miss files on the web, files in other folders and projects it can’t read. For Blender, open the project and check its files yourself."));
+        details.Children.Add(Detail("Relink can miss files on the web, files in other folders and projects it can’t read. Open rows marked “Check” for details."));
         if (scan.Issues.Count > 0)
             details.Children.Add(Heading($"Couldn’t fully check {Plural(scan.Issues.Count, "item")}", 18));
         foreach (var issue in scan.Issues)
@@ -184,6 +184,8 @@ public sealed partial class MainWindow
                 {
                     if (details.Children.Count > 0) { details.Children.Clear(); return; }
                     details.Children.Add(Divider());
+                    if (Reports.ReviewTip(first.Format) is { } tip)
+                        details.Children.Add(Detail(tip, Amber));
                     foreach (var c in project)
                     {
                         var reason = c.Status switch
@@ -247,8 +249,11 @@ public sealed partial class MainWindow
 
         if (!example) input.TextChanging += (_, _) => Calculate();
         Calculate();
+        bool checklist = example && plan is { Updates: 0, Manual: > 0 };
         var intro = example
-            ? Stack(10, Heading($"Let’s move the {NameOf(scan.Target)} folder"), Detail("We’ll put it inside Archive. Only the practice files will change. Choose a project to see which files it uses."),
+            ? Stack(10, Heading(checklist ? "What would need checking?" : $"Let’s move the {NameOf(scan.Target)} folder"),
+                Detail(checklist ? "Choose a project for instructions or save the summary as a checklist. Nothing will move."
+                    : "We’ll put it inside Archive. Only the practice files will change. Choose a project to see which files it uses."),
                 Route(DisplayPath(selected), DisplayPath(Path.Combine(parent, initialName))))
             : Stack(12, Heading($"Where should “{name}” go?"), Location("Current location   " + selected),
                 Box(form, pad: new(20, 16), border: Line));

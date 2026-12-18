@@ -54,6 +54,11 @@ with tempfile.TemporaryDirectory(prefix="Relink-package-") as temp:
         run("--undo", notes["id"])
         assert all(p.read_bytes() == data for p, data in originals.items())
         print("Verified writing move and byte-exact undo", flush=True)
+        creative = practice / "Creative"
+        preview = run(creative / "Images", "--root", practice, "--to", creative / "New images")
+        assert preview["manual"] == 4 and preview["updates"] == 0
+        assert all(p.read_bytes() == data for p, data in originals.items())
+        print("Verified four Adobe projects for manual review", flush=True)
     media = work / "Audio material"
     projects = work / "Projects"
     output = work / "Library copy"

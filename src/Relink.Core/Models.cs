@@ -65,6 +65,15 @@ public static class Reports
 {
     public static JsonSerializerOptions Options => RelinkJson.Default.Options;
 
+    public static string? ReviewTip(string format) => format switch
+    {
+        "After Effects" => "Check the footage in the Project panel. If it’s missing, double-click it and choose the file in its new folder.",
+        "Photoshop" => "Check the linked Smart Object in the Layers panel. If the file is missing, use Relink to File to choose its new location.",
+        "Illustrator" => "Saved details can include old paths. Open Window → Links in Illustrator and use Relink for any missing artwork.",
+        "InDesign" => "Open Window → Links in InDesign. Select a missing file and choose Relink. Save a fresh IDML export after making changes.",
+        _ => null
+    };
+
     // Never truncate an existing file, even if a picker confirmed replacement.
     public static void Save(string path, MigrationPlan plan)
     {
@@ -90,6 +99,8 @@ public static class Reports
         {
             summary.WriteLine();
             summary.WriteLine(project.Key);
+            if (ReviewTip(project.First().Original.Format) is { } tip)
+                summary.WriteLine($"  {project.First().Original.Format} · {tip}");
             foreach (var c in project)
                 summary.WriteLine(c.Status switch
                 {

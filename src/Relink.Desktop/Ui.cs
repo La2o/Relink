@@ -165,6 +165,7 @@ internal static class Ui
         "Adobe Audition" => "#5365CB", "Final Cut XML" => "#AE508D", "Kdenlive" => "#297CB6",
         "Shotcut / MLT" => "#087D99", "SFZ instrument" => "#976236",
         "Markdown / Obsidian" => "#8761D5", "Godot" => "#3083B2", "LaTeX" => "#1F8065",
+        "After Effects" => "#7554CF", "Illustrator" => "#CB6813", "InDesign" => "#C83D71", "Photoshop" => "#237BD2",
         "SVG" => "#BC7713", "glTF" => "#54892F", "Wavefront OBJ" => "#3083B2", "Wavefront MTL" => "#8D58C1",
         "REAPER" => "#1F8065", "M3U playlist" => "#8157DF", "Web" => "#3684EB", "OBS Studio" => "#259E86", _ => Blue
     };
@@ -179,6 +180,10 @@ internal static class Ui
             "Shotcut / MLT" => ("#DDF4F9", Label("Sc", 15, "#096783", true)),
             "SFZ instrument" => ("#FFF1DD", Label("SFZ", 11, "#86501C", true)),
             "Markdown / Obsidian" => ("#F4E6FF", Label("MD", 13, "#682C99", true)),
+            "After Effects" => ("#EDE7FF", Label("Ae", 16, "#5731AE", true)),
+            "Illustrator" => ("#FFF1DD", Label("Ai", 16, "#904402", true)),
+            "InDesign" => ("#FFE5F0", Label("Id", 16, "#A01853", true)),
+            "Photoshop" => ("#D9EFFB", Label("Ps", 16, "#165DA0", true)),
             "Godot" => ("#D9EFFB", Label("Gd", 14, "#176782", true)),
             "LaTeX" => ("#E5F7F2", Label("TeX", 12, "#145C45", true)),
             "SVG" => ("#FFF1DD", Label("SVG", 11, "#86501C", true)),

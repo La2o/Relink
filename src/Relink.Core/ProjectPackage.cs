@@ -106,7 +106,10 @@ public sealed class ProjectPackage
             token.ThrowIfCancellationRequested();
             var info = new FileInfo(path);
             var reader = Scanner.Builtins.FirstOrDefault(r => r.Extensions.Contains(info.Extension, StringComparer.OrdinalIgnoreCase));
-            if (reader is Blender || (reader == null && path == project))
+            // A placed PSD can still travel as an ordinary asset, but never
+            // promise to collect or repair its own external dependencies.
+            if (reader is AdobeProject && path != project) reader = null;
+            if (reader is Blender or AdobeProject || (reader == null && path == project))
                 throw new InvalidDataException($"Choose a project Relink can repair. Unsupported project: {path}");
             string? hash = null;
             if (reader != null)

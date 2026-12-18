@@ -254,6 +254,8 @@ public sealed partial class MainWindow : Window
             list.Children.Add(button);
             if (!open) continue;
             var detail = Stack(13);
+            if (Reports.ReviewTip(group.Key) is { } tip)
+                detail.Children.Add(Detail(tip, Amber));
             if (group.Key == "Blender")
                 detail.Children.Add(Detail("Relink found these file names inside Blender projects. Open the projects in Blender to check whether they still use these files.", Amber));
             foreach (var project in group.Items.Skip(page * 40).Take(40).GroupBy(f => f.Project))
@@ -283,6 +285,7 @@ public sealed partial class MainWindow : Window
         var summary = Stack(5, Heading(titleText, 23));
         if (possible > 0 && confirmed > 0)
             summary.Children.Add(Detail($"{Plural(possible, "other project")} might use {(scan.Folder ? "them" : "it")} too. Open the rows marked “Check” to see why.", Amber));
+        else if (possible > 0) summary.Children.Add(Detail("Open an app below to see which files to check. Relink leaves these projects unchanged.", Amber));
         else if (scan.Projects > 0) summary.Children.Add(Detail("Choose an app below to see the project files and what they use."));
         if (scan.Outgoing.Count > 0)
             summary.Children.Add(Detail($"This item also has {Plural(scan.Outgoing.Count, "link")} to files elsewhere. We’ll check those before moving.", Blue));

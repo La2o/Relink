@@ -6,6 +6,9 @@
 *.wav binary
 *.bin binary
 *.png binary
+*.psd binary
+*.idml binary
+*.ai binary
 *.ico binary
 *.sh text eol=lf
 *.py text eol=lf

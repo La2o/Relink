@@ -215,10 +215,14 @@ public sealed partial class MainWindow
         Subheader("Supported files", Welcome);
         Body(Stack(15, Heading("Which projects can I check?"),
             Detail("Choose a file you want to move, then pick the folders where you keep your projects. Relink checks these project types automatically."),
+            Box(Stack(8, Heading("Adobe projects to check by hand", 17),
+                Detail("After Effects (.aep, .aepx), Photoshop (.psd, .psb), Illustrator (.ai) and InDesign exports (.idml)."),
+                Detail("Relink shows possible links and where to check them. You make any fixes in the original app."),
+                ActionButton("Try Adobe example", () => CopyExample(Trial.Creative), Arrow, true)), pad: new(20, 16), border: Line),
             Box(Stack(8, Heading("Notes, books and games", 17),
                 Detail("Markdown and Obsidian notes (.md, .markdown), LaTeX documents (.tex) and Godot scenes and resources (.tscn, .tres)."),
                 Detail("Try moving a picture shared by four projects. You can undo it afterwards."),
-                ActionButton("Try writing example", () => CopyExample(false, writing: true), Arrow, true)), pad: new(20, 16), border: Line),
+                ActionButton("Try writing example", () => CopyExample(Trial.Writing), Arrow)), pad: new(20, 16), border: Line),
             Box(Stack(8, Heading("Video and streaming", 17),
                 Detail("Premiere Pro (.prproj), Kdenlive (.kdenlive), Shotcut (.mlt) and OBS Studio scene collections (.json)."),
                 Detail("For Final Cut Pro, export XML (.fcpxml) first. Relink checks that export. Your Final Cut library stays unchanged.")), pad: new(20, 16), border: Line),
@@ -230,7 +234,7 @@ public sealed partial class MainWindow
                 Detail("HTML pages and CSS files. Relink can also spot possible links in Blender (.blend). Fix these in Blender.")), pad: new(20, 16), border: Line),
             Detail("Only supported local links are checked. Review skipped items and open your project after a repair.")));
         Footer(ActionButton("Back to start", Welcome, Back, flat: true), Row(8,
-            ActionButton("Try music example", CopyExample), ActionButton("Try design example", () => CopyExample(false, true), Arrow, true)));
+            ActionButton("Try music example", CopyExample), ActionButton("Try design example", () => CopyExample(Trial.Design), Arrow, true)));
     }
 
     void Help()

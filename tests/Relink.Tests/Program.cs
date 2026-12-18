@@ -68,6 +68,7 @@ internal static partial class Program
             TestMediaFormats(root.FullName);
             TestDesign(root.FullName);
             TestWriting(root.FullName);
+            TestAdobe(root.FullName);
         }
         finally { root.Delete(true); }
         var examples = Path.Combine(AppContext.BaseDirectory, "Examples");
@@ -172,6 +173,22 @@ internal static partial class Program
         Click("Supported files");
         Frame("Supported files");
         Check(controls.Any(t => t.Text?.Contains(".fcpxml") == true), "explain the supported Final Cut export");
+        Click("Try Adobe example");
+        AwaitScreen("Preview a practice move");
+        Frame("Creative");
+        foreach (var format in new[] { "After Effects", "Photoshop", "Illustrator", "InDesign" })
+            Check(controls.Any(t => t.Text == format), "practice shows " + format);
+        Click("After Effects");
+        Frame("Footage");
+        Check(controls.Any(t => t.Text == Reports.ReviewTip("After Effects")), "footage check instructions");
+        Click("Preview a practice move");
+        Frame("Creative preview");
+        Check(controls.Any(t => t.Text == "What would need checking?"), "review practice explains that no files move");
+        Check(!controls.Single(t => t.Text == "Review move").IsEffectivelyEnabled &&
+            controls.Any(t => t.Text == "Save summary"), "manual checklist without move");
+        Click("Back");
+        Click("Back");
+        Click("Supported files");
         Click("Back to start");
         Frame("Home");
         Click("Try an example");

@@ -10,17 +10,24 @@ namespace Relink.Desktop;
 public sealed partial class MainWindow
 {
     // Keep shipped fixtures intact. A trial uses a new workspace beside the undo log.
-    void CopyExample() => CopyExample(false);
+    enum Trial { Music, Recovery, Design, Writing, Creative }
+    void CopyExample() => CopyExample(Trial.Music);
 
-    void CopyExample(bool recovery, bool design = false, bool writing = false)
+    void CopyExample(Trial trial)
     {
         try
         {
             var parent = Directory.GetParent(migrations.HistoryDirectory)!.FullName;
             var copy = Path.Combine(parent, "Trials", Guid.NewGuid().ToString("N")[..10]);
-            var source = writing ? Path.Combine(exampleRoot, "Writing") : exampleRoot;
-            string assets = writing ? "Pictures" : Path.Combine("Assets", design ? "Artwork" : "Music");
-            foreach (string relative in new[] { writing ? "." : design ? "Studio" : "Projects", assets })
+            bool recovery = trial == Trial.Recovery;
+            var (source, projects, assets) = trial switch
+            {
+                Trial.Creative => (Path.Combine(exampleRoot, "Creative"), ".", "Images"),
+                Trial.Writing => (Path.Combine(exampleRoot, "Writing"), ".", "Pictures"),
+                Trial.Design => (exampleRoot, "Studio", Path.Combine("Assets", "Artwork")),
+                _ => (exampleRoot, "Projects", Path.Combine("Assets", "Music"))
+            };
+            foreach (string relative in new[] { projects, assets })
             {
                 var output = Directory.CreateDirectory(Path.Combine(copy, recovery && relative != "Projects" ? "Found music" : relative)).FullName;
                 foreach (var path in Directory.EnumerateFiles(Path.Combine(source, relative)))
@@ -76,7 +83,8 @@ public sealed partial class MainWindow
             foreach (var group in plan.Changes.Where(c => NeedsHelp(c.Status)).GroupBy(c => c.Original.Format))
             {
                 var names = group.Select(c => c.Original.Project).Distinct(Paths.Comparer).ToArray();
-                var reason = group.Key == "Blender" ? "Relink can’t fix Blender links. Open these projects after the move to check the files."
+                var reason = Reports.ReviewTip(group.Key) is { } tip ? group.Key + " · " + tip
+                    : group.Key == "Blender" ? "Relink can’t fix Blender links. Open these projects after the move to check the files."
                     : "Relink will skip missing files and links it can’t identify. Check these projects after the move.";
                 warning.Children.Add(Detail(reason, Amber));
                 warning.Children.Add(Hint(Detail(string.Join(", ", names.Select(NameOf)), Ink),

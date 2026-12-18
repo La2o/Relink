@@ -45,7 +45,7 @@ public sealed partial class MainWindow
             Detail("Relink checks subfolders too. You’ll see possible matches before anything changes."),
             Box(Columns("*,Auto", Stack(5, Heading("Want to practice first?", 16),
                 Detail("Reconnect a missing music folder using sample projects.")),
-                ActionButton("Try a repair", () => CopyExample(true), Arrow)), "#EAF0FF", pad: new(18, 14))));
+                ActionButton("Try a repair", () => CopyExample(Trial.Recovery), Arrow)), "#EAF0FF", pad: new(18, 14))));
         Footer(Detail("Your files stay where they are."), search);
     }
 
@@ -95,7 +95,7 @@ public sealed partial class MainWindow
             int projects = files.SelectMany(f => f.Links).Select(f => f.Project).Distinct(Paths.Comparer).Count();
             list.Children.Add(Heading($"{Plural(files.Count, "missing file")} in {Plural(projects, "project")}"));
             list.Children.Add(Detail($"{singles.Count} with a single match   ·   {files.Count - absent - singles.Count} to check by hand   ·   {absent} not found", Ink));
-            list.Children.Add(Detail("Check the paths before you choose. Different files can share a name. Blender links are for review only."));
+            list.Children.Add(Detail("Check the paths before you choose. Different files can share a name. Links marked for review need a manual check."));
             if (report.UnavailableDrives.Length > 0)
                 list.Children.Add(Detail($"Relink can’t see {string.Join(", ", report.UnavailableDrives)}. If a drive is unplugged, reconnect it and search again.", Amber));
             var select = ActionButton("Select single matches", () =>
