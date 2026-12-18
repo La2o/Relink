@@ -6,6 +6,9 @@
 
 | Reader | Paths checked | Repair limits |
 | --- | --- | --- |
+| [Word](https://learn.microsoft.com/en-us/office/open-xml/word/structure-of-a-wordprocessingml-document) | Local hyperlinks and linked pictures in .docx files | Check field codes such as INCLUDEPICTURE separately. |
+| [Excel](https://support.microsoft.com/en-gb/excel/work-with-links-in-excel) | Hyperlinks and external workbook paths in .xlsx files | One source may have both a relative and a full path. Relink updates supported paths together. Check formulas, queries and data connections separately. |
+| [PowerPoint](https://learn.microsoft.com/en-us/office/open-xml/presentation/structure-of-a-presentationml-document) | Local hyperlinks, linked pictures, audio and video in .pptx files | Embedded files stay inside the presentation. Check linked objects and online media separately. |
 | [After Effects](https://helpx.adobe.com/after-effects/desktop/work-with-footage-items/manage-footage-items/footage-items.html) | Imported footage paths in .aep and .aepx | Check only. Reads modern file references inside footage records. Render destinations, expressions and older aliases are outside this check. Verify image sequences in the Project panel. |
 | [Photoshop](https://helpx.adobe.com/photoshop/desktop/create-manage-layers/smart-objects/package-linked-smart-objects.html) | External Smart Objects in .psd and .psb | Check only. Reads saved full and relative paths in supported external link records. Both may appear if they point to different locations. Skips embedded objects and cached previews. |
 | [Illustrator](https://helpx.adobe.com/illustrator/desktop/add-and-import-files/manage-linked-and-embedded-files/relink-replace-or-update-linked-files.html) | File paths in the first plain XMP manifest in PDF-compatible .ai files | Check only. Looks for the metadata packet within the first 16 MiB. A manifest can omit links or retain old paths. Confirm each match in the Links panel. |
@@ -30,6 +33,8 @@
 | OBS Studio | Local source settings, slideshows and playlists in scene collection JSON | Counts collections. Relative paths use the collection directory. |
 
 Repeated mentions of a stored value in the same field count once per project. Repair covers all matching occurrences. Absolute and relative fields for one asset may both appear. Preview also checks references pointing out of a moving project. Applications can have fallback paths.
+
+**Office limits.** Relink reads external links saved in the document’s relationship tables. It skips internal parts, remote URLs, lock files starting with `~$` and links stored only in text or formulas. It does not run macros or refresh data. Signed files, macro-enabled .docm, .xlsm and .pptm files, linked objects and files over 64 MiB are for review only. Older binary formats (.doc, .xls, .ppt) and encrypted files are unsupported. Check custom hyperlink bases and non-UTF-8 link tables in Office. Link metadata is limited to 8 MiB per part, 64 MiB in total and 20,000 package entries. After a repair, open the documents and check their links.
 
 Scans recurse through the selected folders. Unsupported formats, .git, .svn, node_modules, .godot, .obsidian, links, offline items and network references are excluded. Scan limits after decompression are 16 MiB for Markdown, Godot, LaTeX, web, playlists, SFZ and JSON, 64 MiB for REAPER, Audition, MLT, Final Cut XML, SVG, glTF and Wavefront, 256 MiB for Premiere and Ableton and 1 GiB for Blender. Repair requires UTF-8 and limits project files and expanded XML to 64 MiB. The four Adobe readers above can read up to 64 MiB of metadata per file. IDML also has a 64 MiB expanded XML limit. A clean scan cannot rule out undetected dependencies.
 

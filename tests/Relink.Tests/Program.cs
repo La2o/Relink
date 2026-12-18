@@ -69,6 +69,7 @@ internal static partial class Program
             TestDesign(root.FullName);
             TestWriting(root.FullName);
             TestAdobe(root.FullName);
+            TestOffice(root.FullName);
         }
         finally { root.Delete(true); }
         var examples = Path.Combine(AppContext.BaseDirectory, "Examples");
@@ -350,6 +351,22 @@ internal static partial class Program
         Click("Restore projects");
         AwaitScreen("Projects restored");
         Check(ProjectHealth.Check(library.Source).Links.Count(l => !l.Original.Exists) == 2, "undo whole library in one step");
+        Click("Done");
+        Click("Supported files");
+        Click("Try Office example");
+        AwaitScreen("Preview a practice move");
+        Frame("Office");
+        foreach (var format in new[] { "Word", "Excel", "PowerPoint" })
+            Check(controls.Any(t => t.Text == format), "Office practice shows " + format);
+        Click("Preview a practice move");
+        Frame("Office preview");
+        Click("Review move");
+        Click("Move practice files");
+        AwaitScreen("Move complete");
+        Check(service.History().First().Updates == 3, "Office practice updates three documents");
+        Click("Undo this move");
+        Click("Put files back");
+        AwaitScreen("Files restored");
         Click("Done");
         Click("Supported files");
         Click("Try writing example");

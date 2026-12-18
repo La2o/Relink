@@ -256,6 +256,8 @@ public sealed partial class MainWindow : Window
             var detail = Stack(13);
             if (Reports.ReviewTip(group.Key) is { } tip)
                 detail.Children.Add(Detail(tip, Amber));
+            if (group.Key is "Word" or "Excel" or "PowerPoint" && group.Items.Any(f => f.Link.Uncertain))
+                detail.Children.Add(Detail($"Open the flagged files in {group.Key} to check their links. Relink skips signed files, macro-enabled documents and links it can’t safely update.", Amber));
             if (group.Key == "Blender")
                 detail.Children.Add(Detail("Relink found these file names inside Blender projects. Open the projects in Blender to check whether they still use these files.", Amber));
             foreach (var project in group.Items.Skip(page * 40).Take(40).GroupBy(f => f.Project))

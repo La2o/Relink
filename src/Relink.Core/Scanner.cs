@@ -12,7 +12,8 @@ public class Scanner(params IProjectReader[] readers)
         [new Premiere(), new Ableton(), new Blender(), new WebFiles(), new WebFiles(true), new Obs(),
          new Reaper(), new Playlist(), new Audition(), new Mlt(true), new Mlt(false), new FinalCut(), new Sfz(),
          new Svg(), new Gltf(), new Wavefront(false), new Wavefront(true),
-         new Notes(), new Godot(), new Latex(), new AfterEffects(), new InDesign(), new Illustrator(), new Photoshop()];
+         new Notes(), new Godot(), new Latex(), new AfterEffects(), new InDesign(), new Illustrator(), new Photoshop(),
+         .. OfficeProject.Readers()];
     readonly Dictionary<string, IProjectReader> formats = (readers.Length == 0 ? Builtins : readers)
         .SelectMany(r => r.Extensions.Select(ext => (ext, r)))
         .ToDictionary(p => p.ext, p => p.r, StringComparer.OrdinalIgnoreCase);
@@ -68,6 +69,7 @@ public class Scanner(params IProjectReader[] readers)
                     ObserveFile?.Invoke((FileInfo)item);
                     shortNames.Observe(item.FullName);
                     if (!formats.TryGetValue(item.Extension, out var reader)) continue;
+                    if (reader is OfficeProject && item.Name.StartsWith("~$", StringComparison.Ordinal)) continue;
                     inspected++;
                     if (inspected % 32 == 0) progress?.Report(inspected);
                     try
@@ -103,7 +105,7 @@ public class Scanner(params IProjectReader[] readers)
                                 if (issues.Count == 0 || issues[^1].Path != item.FullName)
                                 {
                                     if (DocumentPaths.Handles(link)) issues.Add(new(item.FullName, DocumentPaths.Warning(link)));
-                                    else if (reader is AdobeProject)
+                                    else if (reader is AdobeProject or OfficeProject)
                                         issues.Add(new(item.FullName, $"Check this path in {reader.Format}. It may belong to another computer."));
                                 }
                                 continue;
@@ -115,7 +117,8 @@ public class Scanner(params IProjectReader[] readers)
                         }
                         if (key != null && cached == null && unique.Count <= 20000)
                             cache!.Remember(key, unique.ToArray());
-                        if (affected && reader is not (Blender or AdobeProject))
+                        if (affected && reader is not (Blender or AdobeProject) &&
+                            (reader is not OfficeProject || unique.Any(link => !link.Uncertain)))
                         {
                             file.Position = 0;
                             hashes[item.FullName] = digest ?? Convert.ToHexString(SHA256.HashData(file));
@@ -149,7 +152,7 @@ public class Scanner(params IProjectReader[] readers)
         file.Position = 0;
         // Read only metadata in large creative projects. Skipped image and video
         // blocks do not count towards the budget. Every actual read still does.
-        if (reader is AdobeProject) return new LimitedStream(file, 64L * 1024 * 1024, token, seekable: true);
+        if (reader is AdobeProject or OfficeProject) return new LimitedStream(file, 64L * 1024 * 1024, token, seekable: true);
         Stream data = file;
         if (reader is Premiere or Ableton or Blender)
         {

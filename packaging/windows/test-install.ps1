@@ -71,10 +71,10 @@ try {
 Write-Output 'Blocked setup and uninstall with locked program files'
 Test-RelinkRemoval
 
-$prior = Join-Path $env:RUNNER_TEMP 'Relink-1.7.0.exe'
-Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v1.7.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
-if ((Get-FileHash -LiteralPath $prior).Hash -ne '8dda3b8edb99f800c7afcab097a8e711bea1dba4229bb12b07866a0545df1c80') {
-    throw 'Wrong v1.7.0 installer checksum'
+$prior = Join-Path $env:RUNNER_TEMP 'Relink-1.8.0.exe'
+Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v1.8.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
+if ((Get-FileHash -LiteralPath $prior).Hash -ne 'b7f55562affc474410cbaf1befe03708004aa9a2302ed8428ffd8db899664da0') {
+    throw 'Wrong v1.8.0 installer checksum'
 }
 Invoke-RelinkSetup $prior
 $trial = Join-Path $env:RUNNER_TEMP 'trial with spaces'
@@ -86,10 +86,10 @@ $settings = Join-Path $profileDir 'folders.json'
 ConvertTo-Json -InputObject @($trial) | Set-Content -LiteralPath $settings -Encoding utf8NoBOM
 Invoke-RelinkSetup $installer
 Test-RelinkUndo $dir $oldId
-# Add the new Adobe practice files after verifying the previous version’s undo.
+# Add the new Office practice files after verifying the previous version’s undo.
 Copy-Item -Path "$dir\Examples\*" -Destination $trial -Recurse -Force
 $before = Get-RelinkSnapshot $trial
-Write-Output 'Upgraded from v1.7.0 and restored every original file'
+Write-Output 'Upgraded from v1.8.0 and restored every original file'
 foreach ($item in $owned) {
     if (-not (Test-Path -LiteralPath $item)) { throw "Missing installation item $item" }
 }
@@ -131,6 +131,11 @@ if ($LASTEXITCODE -or $adobe.manual -ne 4 -or $adobe.updates -ne 0) { throw 'Ado
 if ($LASTEXITCODE -ne 1 -or (Get-RelinkSnapshot $trial) -cne $before) { throw 'Adobe files should stay unchanged' }
 Write-Output 'Verified four Adobe projects for manual review'
 
+$office = & "$dir\relink-cli.exe" "$trial\Office\Images" --root $trial --to "$trial\Office\New images" --apply --json | ConvertFrom-Json
+if ($LASTEXITCODE -or $office.updates -ne 3 -or $office.projects.Count -ne 3 -or $office.manual -ne 0) { throw 'Office repair mismatch' }
+Test-RelinkUndo $zip $office.id
+Write-Output 'Verified Office move and byte-exact undo between installer and ZIP'
+
 # A separate copy simulates media moved outside Relink. Only projects should change.
 $lost = Join-Path $env:RUNNER_TEMP 'projects to recover'
 $found = Join-Path $env:RUNNER_TEMP 'new media folder'
@@ -165,7 +170,7 @@ if ($LASTEXITCODE -or $copied.findings.Count -ne 3 -or $copied.outgoing.Count -o
 $healthy = & "$dir\relink-cli.exe" --health $projectCopy --json | ConvertFrom-Json
 if ($LASTEXITCODE -or !$healthy.ready -or $healthy.links.Count -ne 3) { throw 'Web health check failed' }
 $external = Join-Path $env:RUNNER_TEMP 'Old song.wav'
-Set-Content -LiteralPath $external -Value 'Relink health check fixture 1.7.0' -Encoding utf8
+Set-Content -LiteralPath $external -Value 'Relink health check fixture 1.8.0' -Encoding utf8
 Copy-Item -LiteralPath $external -Destination $projectCopy
 Set-Content -LiteralPath "$projectCopy\Show.m3u8" -Value $external -Encoding utf8
 $healthBefore = Get-RelinkSnapshot $projectCopy
@@ -257,7 +262,7 @@ if ($LASTEXITCODE) { throw 'Could not reset the search index' }
 $indexed = & "$dir\relink-cli.exe" @moveArgs --index --json | ConvertFrom-Json
 if ($LASTEXITCODE -or $indexed.updates -ne 36) { throw 'Could not create index' }
 $repeat = & "$zip\relink-cli.exe" "$trial\Assets\Music" --root $trial --index
-if ($LASTEXITCODE -or $repeat -notcontains 'Reused links from 33 unchanged files.') { throw 'Could not reuse index' }
+if ($LASTEXITCODE -or $repeat -notcontains 'Reused links from 36 unchanged files.') { throw 'Could not reuse index' }
 & "$zip\relink-cli.exe" --clear-index
 if ($LASTEXITCODE -or (Test-Path "$profileDir\links-v1.bin")) { throw 'Could not clear index' }
 Test-RelinkStartup $dir

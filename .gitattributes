@@ -8,6 +8,9 @@
 *.png binary
 *.psd binary
 *.idml binary
+*.docx binary
+*.xlsx binary
+*.pptx binary
 *.ai binary
 *.ico binary
 *.sh text eol=lf

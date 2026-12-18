@@ -33,13 +33,67 @@ internal static class ProjectEditor
         }
         bool compressed = reader is XmlProject && original is [0x1f, 0x8b, ..];
         byte[] bytes = compressed ? Expand(original) : original;
+        var updated = reader is OfficeProject office ? RewriteOffice(bytes, office, map) : RewriteText(bytes, reader, map);
+        if (updated.Length > MaxBytes) throw new InvalidDataException("Result exceeds the 64 MiB repair limit.");
+
+        // Include duplicates, order and every unrelated reference in this check.
+        Reference[] Read(byte[] data) => reader.Read(new MemoryStream(data, writable: false)).ToArray();
+        var before = Read(bytes);
+        var expected = before.Select(r => map.TryGetValue(r, out var value) ? Updated(r, value) : r);
+        if (!map.Keys.All(before.ToHashSet().Contains) || !expected.SequenceEqual(Read(updated)))
+            throw new InvalidDataException($"Round-trip validation failed for {project}.");
+        if (!compressed) return updated;
+        using var buffer = new MemoryStream();
+        using (var zip = new GZipStream(buffer, CompressionLevel.Optimal, true)) zip.Write(updated);
+        return buffer.ToArray();
+    }
+
+    static byte[] RewriteOffice(byte[] original, OfficeProject office, Dictionary<Reference, string> map)
+    {
+        // Only open changed relationship parts for writing. ZIP update mode
+        // leaves untouched document bodies, embedded media and styles compressed.
+        var parts = new Dictionary<string, byte[]>();
+        using (var source = new ZipArchive(new MemoryStream(original, false), ZipArchiveMode.Read))
+        {
+            var (tables, review) = office.Inspect(source, original.Length);
+            if (review) throw new InvalidDataException("This Office file needs a manual check.");
+            long remaining = MaxBytes;
+            foreach (var table in tables)
+            {
+                using var input = table.Open();
+                var bytes = new byte[table.Length];
+                input.ReadExactly(bytes);
+                var next = RewriteText(bytes, office, map);
+                if (bytes.AsSpan().SequenceEqual(next)) continue;
+                remaining -= next.Length;
+                if (remaining < 0) throw new InvalidDataException("Office link tables exceed the repair limit.");
+                parts.Add(table.FullName, next);
+            }
+        }
+        using var buffer = new MemoryStream();
+        buffer.Write(original);
+        buffer.Position = 0;
+        using (var archive = new ZipArchive(buffer, ZipArchiveMode.Update, leaveOpen: true))
+        {
+            foreach (var (name, bytes) in parts)
+            {
+                using var output = archive.GetEntry(name)!.Open();
+                output.SetLength(0);
+                output.Write(bytes);
+            }
+        }
+        return buffer.ToArray();
+    }
+
+    static byte[] RewriteText(byte[] bytes, IProjectReader reader, Dictionary<Reference, string> map)
+    {
         int bom = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble) ? 3 : 0;
         var text = Utf8.GetString(bytes, bom, bytes.Length - bom);
         if (text.Contains('\0')) throw new InvalidDataException("Only UTF-8 projects can be repaired.");
 
         var edits = reader switch
         {
-            XmlProject or MediaXml => XmlEdits(text, reader, map),
+            XmlProject or MediaXml or OfficeProject => XmlEdits(text, reader, map),
             WebFiles web => WebEdits(text, web, map),
             TextProject media => media.Locate(text).Where(x => map.ContainsKey(x.Link))
                 .Select(x => new Edit(x.Start, x.Length, media.Encode(x, map[x.Link]))),
@@ -55,20 +109,9 @@ internal static class ProjectEditor
             output.Append(text, offset, edit.Start - offset).Append(edit.Value);
             offset = edit.Start + edit.Length;
         }
+        if (offset == 0) return bytes;
         output.Append(text, offset, text.Length - offset);
-        var updated = Utf8.GetBytes((bom == 0 ? "" : "\uFEFF") + output);
-        if (updated.Length > MaxBytes) throw new InvalidDataException("Result exceeds the 64 MiB repair limit.");
-
-        // Include duplicates, order and every unrelated reference in this check.
-        Reference[] Read(byte[] data) => reader.Read(new MemoryStream(data, writable: false)).ToArray();
-        var before = Read(bytes);
-        var expected = before.Select(r => map.TryGetValue(r, out var value) ? Updated(r, value) : r);
-        if (!map.Keys.All(before.ToHashSet().Contains) || !expected.SequenceEqual(Read(updated)))
-            throw new InvalidDataException($"Round-trip validation failed for {project}.");
-        if (!compressed) return updated;
-        using var buffer = new MemoryStream();
-        using (var zip = new GZipStream(buffer, CompressionLevel.Optimal, true)) zip.Write(updated);
-        return buffer.ToArray();
+        return Utf8.GetBytes((bom == 0 ? "" : "\uFEFF") + output);
     }
 
     static byte[] Expand(byte[] bytes)
@@ -109,9 +152,10 @@ internal static class ProjectEditor
             if (text[i] == '\n' || text[i] == '\r' && (i + 1 == text.Length || text[i + 1] != '\n')) lines.Add(i + 1);
         int Position(IXmlLineInfo node) => lines[node.LineNumber - 1] + node.LinePosition - 1;
 
-        if (reader is MediaXml media)
+        if (reader is MediaXml or OfficeProject)
         {
-            foreach (var (link, location) in media.Fields(doc))
+            var fields = reader is MediaXml media ? media.Fields(doc) : OfficeProject.Fields(doc);
+            foreach (var (link, location) in fields)
             {
                 if (!map.TryGetValue(link, out var replacement)) continue;
                 var escaped = SecurityElement.Escape(replacement)!;
