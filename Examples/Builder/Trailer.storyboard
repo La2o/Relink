@@ -1,0 +1,8 @@
+{
+  "title": "A day at the studio",
+  "cover": "../Formats/Images/Logo.png",
+  "shots": [
+    { "picture": "../Assets/Artwork/Tile.png", "sound": "../Assets/Music/Dawn.wav", "caption": "Opening scene" },
+    { "picture": "../Office/Images/Logo.png", "sound": "../Assets/Music/Blue Hour.wav", "caption": "Closing credits" }
+  ]
+}

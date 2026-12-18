@@ -65,6 +65,18 @@ public sealed class FormatStore(string directory)
         return bytes;
     }
 
+    public static void Export(FormatPack pack, string path)
+    {
+        pack.Validate();
+        if (!path.EndsWith(".relink", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Use a new file ending in .relink.");
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(pack, Json.FormatPack);
+        if (bytes.Length > 32768) throw new InvalidDataException("Choose fewer fields to fit in a format pack.");
+        var target = Paths.Full(path);
+        MigrationFiles.RequireVacant(target);
+        MigrationFiles.WriteNew(target, bytes);
+    }
+
     public static FormatPack Open(string path)
     {
         if (!path.EndsWith(".relink", StringComparison.OrdinalIgnoreCase))

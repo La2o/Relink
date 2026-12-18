@@ -71,10 +71,10 @@ try {
 Write-Output 'Blocked setup and uninstall with locked program files'
 Test-RelinkRemoval
 
-$prior = Join-Path $env:RUNNER_TEMP 'Relink-1.9.0.exe'
-Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v1.9.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
-if ((Get-FileHash -LiteralPath $prior).Hash -ne '157032aa2dca2c2abf8b7a667c4a0df567ab15ccacf77d8b1e20985d1faaaa50') {
-    throw 'Wrong v1.9.0 installer checksum'
+$prior = Join-Path $env:RUNNER_TEMP 'Relink-2.0.0.exe'
+Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v2.0.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
+if ((Get-FileHash -LiteralPath $prior).Hash -ne '6cd568a98faa40193f133f1b20ec6952a5a1b5261eed944854375980bb6712ec') {
+    throw 'Wrong v2.0.0 installer checksum'
 }
 Invoke-RelinkSetup $prior
 $trial = Join-Path $env:RUNNER_TEMP 'trial with spaces'
@@ -82,14 +82,22 @@ Copy-Item -LiteralPath "$dir\Examples" -Destination $trial -Recurse
 $before = Get-RelinkSnapshot $trial
 $moveArgs = @("$trial\Assets\Music", '--root', $trial, '--to', "$trial\Assets\Sound")
 $oldId = Invoke-RelinkTrial $dir
+& "$dir\relink-cli.exe" --formats install "$trial\Formats\Tiled XML.relink" --json | Out-Null
+if ($LASTEXITCODE) { throw 'Previous format install failed' }
+& "$dir\relink-cli.exe" --formats allow-repair tiled-xml --json | Out-Null
+if ($LASTEXITCODE) { throw 'Previous permission failed' }
 $settings = Join-Path $profileDir 'folders.json'
 ConvertTo-Json -InputObject @($trial) | Set-Content -LiteralPath $settings -Encoding utf8NoBOM
 Invoke-RelinkSetup $installer
 Test-RelinkUndo $dir $oldId
-# Add the new map practice files after verifying the previous version’s undo.
+$saved = & "$dir\relink-cli.exe" --formats list --json | ConvertFrom-Json
+if ($LASTEXITCODE -or !$saved.repair -or $saved.pack.id -ne 'tiled-xml') { throw 'Lost installed format or permission' }
+& "$dir\relink-cli.exe" --formats remove tiled-xml --json | Out-Null
+if ($LASTEXITCODE) { throw 'Cannot remove prior pack' }
+# Add the new storyboard sample after verifying the previous version’s undo.
 Copy-Item -Path "$dir\Examples\*" -Destination $trial -Recurse -Force
 $before = Get-RelinkSnapshot $trial
-Write-Output 'Upgraded from v1.9.0 and restored every original file'
+Write-Output 'Upgraded from v2.0.0 and restored every original file'
 foreach ($item in $owned) {
     if (-not (Test-Path -LiteralPath $item)) { throw "Missing installation item $item" }
 }
@@ -156,6 +164,26 @@ foreach ($id in 'tiled-json','tiled-xml') {
 Test-RelinkUndo $zip $changed.id
 Write-Output 'Verified format packs and exact undo after removal'
 
+$sample = "$trial\Builder\Trailer.storyboard"
+$packFile = Join-Path $env:RUNNER_TEMP 'Storyboard.relink'
+$copyFile = Join-Path $env:RUNNER_TEMP 'Shared copy.relink'
+$foundFields = & "$zip\relink-cli.exe" --formats discover $sample --json | ConvertFrom-Json
+if ($LASTEXITCODE -or $foundFields.fields.Count -ne 3) { throw 'Missing builder fields' }
+& "$dir\relink-cli.exe" --formats create $sample 'Sample board' $packFile 'shots/*/sound' --json | Out-Null
+if ($LASTEXITCODE) { throw 'Builder failed' }
+$installedPack = & "$zip\relink-cli.exe" --formats install $packFile --json | ConvertFrom-Json
+if ($LASTEXITCODE -or $installedPack.repair -ne $false) { throw 'Builder should start scan only' }
+& "$dir\relink-cli.exe" --formats allow-repair storyboard --json | Out-Null
+if ($LASTEXITCODE) { throw 'Permission failed' }
+& "$zip\relink-cli.exe" --formats export storyboard $copyFile --json | Out-Null
+if ($LASTEXITCODE -or (Get-FileHash $packFile).Hash -ne (Get-FileHash $copyFile).Hash) { throw 'Export mismatch' }
+$scene = & "$dir\relink-cli.exe" "$trial\Assets\Music" --root "$trial\Builder" --to "$trial\Assets\Songs" --apply --json | ConvertFrom-Json
+if ($LASTEXITCODE -or $scene.updates -ne 2) { throw 'Builder move failed' }
+& "$dir\relink-cli.exe" --formats remove storyboard --json | Out-Null
+if ($LASTEXITCODE) { throw 'Cannot remove storyboard pack' }
+Test-RelinkUndo $zip $scene.id
+Write-Output 'Verified pack builder, sharing and undo between installer and ZIP'
+
 # A separate copy simulates media moved outside Relink. Only projects should change.
 $lost = Join-Path $env:RUNNER_TEMP 'projects to recover'
 $found = Join-Path $env:RUNNER_TEMP 'new media folder'
@@ -190,7 +218,7 @@ if ($LASTEXITCODE -or $copied.findings.Count -ne 3 -or $copied.outgoing.Count -o
 $healthy = & "$dir\relink-cli.exe" --health $projectCopy --json | ConvertFrom-Json
 if ($LASTEXITCODE -or !$healthy.ready -or $healthy.links.Count -ne 3) { throw 'Web health check failed' }
 $external = Join-Path $env:RUNNER_TEMP 'Old song.wav'
-Set-Content -LiteralPath $external -Value 'Relink health check fixture 1.9.0' -Encoding utf8
+Set-Content -LiteralPath $external -Value 'Relink health check fixture 2.0.0' -Encoding utf8
 Copy-Item -LiteralPath $external -Destination $projectCopy
 Set-Content -LiteralPath "$projectCopy\Show.m3u8" -Value $external -Encoding utf8
 $healthBefore = Get-RelinkSnapshot $projectCopy

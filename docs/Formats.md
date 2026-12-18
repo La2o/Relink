@@ -2,6 +2,22 @@
 
 A **format pack** is a small text file that tells Relink which parts of a project contain file paths. It works offline. You can share the same pack across Windows, macOS and Linux.
 
+## Build a pack from a sample
+
+1. Open **Supported files → Manage formats → Create a pack**.
+2. Choose **Use practice project** or **Choose a project**. A good sample is a small JSON or XML file with its own extension, such as `.storyboard`. Built-in extensions such as `.json` are already assigned.
+3. Look at the examples under each checkbox. In the practice project, choose **shots → each item → picture** and **shots → each item → sound** to include four paths across two scenes. Leave **cover** unchecked if you want to skip the cover.
+4. Enter a pack name and choose **Review pack**. You can **Test on a project** to check the rules against a second file. **Edit choices** takes you back.
+5. Choose **Add for scanning** to install locally or **Save a copy** to write a new `.relink` file. Saving alone leaves the pack uninstalled. To share a pack later, open **Manage → Save a copy**.
+
+The builder only reads the sample you choose. It looks for relative filenames with extensions, including missing files. It never checks whether those paths exist. The number beside a field counts occurrences. Up to three different examples are shown.
+
+A suggestion is a guess. A caption like `Intro.png` can look like a file. **Choose a field only if every entry should point to a file.** Rules apply to future projects with the same extension, including entries without a file extension. The builder skips fields that mix likely paths with ordinary text in the sample. It may miss unusual filenames, deeply nested fields or paths that are absent from your sample.
+
+A shared pack includes the name, ID, extension, syntax and field names. Check these for private information. The sample values and repair permission stay out of the pack. Use a new filename when saving. Existing files are kept.
+
+Choose a smaller sample if there are more than 64 suggestions, 512 different candidate fields or 20,000 candidate strings. Pick up to 32 fields per pack. For additional extensions or custom rules, [make a pack by hand](#make-a-pack).
+
 ## Try one first
 
 1. Open **Supported files → Manage formats**. Pick **View Tiled JSON** or **View Tiled XML**. If someone shared a pack, choose **Open a .relink file**.
@@ -57,7 +73,7 @@ For XML such as `<scene><clip file="Audio/Intro.wav"/></scene>`, use `"syntax": 
 
 ## Command line
 
-Run these examples from the folder containing your pack and test project. Add `--json` at the end for structured output. The first two commands work without installing the pack.
+Run these examples from the folder containing your pack and test project. Add `--json` at the end for structured output. The first two commands below work without installing the pack.
 
 ```text
 relink-cli --formats check Storyboard.relink
@@ -68,5 +84,17 @@ relink-cli --formats allow-repair storyboard
 relink-cli --formats scan-only storyboard
 relink-cli --formats remove storyboard
 ```
+
+To build from the included practice project, run these commands from the folder containing `Examples`. Use quotes around field names so the shell passes the asterisks through unchanged.
+
+```text
+relink-cli --formats discover Examples/Builder/Trailer.storyboard
+relink-cli --formats create Examples/Builder/Trailer.storyboard "My storyboard" New.relink "shots/*/picture" "shots/*/sound"
+relink-cli --formats check New.relink Examples/Builder/Trailer.storyboard
+relink-cli --formats install New.relink
+relink-cli --formats export storyboard Shared.relink
+```
+
+The builder uses the lowercase extension without the dot as the ID. Discovery includes sample values in its output. Keep that output private if your project contains sensitive paths.
 
 The app and command line share installed packs. To contribute an example, see [Contributing](../CONTRIBUTING.md).

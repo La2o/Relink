@@ -17,6 +17,9 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
         relink-cli --share-media FOLDER --keep FILE [--json] [--apply --confirm CODE]
         relink-cli --library reconnect|move|copy PROJECTS --from PATH [--from PATH ...] --to DEST
                    [--json] [--save REPORT.txt | --apply --confirm CODE [--trust-paths] [--allow-review]]
+        relink-cli --formats discover PROJECT [--json]
+        relink-cli --formats create PROJECT NAME NEW.relink FIELD [FIELD ...] [--json]
+        relink-cli --formats export ID NEW.relink [--json]
         relink-cli --formats list [--json]
         relink-cli --formats check PACK.relink [PROJECT] [--json]
         relink-cli --formats install PACK.relink [--json]
@@ -56,6 +59,18 @@ try
         bool outputJson = args[^1] == "--json";
         var command = outputJson ? args[1..^1] : args[1..];
         var store = FormatStore.Current;
+        if (command is ["discover", var sample])
+        {
+            var result = FormatDiscovery.Inspect(sample);
+            if (outputJson) Console.WriteLine(JsonSerializer.Serialize(result, RelinkJson.Default.FormatDiscovery));
+            else
+            {
+                Console.WriteLine($"{result.Extension}   {result.Syntax}   {result.Fields.Length} possible fields. Nothing installed.");
+                foreach (var f in result.Fields)
+                    Console.WriteLine($"  {f.Field}  ({f.Count})  {string.Join("   ", f.Examples)}");
+            }
+            return 0;
+        }
         if (command is ["check", var path, var project])
         {
             var links = FormatStore.Preview(FormatStore.Open(path), project);
@@ -69,6 +84,16 @@ try
         }
         FormatPack Find(string id) => store.List().SingleOrDefault(f => f.Pack.Id == id)?.Pack
             ?? throw new ArgumentException("No installed format has that ID. Use --formats list.");
+        if (command is ["create", _, _, _, _, ..] or ["export", _, _])
+        {
+            bool create = command[0] == "create";
+            var pack = create ? FormatDiscovery.Inspect(command[1]).Create(command[2], command[4..]) : Find(command[1]);
+            var target = command[create ? 3 : 2];
+            FormatStore.Export(pack, target);
+            if (outputJson) Console.WriteLine(JsonSerializer.Serialize(pack, RelinkJson.Default.FormatPack));
+            else Console.WriteLine($"Saved {target}. No projects or settings changed.");
+            return 0;
+        }
         InstalledFormat[] formats = command switch
         {
             ["list"] => store.List(),

@@ -82,6 +82,21 @@ with tempfile.TemporaryDirectory(prefix="Relink-package-") as temp:
         run("--undo", changed["id"])
         assert all(p.read_bytes() == data for p, data in originals.items())
         print("Verified format packs and exact undo after removal", flush=True)
+        sample = practice / "Builder/Trailer.storyboard"
+        pack, exported = work / "New format.relink", work / "Export.relink"
+        assert len(run("--formats", "discover", sample)["fields"]) == 3
+        created = run("--formats", "create", sample, "Film scenes", pack, "shots/*/sound")
+        assert created["paths"] == ["shots/*/sound"] and "wav" not in pack.read_text()
+        assert not run("--formats", "install", pack)[0]["repair"]
+        run("--formats", "allow-repair", "storyboard")
+        assert run("--formats", "export", "storyboard", exported) == created
+        assert exported.read_bytes() == pack.read_bytes()
+        story = run(practice / "Assets/Music", "--root", sample.parent, "--to", practice / "Assets/Songs", "--apply")
+        assert story["updates"] == 2 and "Songs/Dawn.wav" in sample.read_text()
+        run("--formats", "remove", "storyboard")
+        run("--undo", story["id"])
+        assert all(p.read_bytes() == data for p, data in originals.items())
+        print("Verified pack builder, sharing and undo", flush=True)
     media = work / "Audio material"
     projects = work / "Projects"
     output = work / "Library copy"

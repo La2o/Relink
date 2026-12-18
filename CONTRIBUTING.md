@@ -8,7 +8,7 @@ Each contributor must post the following statement from their own account on the
 
 ## Share a format pack
 
-For JSON and XML projects with relative paths, start with the [format pack guide](docs/Formats.md). Include a small original sample, an unrelated field that should stay untouched and a list of gaps. Check a practice move and undo on a copy before recommending repairs.
+For JSON and XML projects with relative paths, start with [Create a pack](docs/Formats.md#build-a-pack-from-a-sample) and save a copy. Include a small original sample, an unrelated field that should stay untouched and a list of gaps. Check a practice move and undo on a copy before recommending repairs.
 
 ## Add a format reader
 

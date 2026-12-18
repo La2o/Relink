@@ -25,7 +25,8 @@ public sealed partial class MainWindow
     void ManageFormats() => FormatAction(() =>
     {
         var installed = FormatStore.Current.List();
-        Subheader("Manage formats", Formats, ActionButton("Open a .relink file", ChooseFormat, Arrow, true));
+        Subheader("Manage formats", Formats, Row(8, ActionButton("Open a .relink file", ChooseFormat),
+            ActionButton("Create a pack", StartBuilder, Plus, true)));
         var panel = Stack(14, Heading("Check more kinds of projects"),
             Detail("A format pack tells Relink where to look for file links. New packs start in scan-only mode. You decide whether Relink can fix those links."));
         foreach (var (pack, repair) in installed)
@@ -52,11 +53,12 @@ public sealed partial class MainWindow
             ActionButton("Done", Welcome, Check));
     });
 
-    void ReviewFormat(FormatPack pack, bool? repair = null)
+    void ReviewFormat(FormatPack pack, bool? repair = null, Action? edit = null)
     {
         var store = FormatStore.Current;
         void Save(Action save) => FormatAction(() => { save(); ManageFormats(); });
-        Subheader("Format details", ManageFormats);
+        Subheader("Format details", edit ?? ManageFormats,
+            ActionButton("Save a copy", () => ExportFormat(pack), Ui.Save));
         var preview = Stack(6);
         async void Test()
         {
@@ -72,6 +74,7 @@ public sealed partial class MainWindow
             catch (Exception e) { Message(e.Message); }
         }
         Body(Stack(14, Heading(pack.Name), Detail(string.Join(", ", pack.Extensions) + "   ·   " + pack.Syntax.ToUpperInvariant()),
+            Detail("A saved copy includes the pack name, file types and field rules. Sample values and repair permission stay on this computer."),
             Detail("Only use packs you trust. Test one of your projects to see which paths this pack recognizes. A pack may miss links or pick up unrelated text."),
             Box(Stack(10, Heading("Fields this pack checks", 17), Detail(string.Join("    ·    ", pack.Paths)),
                 ActionButton("Test on a project", Test, Arrow), preview), pad: new(18, 16), border: Line),
@@ -80,7 +83,7 @@ public sealed partial class MainWindow
                 false => "Scan only. If you allow repairs, Relink can update these fields when you approve a change. Review every path first.",
                 null => "Adding this pack lets Relink find links. You can allow repairs later."
             })));
-        Footer(repair == null ? ActionButton("Cancel", ManageFormats, Back, flat: true)
+        Footer(repair == null ? ActionButton(edit == null ? "Cancel" : "Edit choices", edit ?? ManageFormats, Back, flat: true)
             : ActionButton("Remove pack", () => Save(() => store.Remove(pack)), flat: true),
             repair == null ? ActionButton("Add for scanning", () => Save(() => store.Install(pack)), Check, true)
             : ActionButton(repair.Value ? "Switch to scan only" : "Allow repairs",

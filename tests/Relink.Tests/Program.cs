@@ -72,6 +72,7 @@ internal static partial class Program
             TestAdobe(root.FullName);
             TestOffice(root.FullName);
             TestFormats(root.FullName);
+            TestBuilder(root.FullName);
         }
         finally { root.Delete(true); }
         var examples = Path.Combine(AppContext.BaseDirectory, "Examples");
@@ -358,6 +359,26 @@ internal static partial class Program
         Click("Supported files");
         Click("Manage formats");
         Frame("Formats");
+        Click("Create a pack");
+        Frame("Builder");
+        Click("Use practice project");
+        AwaitScreen("Review pack");
+        Check(!controls.Single(t => t.Text == "Review pack").IsEffectivelyEnabled, "builder starts without any selected fields");
+        Click("shots → each item → picture");
+        Click("shots → each item → sound");
+        Frame("Choose fields");
+        Check(controls.Any(t => t.Text == "2 selected   ·   4 matching paths"), "builder groups repeated fields");
+        Click("Review pack");
+        Check(controls.Any(t => t.Text == "Save a copy") && FormatStore.Current.List().Length == 0, "review pack before saving");
+        Click("Edit choices");
+        Check(controls.Any(t => t.Text == "2 selected   ·   4 matching paths"), "return to selected fields");
+        Click("Review pack");
+        Click("Add for scanning");
+        var created = FormatStore.Current.List().Single();
+        Check(!created.Repair && created.Pack.Paths.SequenceEqual(["shots/*/picture", "shots/*/sound"]),
+            "builder installs selected fields scan only");
+        Click("Manage");
+        Click("Remove pack");
         Click("View Tiled JSON");
         Frame("Pack");
         Click("Add for scanning");

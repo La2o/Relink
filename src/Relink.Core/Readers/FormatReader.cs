@@ -14,12 +14,12 @@ internal sealed class FormatReader(InstalledFormat item) : IProjectReader
     public bool Repair => item.Repair;
     public string Key { get; } = MigrationFiles.Hash(JsonSerializer.SerializeToUtf8Bytes([item], FormatStore.Json.InstalledFormatArray));
 
-    Reference? Link(string value, string field)
-    {
-        if (string.IsNullOrWhiteSpace(value) || value.Length > 4096 || value.Trim() != value ||
-            value[0] is '/' or '\\' or '#' || value.Contains(':') || value.Any(char.IsControl)) return null;
-        return new(value, field, LinkStyle.Relative, !Repair) { FormatKey = Key };
-    }
+    internal static bool Local(string value) =>
+        !string.IsNullOrWhiteSpace(value) && value.Length <= 4096 && value.Trim() == value &&
+        value[0] is not ('/' or '\\' or '#') && !value.Contains(':') && !value.Any(char.IsControl);
+
+    Reference? Link(string value, string field) => Local(value)
+        ? new(value, field, LinkStyle.Relative, !Repair) { FormatKey = Key } : null;
 
     public IEnumerable<Reference> Read(Stream input)
     {
@@ -69,10 +69,15 @@ internal sealed class FormatReader(InstalledFormat item) : IProjectReader
                 if (Link(node.GetString()!, field) is { } link) yield return (node, link);
     }
 
-    internal IEnumerable<(Reference Link, XObject Location)> XmlFields(XDocument doc)
+    internal static void CheckBase(XDocument doc)
     {
         if (doc.Descendants().Any(x => x.Attribute(XNamespace.Xml + "base") != null))
             throw new InvalidDataException("This XML file uses a custom base folder. Check its links by hand.");
+    }
+
+    internal IEnumerable<(Reference Link, XObject Location)> XmlFields(XDocument doc)
+    {
+        CheckBase(doc);
         foreach (var (field, steps) in rules)
         {
             bool attribute = steps[^1].StartsWith('@');
