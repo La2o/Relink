@@ -11,6 +11,7 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
 
         relink-cli TARGET --root FOLDER [--root FOLDER ...] [--json] [--index]
                           [--to NEW_PATH [--save NEW_PLAN.json | --apply [--allow-review]]]
+        relink-cli TARGET --root FOLDER [--root FOLDER ...] --trace [--index] [--json] [--save REPORT.txt]
         relink-cli --recover PROJECTS --search MEDIA [--json] [--index] [--apply --confirm CODE]
         relink-cli --collect PROJECT --to NEW_FOLDER [--compact] [--json] [--apply --confirm CODE]
         relink-cli --health FOLDER [--json] [--save REPORT.txt | --apply --confirm CODE]
@@ -44,6 +45,7 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
         --share-media points supported links to a chosen duplicate from --health.
         Review the preview first. Original files stay in place and links can be undone.
         Format packs start in scan-only mode. Check the fields on a sample project first.
+        --trace shows projects that use the selection through other files. It makes no repairs.
         --index reuses saved links on this computer. --clear-index forgets those links.
         --recover finds missing files in the MEDIA folder. Review the paths, then repeat
         with --apply --confirm CODE to fix single matches only. Use the app to choose duplicates.
@@ -174,7 +176,7 @@ try
     }
     List<string> roots = [];
     string? dest = null, save = null;
-    bool json = false, apply = false, allowReview = false;
+    bool json = false, apply = false, allowReview = false, trace = false;
     using var cancel = new CancellationTokenSource();
     Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancel.Cancel(); };
     if (args[0] == "--library")
@@ -390,6 +392,7 @@ try
         {
             case "--index": index = ProjectIndex.Default; break;
             case "--root": roots.Add(Value()); break;
+            case "--trace": trace = true; break;
             case "--to": dest = Value(); break;
             case "--save": save = Value(); break;
             case "--json": json = true; break;
@@ -397,6 +400,16 @@ try
             case "--allow-review": allowReview = true; break;
             default: throw new ArgumentException($"Unknown option {args[i]}");
         }
+    }
+    if (trace)
+    {
+        if (dest != null || apply || allowReview)
+            throw new ArgumentException("Use --trace by itself to check connections before planning a move.");
+        var result = new Scanner { TraceDependencies = true }.Inspect(args[0], roots, cancel.Token, index: index);
+        if (save != null) Reports.SaveTrace(save, result);
+        if (json) Console.WriteLine(JsonSerializer.Serialize(result, RelinkJson.Default.Scan));
+        else Reports.WriteTrace(Console.Out, result);
+        return result.Issues.Count == 0 ? 0 : 2;
     }
     if (save != null && dest == null) throw new ArgumentException("--save requires --to.");
     if (apply && (dest == null || save != null)) throw new ArgumentException("--apply requires --to and cannot be combined with --save.");

@@ -41,6 +41,17 @@ Repeated mentions of a stored value in the same field count once per project. Re
 Scans recurse through the selected folders. Unsupported formats, .git, .svn, node_modules, .godot, .obsidian, links, offline items and network references are excluded. Scan limits after decompression are 16 MiB for Markdown, Godot, LaTeX, web, playlists, SFZ and JSON, 64 MiB for REAPER, Audition, MLT, Final Cut XML, SVG, glTF and Wavefront, 256 MiB for Premiere and Ableton and 1 GiB for Blender. Repair requires UTF-8 and limits project files and expanded XML to 64 MiB. The four Adobe readers above can read up to 64 MiB of metadata per file. IDML also has a 64 MiB expanded XML limit. A clean scan cannot rule out undetected dependencies.
 
 
+## Indirect connections
+
+A direct project points to your selection. An indirect project points to another project that uses it, possibly through several files. For a folder, the connection ends at a particular file inside it.
+
+Choose **See connections** in the results when Relink finds indirect projects. If there are only direct matches, open **Details → See connections**. Switch between direct and indirect projects, expand **Show paths** to distinguish files with similar names or choose **Save connections** to save both lists. The report contains full local paths. Check it for private names before sharing.
+
+- Relink follows supported links inside the folders you chose. Include every project folder along the way. An unsupported, unavailable or unscanned intermediate file can hide a connection.
+- Each project appears once, with one shortest route. A direct link takes priority. If two routes are equally short, Relink prefers one without warnings. A cycle cannot cause an endless search. Short names, scan-only matches, missing files and incomplete reads may need a manual check.
+- A reference shows a possible dependency. For example, a page may link to another page without displaying its pictures. Check the projects in their own apps after moving files.
+- Indirect matches never add edits to a move. The desktop text summary includes the connections if indirect matches were found. **Undo** restores the files Relink changed as usual.
+
 ## Project health
 
 Relink reads supported projects in the chosen folder and resolves their links again as if the folder were in a different location. A link can point inside the folder today and still fail that test. An empty or incomplete scan never gets an all-clear. This simulation cannot run the editing app or check its plugins.
@@ -127,6 +138,15 @@ Use `--root` once for each folder where you want to look for projects. By defaul
 .\relink-cli.exe .\Examples\Assets\Music --root .\Examples
 .\relink-cli.exe .\Examples\Assets\Music --root .\Examples --to .\Examples\Assets\Sound --save .\music.plan.json
 ```
+
+To list direct and indirect connections, add `--trace`. The report uses a new filename. This check cannot be combined with a move. Add `--index` to reuse cached links.
+
+```powershell
+.\relink-cli.exe .\Examples\Assets\Artwork --root .\Examples --trace --save .\Connections.txt
+.\relink-cli.exe .\Examples\Assets\Artwork --root .\Examples --trace --json
+```
+
+JSON includes the ordinary scan and a `trace` object with `direct`, `indirect` and `routes`. Each route gives the project, format, next file (`via`), distance in links (`depth`) and a `review` flag. Follow `via` to the next project's row until depth 1 points to the selected asset. Text reports show the first step of chains longer than 32 links and list the remaining projects in their own rows.
 
 To perform an actual move on your own workspace, review the preview first. Replace the example locations and ID below. Add `--allow-review` only if you accept leaving flagged paths unresolved. Saved plans cannot be executed.
 

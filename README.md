@@ -18,18 +18,18 @@
 
 ## Downloads
 
-**Relink 2.2 runs on Windows, macOS and Linux.** The desktop app and command line are included. No separate .NET installation is needed.
+**Relink 2.3 runs on Windows, macOS and Linux.** The desktop app and command line are included. No separate .NET installation is needed.
 
-| Platform | Download v2.2.0 | All-time downloads | What to do |
+| Platform | Download v2.3.0 | All-time downloads | What to do |
 | --- | --- | --- | --- |
-| Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v2.2.0/Relink-Windows-x64-Setup.exe) | ![Installer downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Recommended for Windows. Open it and choose **Install**. |
-| Windows x64 | [**Portable ZIP**](https://github.com/La2o/Relink/releases/download/v2.2.0/Relink-Windows-x64.zip) | ![Portable ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP and open `Relink.exe`. |
-| Mac · Apple Silicon | [**DMG for M-series**](https://github.com/La2o/Relink/releases/download/v2.2.0/Relink-macOS-arm64.dmg) | ![DMG for M-series downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-macOS-arm64.dmg?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Open the disk image and drag Relink to Applications. |
-| Mac · Intel | [**DMG for Intel**](https://github.com/La2o/Relink/releases/download/v2.2.0/Relink-macOS-x64.dmg) | ![DMG for Intel downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-macOS-x64.dmg?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Open the disk image and drag Relink to Applications. |
-| Linux x64 | [**Ubuntu package**](https://github.com/La2o/Relink/releases/download/v2.2.0/Relink-Linux-x64.deb) | ![Ubuntu package downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Linux-x64.deb?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Install the package and open Relink from the app menu. |
-| Linux x64 | [**AppImage**](https://github.com/La2o/Relink/releases/download/v2.2.0/Relink-Linux-x64.AppImage) | ![AppImage downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Linux-x64.AppImage?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Allow the file to run as a program and open it. |
+| Windows x64 | [**Installer**](https://github.com/La2o/Relink/releases/download/v2.3.0/Relink-Windows-x64-Setup.exe) | ![Installer downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64-Setup.exe?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Recommended for Windows. Open it and choose **Install**. |
+| Windows x64 | [**Portable ZIP**](https://github.com/La2o/Relink/releases/download/v2.3.0/Relink-Windows-x64.zip) | ![Portable ZIP downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Windows-x64.zip?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Extract the whole ZIP and open `Relink.exe`. |
+| Mac · Apple Silicon | [**DMG for M-series**](https://github.com/La2o/Relink/releases/download/v2.3.0/Relink-macOS-arm64.dmg) | ![DMG for M-series downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-macOS-arm64.dmg?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Open the disk image and drag Relink to Applications. |
+| Mac · Intel | [**DMG for Intel**](https://github.com/La2o/Relink/releases/download/v2.3.0/Relink-macOS-x64.dmg) | ![DMG for Intel downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-macOS-x64.dmg?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Open the disk image and drag Relink to Applications. |
+| Linux x64 | [**Ubuntu package**](https://github.com/La2o/Relink/releases/download/v2.3.0/Relink-Linux-x64.deb) | ![Ubuntu package downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Linux-x64.deb?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Install the package and open Relink from the app menu. |
+| Linux x64 | [**AppImage**](https://github.com/La2o/Relink/releases/download/v2.3.0/Relink-Linux-x64.AppImage) | ![AppImage downloads](https://img.shields.io/github/downloads/La2o/Relink/Relink-Linux-x64.AppImage?style=flat&labelColor=172744&color=246add&label=downloads&displayAssetName=false) | Allow the file to run as a program and open it. |
 
-[SHA-256 checksums](https://github.com/La2o/Relink/releases/download/v2.2.0/SHA256SUMS.txt) · [All releases](https://github.com/La2o/Relink/releases)
+[SHA-256 checksums](https://github.com/La2o/Relink/releases/download/v2.3.0/SHA256SUMS.txt) · [All releases](https://github.com/La2o/Relink/releases)
 
 **Windows** · The installer includes the optional File Explorer menu. Close Relink before upgrading. Your folders and undo history stay in place. The Windows downloads are unsigned.
 
@@ -41,7 +41,19 @@ On every platform, try the example first and keep backups. Choose files in the a
 
 <sub>GitHub counts repeat downloads and includes checksum files in the totals. Relink does not track what you do in the app.</sub>
 
-## New in 2.2
+## New in 2.3
+
+**See which projects depend on a file through other files.** A brief links to a gallery, the gallery displays a badge, and the badge uses a picture. Moving that picture can affect all three.
+
+1. Open **Supported files → Try design example → See connections**.
+2. Follow the arrows from **Brief.md** through **Gallery.html** and **Badge.svg** to **Tile.png**. Choose **Show paths** to see where each file lives.
+3. Choose **Save connections** for a text report, or **Back to results** to preview a move.
+
+![Two projects use a picture through an SVG badge](docs/Connections.png)
+
+Relink shows one shortest connection per project. The move preview still counts only links that need attention. In this example the badge needs a new image path. The gallery and brief stay unchanged. [How the connection check works](docs/Details.md#indirect-connections)
+
+## Build and update format packs
 
 **Find links that only appear in some projects.** Build a format pack using up to 12 examples of the same type. Relink shows how many projects use each field and filters out fields that mix filenames with ordinary text.
 

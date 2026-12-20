@@ -2,14 +2,14 @@ namespace Relink.Core;
 
 // Short Obsidian names can match multiple files. Report candidates only from
 // the existing scan, without searching extra folders or choosing a winner.
-internal sealed class ShortWikiLinks(string target, bool folder, bool includeAll)
+internal sealed class ShortWikiLinks(string target, bool folder, bool includeAll, DependencyGraph? graph)
 {
     readonly List<string> files = folder || includeAll ? [] : [target];
     readonly List<(string Project, Reference Link, string Vault, string Name)> pending = [];
 
-    public void Observe(string file)
+    public void Observe(string file, bool project)
     {
-        if (includeAll || folder && Paths.Inside(file, target)) files.Add(file);
+        if (includeAll || project || folder && Paths.Inside(file, target)) files.Add(file);
     }
 
     public bool Defer(string project, Reference link)
@@ -43,6 +43,11 @@ internal sealed class ShortWikiLinks(string target, bool folder, bool includeAll
                 foreach (var asset in paths)
                 {
                     if (!Paths.Inside(asset, vault)) continue;
+                    if (!includeAll && !Paths.Inside(asset, target))
+                    {
+                        graph?.Add(project, Notes.Label, asset, true);
+                        continue;
+                    }
                     any = true;
                     (Paths.Inside(asset, target) ? found : outgoing).Add(
                         new(project, Notes.Label, link, asset, true));

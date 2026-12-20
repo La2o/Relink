@@ -42,8 +42,17 @@ with tempfile.TemporaryDirectory(prefix="Relink-package-") as temp:
         assert all(p.read_bytes() == data for p, data in before.items())
         print("Verified practice repair and exact undo in 17 projects", flush=True)
         originals = {p: p.read_bytes() for p in practice.rglob("*") if p.is_file()}
+        report = work / "Connections.txt"
+        trace = run(practice / "Assets/Artwork", "--root", practice, "--trace", "--save", report)["trace"]
+        assert trace["direct"] == 5 and trace["indirect"] == 2 and trace["routes"][-1]["depth"] == 3
+        assert "Brief.md" in report.read_text()
         arts = run(practice / "Assets/Artwork", "--root", practice, "--to", practice / "Graphics", "--apply")
         assert arts["updates"] == 5 and len(arts["projects"]) == 4 and arts["manual"] == 0
+        for name in ("Brief.md", "Gallery.html"):
+            page = practice / "Studio" / name
+            assert page.read_bytes() == originals[page]
+        assert run(practice / "Graphics", "--root", practice, "--trace")["trace"]["indirect"] == 2
+        print("Verified indirect connections and unchanged upstream projects", flush=True)
         run("--undo", arts["id"])
         assert all(p.read_bytes() == data for p, data in originals.items())
         print("Verified design move and byte-exact undo", flush=True)

@@ -17,16 +17,18 @@ public class Scanner(params IProjectReader[] readers)
     internal static IProjectReader[] Available() =>
         [.. Builtins, .. FormatStore.Current.List().Select(f => new FormatReader(f))];
 
-    readonly Dictionary<string, IProjectReader> formats = (readers.Length == 0 ? Available() : readers)
-        .SelectMany(r => r.Extensions.Select(ext => (ext, r)))
-        .ToDictionary(p => p.ext, p => p.r, StringComparer.OrdinalIgnoreCase);
 
+    public bool TraceDependencies { get; init; }
     internal bool IncludeAll { get; init; }
     internal Action<FileInfo>? ObserveFile { get; init; }
 
     public Scan Inspect(string selected, IEnumerable<string> searchFolders, CancellationToken token = default,
         IProgress<int>? progress = null, ProjectIndex? index = null)
     {
+        // Refresh packs and permissions between scans, keeping one snapshot during each scan.
+        var formats = (readers.Length == 0 ? Available() : readers)
+            .SelectMany(r => r.Extensions.Select(ext => (ext, r)))
+            .ToDictionary(p => p.ext, p => p.r, StringComparer.OrdinalIgnoreCase);
         string target = Paths.Full(selected);
         var folder = Directory.Exists(target);
         if (!folder && !File.Exists(target)) throw new FileNotFoundException("Select an existing file or folder.", target);
@@ -37,7 +39,8 @@ public class Scanner(params IProjectReader[] readers)
         var issues = new List<ScanIssue>();
         var found = new List<Finding>();
         var outgoing = new List<Finding>();
-        var shortNames = new ShortWikiLinks(target, folder, IncludeAll);
+        var graph = TraceDependencies ? new DependencyGraph(target) : null;
+        var shortNames = new ShortWikiLinks(target, folder, IncludeAll, graph);
         var hashes = new Dictionary<string, string>(Paths.Comparer);
         var inspected = 0;
         int reused = 0;
@@ -70,7 +73,7 @@ public class Scanner(params IProjectReader[] readers)
                     }
                     if (IncludeAll && !seen.Add(item.FullName) && !Paths.Comparer.Equals(dir, item.FullName)) continue;
                     ObserveFile?.Invoke((FileInfo)item);
-                    shortNames.Observe(item.FullName);
+                    shortNames.Observe(item.FullName, graph != null && formats.ContainsKey(item.Extension));
                     if (!formats.TryGetValue(item.Extension, out var reader)) continue;
                     if (reader is OfficeProject && item.Name.StartsWith("~$", StringComparison.Ordinal)) continue;
                     inspected++;
@@ -115,7 +118,12 @@ public class Scanner(params IProjectReader[] readers)
                                 continue;
                             }
                             var incoming = Paths.Inside(asset, target);
-                            if (!IncludeAll && !incoming && !Paths.Inside(item.FullName, target)) continue;
+                            if (!IncludeAll && !incoming && !Paths.Inside(item.FullName, target))
+                            {
+                                if (graph != null && formats.ContainsKey(Path.GetExtension(asset)))
+                                    graph.Add(item.FullName, reader.Format, asset, link.Uncertain);
+                                continue;
+                            }
                             (incoming ? found : outgoing).Add(new(item.FullName, reader.Format, link, asset, Path.Exists(asset)));
                             affected = true;
                         }
@@ -146,7 +154,8 @@ public class Scanner(params IProjectReader[] readers)
         cache?.Save(token);
         return new(target, folder, roots, inspected,
             found.OrderBy(f => f.Format).ThenBy(f => f.Project).ThenBy(f => f.Asset).ToList(),
-            outgoing.OrderBy(f => f.Project).ThenBy(f => f.Asset).ToList(), issues) { Reused = reused, ProjectHashes = hashes };
+            outgoing.OrderBy(f => f.Project).ThenBy(f => f.Asset).ToList(), issues) { Reused = reused, ProjectHashes = hashes,
+                Trace = graph?.Build(found, issues, token) };
     }
 
     internal static Stream Open(FileStream file, IProjectReader reader, CancellationToken token)

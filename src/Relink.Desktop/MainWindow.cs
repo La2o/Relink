@@ -128,7 +128,7 @@ public sealed partial class MainWindow : Window
         var progress = new Progress<int>(n => subtitle.Text = $"{n:N0} files checked");
         try
         {
-            var result = await Task.Run(() => new Scanner().Inspect(target, roots, source.Token, progress, useIndex));
+            var result = await Task.Run(() => new Scanner { TraceDependencies = true }.Inspect(target, roots, source.Token, progress, useIndex));
             if (!source.IsCancellationRequested) ShowScan(result, example);
             else if (job == source) Stopped("Scan cancelled");
         }
@@ -301,7 +301,13 @@ public sealed partial class MainWindow : Window
         }
         var table = Box(list, border: Line);
         table.ClipToBounds = true;
-        Body(Stack(18, Target(), summary, table));
+        if (scan.Trace is { Indirect: > 0 } links)
+        {
+            summary.Children.Add(Detail($"{Plural(links.Indirect, "more project")} may depend on it through other files.", Blue));
+            Body(Stack(18, Target(), Columns("*,12,Auto", summary, new Border(),
+                ActionButton("See connections", Connections, Arrow)), table));
+        }
+        else Body(Stack(18, Target(), summary, table));
         var health = scan.Issues.Count == 0;
         var status = Hint(ActionButton("", ShowDetails, flat: true), "See where Relink looked");
         status.Content = Row(8, Icon(health ? Check : Warning, health ? Green : Amber, 18),

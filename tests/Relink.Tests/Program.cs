@@ -74,6 +74,7 @@ internal static partial class Program
             TestFormats(root.FullName);
             TestBuilder(root.FullName);
             TestPackUpdates(root.FullName);
+            TestTrace(root.FullName);
         }
         finally { root.Delete(true); }
         var examples = Path.Combine(AppContext.BaseDirectory, "Examples");
@@ -462,6 +463,18 @@ internal static partial class Program
         Click("Try design example");
         AwaitScreen("Preview a practice move");
         Frame("Design");
+        Click("See connections");
+        Frame("Connections");
+        Check(controls.Any(t => t.Text == "Indirect connections") &&
+            controls.Any(t => t.Text == "Brief.md") && controls.Any(t => t.Text == "Gallery.html") &&
+            controls.Any(t => t.Text == "Badge.svg") && controls.Any(t => t.Text == "Tile.png"), "trace design dependencies");
+        Click("Show paths");
+        Frame("Connection paths");
+        Check(controls.Any(t => t.Text?.Contains("Practice") == true), "expand full project paths");
+        Click("Show direct");
+        Check(controls.Any(t => t.Text == "Direct connections") && !controls.Any(t => t.Text == "Brief.md"), "separate direct and indirect");
+        Click("Show indirect");
+        Click("Back to results");
         foreach (var format in new[] { "SVG", "glTF", "Wavefront OBJ", "Wavefront MTL" })
             Check(controls.Any(t => t.Text == format), "practice includes " + format);
         application.RequestedThemeVariant = ThemeVariant.Dark;

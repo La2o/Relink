@@ -27,6 +27,8 @@ public record ScanIssue(string Path, string Reason);
 public record Scan(string Target, bool Folder, string[] Roots, int Inspected,
     List<Finding> Findings, List<Finding> Outgoing, List<ScanIssue> Issues)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DependencyTrace? Trace { get; init; }
     [JsonIgnore] public int Reused { get; init; }
     [JsonIgnore] public Dictionary<string, string> ProjectHashes { get; init; } = new(Paths.Comparer);
     public int Projects => Findings.Select(f => f.Project).Distinct(Paths.Comparer).Count();
@@ -90,6 +92,23 @@ public static class Reports
         file.Write(bytes);
     }
 
+    public static void WriteTrace(TextWriter output, Scan scan)
+    {
+        var trace = scan.Trace ?? throw new ArgumentException("Run a scan with dependency tracing enabled.");
+        output.WriteLine($"Relink connections for {scan.Target}");
+        foreach (var root in scan.Roots) output.WriteLine($"Searched   {root}");
+        foreach (var issue in scan.Issues) output.WriteLine($"Could not fully check   {issue.Path}   {issue.Reason}");
+        trace.Write(output);
+    }
+
+    public static void SaveTrace(string path, Scan scan)
+    {
+        if (scan.Trace == null) throw new ArgumentException("No connections to export.");
+        using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
+        using var writer = new StreamWriter(file);
+        WriteTrace(writer, scan);
+    }
+
     public static void SaveSummary(string path, MigrationPlan plan)
     {
         using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
@@ -117,6 +136,11 @@ public static class Reports
                     Outcome.Missing => $"  Already missing   {c.Original.Asset}",
                     _ => $"  Check this yourself   {c.Original.Asset}  →  {c.AssetAfter}"
                 });
+        }
+        if (plan.Scan.Trace is { Indirect: > 0 } trace)
+        {
+            summary.WriteLine();
+            trace.Write(summary);
         }
     }
 }

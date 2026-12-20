@@ -71,10 +71,10 @@ try {
 Write-Output 'Blocked setup and uninstall with locked program files'
 Test-RelinkRemoval
 
-$prior = Join-Path $env:RUNNER_TEMP 'Relink-2.1.0.exe'
-Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v2.1.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
-if ((Get-FileHash -LiteralPath $prior).Hash -ne 'c260ea102e426b78f75cbc439a9f1f7c3573050eaaa2f31a9730e96f42e1e3c6') {
-    throw 'Wrong v2.1.0 installer checksum'
+$prior = Join-Path $env:RUNNER_TEMP 'Relink-2.2.0.exe'
+Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v2.2.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
+if ((Get-FileHash -LiteralPath $prior).Hash -ne '2bcf6808e773f947286facf44bbc2a343b7ff8c3ad05e6cfd3cbe9214be38697') {
+    throw 'Wrong v2.2.0 installer checksum'
 }
 Invoke-RelinkSetup $prior
 $trial = Join-Path $env:RUNNER_TEMP 'trial with spaces'
@@ -94,10 +94,10 @@ $saved = & "$dir\relink-cli.exe" --formats list --json | ConvertFrom-Json
 if ($LASTEXITCODE -or !$saved.repair -or $saved.pack.id -ne 'tiled-xml') { throw 'Lost installed format or permission' }
 & "$dir\relink-cli.exe" --formats remove tiled-xml --json | Out-Null
 if ($LASTEXITCODE) { throw 'Cannot remove prior pack' }
-# Add the second storyboard after verifying the previous version’s undo.
+# Add the new design examples after verifying the previous version’s undo.
 Copy-Item -Path "$dir\Examples\*" -Destination $trial -Recurse -Force
 $before = Get-RelinkSnapshot $trial
-Write-Output 'Upgraded from v2.1.0 and restored every original file'
+Write-Output 'Upgraded from v2.2.0 and restored every original file'
 foreach ($item in $owned) {
     if (-not (Test-Path -LiteralPath $item)) { throw "Missing installation item $item" }
 }
@@ -122,9 +122,24 @@ if ($LASTEXITCODE -or $plan.updates -ne 36 -or $plan.manual -ne 5 -or -not $plan
 if ($LASTEXITCODE -ne 1 -or (Get-RelinkSnapshot $trial) -cne $before) { throw 'Review required before moving' }
 $newId = Invoke-RelinkTrial $dir
 Test-RelinkUndo $zip $newId
+$tracePath = Join-Path $env:RUNNER_TEMP 'Connections.txt'
+$links = & "$dir\relink-cli.exe" "$trial\Assets\Artwork" --root $trial --trace --save $tracePath --json | ConvertFrom-Json
+if ($LASTEXITCODE -or $links.trace.indirect -ne 2 -or $links.trace.direct -ne 5 -or
+    $links.trace.routes[-1].depth -ne 3 -or !(Select-String -LiteralPath $tracePath -SimpleMatch 'Brief.md' -Quiet)) {
+    throw 'Connection report failed'
+}
+$upstream = Get-FileHash "$trial\Studio\Gallery.html","$trial\Studio\Brief.md"
+& "$dir\relink-cli.exe" @moveArgs --trace --apply 2>$null
+if ($LASTEXITCODE -ne 1 -or (Get-RelinkSnapshot $trial) -cne $before) { throw 'Trace must stay read-only' }
 $artArgs = @("$trial\Assets\Artwork", '--root', $trial, '--to', "$trial\Assets\Graphics")
 $art = & "$zip\relink-cli.exe" @artArgs --apply --json | ConvertFrom-Json
 if ($LASTEXITCODE -or $art.updates -ne 5 -or $art.projects.Count -ne 4 -or $art.manual -ne 0) { throw 'Design repair mismatch' }
+$afterLinks = & "$zip\relink-cli.exe" "$trial\Assets\Graphics" --root $trial --trace --json | ConvertFrom-Json
+if ($LASTEXITCODE -or $afterLinks.trace.indirect -ne 2) { throw 'Indirect links lost after move' }
+foreach ($project in $upstream) {
+    if ((Get-FileHash -LiteralPath $project.Path).Hash -ne $project.Hash) { throw 'Indirect project edited' }
+}
+Write-Output 'Verified indirect connections and unchanged upstream projects'
 Test-RelinkUndo $dir $art.id
 Write-Output 'Verified design move and byte-exact undo between ZIP and installer'
 $writing = & "$zip\relink-cli.exe" "$trial\Writing\Pictures" --root $trial --to "$trial\Writing\New pictures" --apply --json | ConvertFrom-Json
@@ -231,7 +246,7 @@ if ($LASTEXITCODE -or $copied.findings.Count -ne 3 -or $copied.outgoing.Count -o
 $healthy = & "$dir\relink-cli.exe" --health $projectCopy --json | ConvertFrom-Json
 if ($LASTEXITCODE -or !$healthy.ready -or $healthy.links.Count -ne 3) { throw 'Web health check failed' }
 $external = Join-Path $env:RUNNER_TEMP 'Old song.wav'
-Set-Content -LiteralPath $external -Value 'Relink health check fixture 2.1.0' -Encoding utf8
+Set-Content -LiteralPath $external -Value 'Relink health check fixture 2.2.0' -Encoding utf8
 Copy-Item -LiteralPath $external -Destination $projectCopy
 Set-Content -LiteralPath "$projectCopy\Show.m3u8" -Value $external -Encoding utf8
 $healthBefore = Get-RelinkSnapshot $projectCopy
@@ -323,7 +338,7 @@ if ($LASTEXITCODE) { throw 'Could not reset the search index' }
 $indexed = & "$dir\relink-cli.exe" @moveArgs --index --json | ConvertFrom-Json
 if ($LASTEXITCODE -or $indexed.updates -ne 36) { throw 'Could not create index' }
 $repeat = & "$zip\relink-cli.exe" "$trial\Assets\Music" --root $trial --index
-if ($LASTEXITCODE -or $repeat -notcontains 'Reused links from 36 unchanged files.') { throw 'Could not reuse index' }
+if ($LASTEXITCODE -or $repeat -notcontains 'Reused links from 38 unchanged files.') { throw 'Could not reuse index' }
 & "$zip\relink-cli.exe" --clear-index
 if ($LASTEXITCODE -or (Test-Path "$profileDir\links-v1.bin")) { throw 'Could not clear index' }
 Test-RelinkStartup $dir

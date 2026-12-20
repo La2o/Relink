@@ -85,6 +85,8 @@ public sealed partial class MainWindow
         foreach (var root in scan.Roots) details.Children.Add(Detail(DisplayPath(root), Ink));
         details.Children.Add(Detail("A project can use the same file in several places. Relink counts each saved location once per project and type of link."));
         details.Children.Add(Detail("Relink can miss files on the web, files in other folders and projects it can’t read. Open rows marked “Check” for details."));
+        if (scan.Trace is { Direct: > 0 })
+            details.Children.Add(ActionButton("See connections", Connections, Arrow));
         if (scan.Issues.Count > 0)
             details.Children.Add(Heading($"Couldn’t fully check {Plural(scan.Issues.Count, "item")}", 18));
         foreach (var issue in scan.Issues)
@@ -166,6 +168,8 @@ public sealed partial class MainWindow
                     ? "Relink can’t fix these links automatically. Check them in the apps below before moving anything yourself."
                     : "These links should still work. Relink only moves files when it has links to fix. You can make this move yourself.", Ink));
             changes.Children.Add(Heading(plan.EditableProjects > 0 ? $"Relink can fix links in {Plural(plan.EditableProjects, "project")}" : "Projects to check", 18));
+            if (scan.Trace is { Indirect: > 0 } links)
+                changes.Children.Add(Detail($"Check {Plural(links.Indirect, "other project")} after the move. They use these files through another project. You can find the connections in the saved summary.", Blue));
             if (plan.Manual > 0 || scan.Issues.Count > 0)
                 changes.Children.Add(Detail(ManualNote(plan.Manual, scan.Issues.Count), Amber));
             WarnGltf(changes, plan.Changes);
