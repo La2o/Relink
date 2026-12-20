@@ -91,8 +91,18 @@ with tempfile.TemporaryDirectory(prefix="Relink-package-") as temp:
         run("--formats", "allow-repair", "storyboard")
         assert run("--formats", "export", "storyboard", exported) == created
         assert exported.read_bytes() == pack.read_bytes()
+        credits = practice / "Builder/Credits.storyboard"
+        combined = run("--formats", "discover", sample, credits)
+        assert combined["projects"] == 2 and len(combined["fields"]) == 4
+        proposed = work / "Version two.relink"
+        run("--formats", "create", sample, "Film", proposed, "shots/*/sound", "credits/music", "--sample", credits)
+        changes = run("--formats", "update", proposed)
+        assert changes["changed"] and changes["current"]["repair"] and changes["addedFields"] == ["credits/music"]
+        assert not run("--formats", "update", proposed, "--confirm", changes["confirmation"])[0]["repair"]
+        run("--formats", "allow-repair", "storyboard")
+        print("Verified multi-project discovery and reviewed update", flush=True)
         story = run(practice / "Assets/Music", "--root", sample.parent, "--to", practice / "Assets/Songs", "--apply")
-        assert story["updates"] == 2 and "Songs/Dawn.wav" in sample.read_text()
+        assert story["updates"] == 3 and "Songs/Keys.wav" in credits.read_text() and "Songs/Dawn.wav" in sample.read_text()
         run("--formats", "remove", "storyboard")
         run("--undo", story["id"])
         assert all(p.read_bytes() == data for p, data in originals.items())

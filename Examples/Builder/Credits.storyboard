@@ -1,0 +1,7 @@
+{
+  "title": "End of the film",
+  "shots": [
+    { "picture": "../Assets/Artwork/Tile.png", "caption": "The end" }
+  ],
+  "credits": { "music": "../Assets/Music/Keys.wav" }
+}

@@ -73,6 +73,7 @@ internal static partial class Program
             TestOffice(root.FullName);
             TestFormats(root.FullName);
             TestBuilder(root.FullName);
+            TestPackUpdates(root.FullName);
         }
         finally { root.Delete(true); }
         var examples = Path.Combine(AppContext.BaseDirectory, "Examples");
@@ -361,22 +362,42 @@ internal static partial class Program
         Frame("Formats");
         Click("Create a pack");
         Frame("Builder");
-        Click("Use practice project");
+        Click("Use practice projects");
         AwaitScreen("Review pack");
         Check(!controls.Single(t => t.Text == "Review pack").IsEffectivelyEnabled, "builder starts without any selected fields");
         Click("shots → each item → picture");
         Click("shots → each item → sound");
         Frame("Choose fields");
-        Check(controls.Any(t => t.Text == "2 selected   ·   4 matching paths"), "builder groups repeated fields");
+        Check(controls.Any(t => t.Text == "3 paths   ·   2 of 2 projects") &&
+            controls.Any(t => t.Text == "1 path   ·   1 of 2 projects"), "show common and optional fields");
+        Check(controls.Any(t => t.Text == "2 selected   ·   5 matching paths"), "builder groups repeated fields");
         Click("Review pack");
         Check(controls.Any(t => t.Text == "Save a copy") && FormatStore.Current.List().Length == 0, "review pack before saving");
         Click("Edit choices");
-        Check(controls.Any(t => t.Text == "2 selected   ·   4 matching paths"), "return to selected fields");
+        Check(controls.Any(t => t.Text == "2 selected   ·   5 matching paths"), "return to selected fields");
         Click("Review pack");
         Click("Add for scanning");
         var created = FormatStore.Current.List().Single();
         Check(!created.Repair && created.Pack.Paths.SequenceEqual(["shots/*/picture", "shots/*/sound"]),
             "builder installs selected fields scan only");
+        Click("Manage");
+        Click("Allow repairs");
+        Click("Create a pack");
+        Click("Use practice projects");
+        AwaitScreen("Review pack");
+        Click("cover");
+        Click("shots → each item → sound");
+        Click("Review pack");
+        Click("Review changes");
+        Frame("Update pack");
+        Check(controls.Any(t => t.Text == "New fields to check") &&
+            controls.Any(t => t.Text == "Fields that will stop being checked") &&
+            FormatStore.Current.List().Single().Repair, "show update without changing settings");
+        Click("Back");
+        Click("Review changes");
+        Click("Replace for scanning");
+        var replaced = FormatStore.Current.List().Single();
+        Check(!replaced.Repair && replaced.Pack.Paths.SequenceEqual(["cover", "shots/*/sound"]), "pack updated scan only");
         Click("Manage");
         Click("Remove pack");
         Click("View Tiled JSON");

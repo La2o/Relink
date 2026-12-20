@@ -26,37 +26,47 @@ public sealed partial class MainWindow
     void StartBuilder()
     {
         Subheader("Create a pack", ManageFormats);
-        var panel = Stack(16, Heading("Start with one project"),
-            Detail("Relink can learn where a project keeps its file links. Pick a small example with links you recognize. Your project stays unchanged."));
+        var panel = Stack(16, Heading("Choose a few examples"),
+            Detail("Choose up to 12 projects of the same type. More examples help Relink spot links that only appear in some projects. Your files stay unchanged."));
         panel.Children.AddRange([
-            Box(Stack(10, Heading("Use your own project", 17),
-                Detail("Choose a JSON or XML project with its own file extension. Relink looks for paths like Pictures/Logo.png. Built-in project types already have rules."),
-                ActionButton("Choose a project", () => ReadSample(), Ui.File, true)), pad: new(20, 18), border: Line),
-            Box(Stack(10, Heading("Practice with a storyboard", 17),
-                Detail("Try a short film with two scenes. Select the pictures and sound files, then review the pack before saving it."),
-                ActionButton("Use practice project", () => ReadSample(Path.Combine(exampleRoot, "Builder", "Trailer.storyboard")), Arrow)),
+            Box(Stack(10, Heading("Use your own projects", 17),
+                Detail("Pick JSON or XML projects with the same file extension. Relink looks for paths like Pictures/Logo.png. Built-in project types already have rules."),
+                ActionButton("Choose projects", () => ReadSample(), Ui.File, true)), pad: new(20, 18), border: Line),
+            Box(Stack(10, Heading("Practice with two storyboards", 17),
+                Detail("Compare a trailer with its closing credits. Look for the music that only appears in the credits."),
+                ActionButton("Use practice projects", () => ReadSample([Path.Combine(exampleRoot, "Builder", "Trailer.storyboard"),
+                    Path.Combine(exampleRoot, "Builder", "Credits.storyboard")]), Arrow)),
                 pad: new(20, 18), border: Line)]);
         Body(panel);
-        Footer(Detail("Your sample stays on this computer."), ActionButton("Cancel", ManageFormats));
+        Footer(Detail("Your samples stay on this computer."), ActionButton("Cancel", ManageFormats));
 
-        async void ReadSample(string? path = null)
+        async void ReadSample(string[]? paths = null)
         {
             try
             {
-                path ??= await Browse(false, "Choose a sample JSON or XML project");
-                if (path == null) return;
+                if (paths == null)
+                {
+                    var files = await StorageProvider.OpenFilePickerAsync(new() {
+                        Title = "Choose up to 12 projects of the same type", AllowMultiple = true });
+                    if (files.Count == 0) return;
+                    paths = files.Select(f => f.TryGetLocalPath()
+                        ?? throw new IOException("Choose projects stored on this computer.")).ToArray();
+                }
                 Message("Looking for possible links…", true);
                 panel.IsEnabled = false;
-                var sample = await Task.Run(() => FormatDiscovery.Inspect(path));
+                var sample = await Task.Run(() => FormatDiscovery.InspectMany(paths));
                 if (panel.Parent == null || !panel.IsEffectivelyVisible) return;
                 if (sample.Fields.Length == 0)
                     Message("No likely file links found. Try a sample with relative paths and file extensions.");
-                else ChooseFields(sample, Path.GetFileName(path));
+                else ChooseFields(sample, sample.Projects == 1 ? Path.GetFileName(paths[0]) : $"{sample.Projects} projects");
             }
             catch (Exception e) { if (panel.IsEffectivelyVisible) Message(e.Message); }
             finally { panel.IsEnabled = true; }
         }
     }
+
+    static string DescribeField(string field) => string.Join(" → ", field.Split('/').Select(part =>
+        part == "*" ? "each item" : part.StartsWith('@') ? part[1..] + " (attribute)" : part));
 
     void ChooseFields(FormatDiscovery sample, string file, string? title = null, HashSet<string>? choices = null)
     {
@@ -86,7 +96,7 @@ public sealed partial class MainWindow
             Detail("Select only fields that always point to files. Each choice applies to all matching entries in projects of this type."));
         foreach (var field in sample.Fields)
         {
-            var label = string.Join(" → ", field.Field.Split('/').Select(part => part == "*" ? "each item" : part.TrimStart('@')));
+            var label = DescribeField(field.Field);
             var toggle = Hint(new CheckBox { IsChecked = selection.Contains(field.Field), Content = Detail(label, Ink) }, field.Field);
             toggle.IsCheckedChanged += (_, _) =>
             {
@@ -94,7 +104,9 @@ public sealed partial class MainWindow
                 else selection.Remove(field.Field);
                 RefreshSelection();
             };
-            var examples = Stack(4, Columns("*,Auto", toggle, Tag(field.Count == 1 ? "1 path" : $"{field.Count} paths")));
+            var count = field.Count == 1 ? "1 path" : $"{field.Count} paths";
+            var coverage = sample.Projects == 1 ? count : $"{count}   ·   {field.Projects} of {sample.Projects} projects";
+            var examples = Stack(4, Columns("*,Auto", toggle, Tag(coverage)));
             foreach (var value in field.Examples) examples.Children.Add(Location(value));
             if (field.Count > field.Examples.Length) examples.Children.Add(Detail("Showing sample paths only."));
             panel.Children.Add(Box(examples, pad: new(16, 10), border: Line));

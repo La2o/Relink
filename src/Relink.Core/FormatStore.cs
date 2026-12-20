@@ -42,6 +42,16 @@ public sealed record FormatPack(int Version, string Id, string Name, string[] Ex
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record InstalledFormat(FormatPack Pack, bool Repair);
 
+public sealed record FormatUpdate(InstalledFormat Current, FormatPack Proposed, string Confirmation)
+{
+    public string[] AddedFields => Proposed.Paths.Except(Current.Pack.Paths).ToArray();
+    public string[] RemovedFields => Current.Pack.Paths.Except(Proposed.Paths).ToArray();
+    public string[] AddedExtensions => Proposed.Extensions.Except(Current.Pack.Extensions).ToArray();
+    public string[] RemovedExtensions => Current.Pack.Extensions.Except(Proposed.Extensions).ToArray();
+    public bool Changed => Current.Pack.Name != Proposed.Name || Current.Pack.Syntax != Proposed.Syntax ||
+        AddedFields.Length + RemovedFields.Length + AddedExtensions.Length + RemovedExtensions.Length > 0;
+}
+
 [JsonSerializable(typeof(FormatPack))]
 [JsonSerializable(typeof(InstalledFormat[]))]
 internal partial class PackJson : JsonSerializerContext;
@@ -126,6 +136,32 @@ public sealed class FormatStore(string directory)
         catch (Exception e) when (e is JsonException or InvalidDataException)
         { throw new InvalidDataException($"Check your saved formats in {file}. {e.Message}", e); }
     }
+
+    public FormatUpdate? Compare(FormatPack pack) => Compare(List(), pack);
+
+    static FormatUpdate? Compare(InstalledFormat[] all, FormatPack pack)
+    {
+        pack.Validate();
+        int index = Array.FindIndex(all, x => x.Pack.Id == pack.Id);
+        if (index < 0) return null;
+        var current = all[index];
+        var next = new InstalledFormat(pack, false);
+        var proposed = (InstalledFormat[])all.Clone();
+        proposed[index] = next;
+        Validate(proposed);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes([current, next], Json.InstalledFormatArray);
+        return new(current, pack, MigrationFiles.Hash(bytes)[..16]);
+    }
+
+    public InstalledFormat[] Update(FormatPack pack, string confirmation) => Change(all =>
+    {
+        // Recheck the exact installed rules and permission while holding the registry lock.
+        var review = Compare(all, pack);
+        if (review == null || review.Confirmation != confirmation)
+            throw new IOException("The pack or its settings changed. Review the update again.");
+        if (!review.Changed) throw new InvalidDataException("This pack is already up to date.");
+        return all.Select(item => item.Pack.Id == pack.Id ? new InstalledFormat(pack, false) : item).ToArray();
+    });
 
     public InstalledFormat[] Install(FormatPack pack) => Change(all => [.. all, new(pack, false)]);
     public InstalledFormat[] SetRepair(FormatPack pack, bool enabled) => Edit(pack, enabled);

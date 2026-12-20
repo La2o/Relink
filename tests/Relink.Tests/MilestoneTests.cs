@@ -6,7 +6,7 @@ internal static partial class Program
     static void TestMilestone(string root)
     {
         var updates = new Updates(Path.Combine(root, "preferences"));
-        Check(Updates.Current == "v2.1.0" && !updates.Enabled && !updates.Due, "version and opt-in defaults");
+        Check(Updates.Current == "v2.2.0" && !updates.Enabled && !updates.Due, "version and opt-in defaults");
         updates.SetEnabled(true);
         Check(updates.Enabled && !updates.Due, "no repeated daily update requests");
         File.SetLastWriteTimeUtc(Path.Combine(root, "preferences", "updates.enabled"), DateTime.UtcNow.AddDays(-2));
@@ -26,14 +26,14 @@ internal static partial class Program
         string Tag(string version) => release.Replace("v1.0.0-rc.2", version);
         string feed = "[" + string.Join(",", release, Tag("v1.0.0-rc.10"), Tag("v9.0.0").Replace("false", "true"),
             Tag("v8.0.0").Replace("uploaded", "pending"), Tag("v7.0.0").Replace("SHA256SUMS.txt", "notes"),
-            Tag("v2.1.0/../fake"), Tag("v1.0.0-rc.1")) + "]";
+            Tag("v2.2.0/../fake"), Tag("v1.0.0-rc.1")) + "]";
         Check(Updates.FindNewer("v1.0.0-rc.1", feed) == "v1.0.0-rc.10", "release metadata, numeric version order and valid assets");
         Check(Updates.FindNewer("v1.0.0-rc.1", "[" + release + "," + Tag("v1.0.0") + "]") == "v1.0.0",
             "stable version supersedes release candidate");
         Check(Updates.FindNewer("v1.0.0", feed) == null, "skip old releases");
-        var previews = Tag("v2.2.0-rc.2") + "," + Tag("v1.2.0").Replace("\"prerelease\":false", "\"prerelease\":true");
+        var previews = Tag("v2.3.0-rc.2") + "," + Tag("v1.2.0").Replace("\"prerelease\":false", "\"prerelease\":true");
         Check(Updates.FindNewer(Updates.Current, "[" + previews + "]") == null, "stable builds ignore previews");
-        Check(Updates.FindNewer(Updates.Current, "[" + previews + "," + Tag("v2.1.1") + "]") == "v2.1.1",
+        Check(Updates.FindNewer(Updates.Current, "[" + previews + "," + Tag("v2.2.1") + "]") == "v2.2.1",
             "select latest complete stable download");
         Reject<InvalidDataException>(() => Updates.FindNewer(Updates.Current, "[]"), "empty feed is inconclusive");
         foreach (var (platform, missing) in new[] {
@@ -41,8 +41,8 @@ internal static partial class Program
             ("osx-x64", "Relink-macOS-x64.dmg"), ("linux-x64", "Relink-Linux-x64.deb"),
             ("linux-x64", "Relink-Linux-x64.AppImage") })
         {
-            var partial = "[" + Tag("v2.1.1") + "," + Tag("v2.1.2").Replace(missing, "other") + "]";
-            Check(Updates.FindNewer(Updates.Current, partial, platform) == "v2.1.1", $"skip update missing {missing}");
+            var partial = "[" + Tag("v2.2.1") + "," + Tag("v2.2.2").Replace(missing, "other") + "]";
+            Check(Updates.FindNewer(Updates.Current, partial, platform) == "v2.2.1", $"skip update missing {missing}");
         }
         Check(Path.IsPathFullyQualified(Paths.DataFolder) && new Migrations().HistoryDirectory ==
             Path.Combine(Paths.DataFolder, "History"), "persistent user history for this platform");

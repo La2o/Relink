@@ -5,18 +5,18 @@ A **format pack** is a small text file that tells Relink which parts of a projec
 ## Build a pack from a sample
 
 1. Open **Supported files → Manage formats → Create a pack**.
-2. Choose **Use practice project** or **Choose a project**. A good sample is a small JSON or XML file with its own extension, such as `.storyboard`. Built-in extensions such as `.json` are already assigned.
-3. Look at the examples under each checkbox. In the practice project, choose **shots → each item → picture** and **shots → each item → sound** to include four paths across two scenes. Leave **cover** unchecked if you want to skip the cover.
+2. Choose **Use practice projects** or **Choose projects**. Pick 1–12 JSON or XML files with the same file extension, such as `.storyboard`. Keep the samples in the same format. Built-in extensions such as `.json` are already assigned.
+3. Look at the examples under each checkbox. In the practice projects, choose **shots → each item → picture** and **shots → each item → sound** to include five paths. Choose **credits → music** to include the closing music too. Leave **cover** unchecked if you want to skip the cover.
 4. Enter a pack name and choose **Review pack**. You can **Test on a project** to check the rules against a second file. **Edit choices** takes you back.
 5. Choose **Add for scanning** to install locally or **Save a copy** to write a new `.relink` file. Saving alone leaves the pack uninstalled. To share a pack later, open **Manage → Save a copy**.
 
-The builder only reads the sample you choose. It looks for relative filenames with extensions, including missing files. It never checks whether those paths exist. The number beside a field counts occurrences. Up to three different examples are shown.
+The builder only reads the samples you choose. It looks for relative filenames with extensions, including missing files. It never checks whether those paths exist. The number beside a field counts occurrences and shows how many projects use the field. An optional field can appear in just one project. Repeated selections of the same path count as one sample. Up to three different examples are shown.
 
-A suggestion is a guess. A caption like `Intro.png` can look like a file. **Choose a field only if every entry should point to a file.** Rules apply to future projects with the same extension, including entries without a file extension. The builder skips fields that mix likely paths with ordinary text in the sample. It may miss unusual filenames, deeply nested fields or paths that are absent from your sample.
+A suggestion is a guess. A caption like `Intro.png` can look like a file. **Choose a field only if every entry should point to a file.** Rules apply to future projects with the same extension, including entries without a file extension. The builder skips fields that mix likely paths with ordinary text across the samples. It may miss unusual filenames, deeply nested fields or paths that are absent from your sample.
 
 A shared pack includes the name, ID, extension, syntax and field names. Check these for private information. The sample values and repair permission stay out of the pack. Use a new filename when saving. Existing files are kept.
 
-Choose a smaller sample if there are more than 64 suggestions, 512 different candidate fields or 20,000 candidate strings. Pick up to 32 fields per pack. For additional extensions or custom rules, [make a pack by hand](#make-a-pack).
+Use up to 16 MiB and 20,000 candidate strings per project, with 64 MiB total. Choose fewer samples if there are more than 64 suggestions or 512 different candidate fields. Pick up to 32 fields per pack. For additional extensions or custom rules, [make a pack by hand](#make-a-pack).
 
 ## Try one first
 
@@ -25,7 +25,15 @@ Choose a smaller sample if there are more than 64 suggestions, 512 different can
 3. Choose **Add for scanning**. Relink will look for these links the next time you scan. For the included packs, **Try map example** works on a fresh copy of the sample files.
 4. If you trust the pack and the paths look right, choose **Manage → Allow repairs**. Close the project in its editor, keep a backup and review the move preview. After moving, open the project in its editor to check it.
 
-**Manage → Switch to scan only** turns repairs off. **Remove pack** stops future scans with that pack. You can still undo previous repairs. To replace a pack, remove it and add the new version. Packs and permissions are saved per user on this computer.
+**Manage → Switch to scan only** turns repairs off. **Remove pack** stops future scans with that pack. You can still undo previous repairs. Packs and permissions are saved per user on this computer.
+
+## Update an installed pack
+
+1. Open **Manage formats → Open a .relink file**, or build a new version from samples. Relink recognizes a replacement by its pack ID. The builder uses the extension without its dot.
+2. Choose **Review changes**. Check the name, project types, new fields and fields that will stop being checked. Use **Save current copy** to keep the old rules for later.
+3. Choose **Keep current pack** to cancel or **Replace for scanning** to update. Replacing a pack turns off repairs for that pack. Test it on a project before using **Manage → Allow repairs** again.
+
+Updating does not edit projects or remove undo history. To switch back, open your saved copy and review the replacement. Opening the same rules again keeps existing permissions. A pack cannot take over another pack’s extension or a built-in type.
 
 ## What the included packs cover
 
@@ -94,6 +102,17 @@ relink-cli --formats check New.relink Examples/Builder/Trailer.storyboard
 relink-cli --formats install New.relink
 relink-cli --formats export storyboard Shared.relink
 ```
+
+To discover links across both practice projects and update the pack installed above, run the following commands. The update command previews the differences. Replace `CODE` with the confirmation shown in your own preview only after reviewing the changes.
+
+```text
+relink-cli --formats discover Examples/Builder/Trailer.storyboard Examples/Builder/Credits.storyboard
+relink-cli --formats create Examples/Builder/Trailer.storyboard "My storyboard" Updated.relink "shots/*/picture" "shots/*/sound" "credits/music" --sample Examples/Builder/Credits.storyboard
+relink-cli --formats update Updated.relink
+relink-cli --formats update Updated.relink --confirm CODE
+```
+
+For more examples, list all additional projects after one `--sample` option. If the installed pack, repair permission or proposed rules change, preview again.
 
 The builder uses the lowercase extension without the dot as the ID. Discovery includes sample values in its output. Keep that output private if your project contains sensitive paths.
 

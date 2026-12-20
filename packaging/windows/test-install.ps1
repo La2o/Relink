@@ -71,10 +71,10 @@ try {
 Write-Output 'Blocked setup and uninstall with locked program files'
 Test-RelinkRemoval
 
-$prior = Join-Path $env:RUNNER_TEMP 'Relink-2.0.0.exe'
-Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v2.0.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
-if ((Get-FileHash -LiteralPath $prior).Hash -ne '6cd568a98faa40193f133f1b20ec6952a5a1b5261eed944854375980bb6712ec') {
-    throw 'Wrong v2.0.0 installer checksum'
+$prior = Join-Path $env:RUNNER_TEMP 'Relink-2.1.0.exe'
+Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v2.1.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
+if ((Get-FileHash -LiteralPath $prior).Hash -ne 'c260ea102e426b78f75cbc439a9f1f7c3573050eaaa2f31a9730e96f42e1e3c6') {
+    throw 'Wrong v2.1.0 installer checksum'
 }
 Invoke-RelinkSetup $prior
 $trial = Join-Path $env:RUNNER_TEMP 'trial with spaces'
@@ -94,10 +94,10 @@ $saved = & "$dir\relink-cli.exe" --formats list --json | ConvertFrom-Json
 if ($LASTEXITCODE -or !$saved.repair -or $saved.pack.id -ne 'tiled-xml') { throw 'Lost installed format or permission' }
 & "$dir\relink-cli.exe" --formats remove tiled-xml --json | Out-Null
 if ($LASTEXITCODE) { throw 'Cannot remove prior pack' }
-# Add the new storyboard sample after verifying the previous version’s undo.
+# Add the second storyboard after verifying the previous version’s undo.
 Copy-Item -Path "$dir\Examples\*" -Destination $trial -Recurse -Force
 $before = Get-RelinkSnapshot $trial
-Write-Output 'Upgraded from v2.0.0 and restored every original file'
+Write-Output 'Upgraded from v2.1.0 and restored every original file'
 foreach ($item in $owned) {
     if (-not (Test-Path -LiteralPath $item)) { throw "Missing installation item $item" }
 }
@@ -177,8 +177,21 @@ if ($LASTEXITCODE -or $installedPack.repair -ne $false) { throw 'Builder should 
 if ($LASTEXITCODE) { throw 'Permission failed' }
 & "$zip\relink-cli.exe" --formats export storyboard $copyFile --json | Out-Null
 if ($LASTEXITCODE -or (Get-FileHash $packFile).Hash -ne (Get-FileHash $copyFile).Hash) { throw 'Export mismatch' }
+$credits = "$trial\Builder\Credits.storyboard"
+$candidate = Join-Path $env:RUNNER_TEMP 'Updated board.relink'
+$combined = & "$zip\relink-cli.exe" --formats discover $sample $credits --json | ConvertFrom-Json
+if ($LASTEXITCODE -or $combined.projects -ne 2 -or $combined.fields.Count -ne 4) { throw 'Combined discovery failed' }
+& "$dir\relink-cli.exe" --formats create $sample 'Film' $candidate 'shots/*/sound' 'credits/music' --sample $credits --json | Out-Null
+if ($LASTEXITCODE) { throw 'Multi-project creation failed' }
+$diff = & "$zip\relink-cli.exe" --formats update $candidate --json | ConvertFrom-Json
+if ($LASTEXITCODE -or !$diff.changed -or !$diff.current.repair -or $diff.addedFields[0] -ne 'credits/music') { throw 'Update preview failed' }
+$updated = & "$dir\relink-cli.exe" --formats update $candidate --confirm $diff.confirmation --json | ConvertFrom-Json
+if ($LASTEXITCODE -or $updated.repair -ne $false) { throw 'Update did not reset repairs' }
+& "$zip\relink-cli.exe" --formats allow-repair storyboard --json | Out-Null
+if ($LASTEXITCODE) { throw 'Re-enable repairs failed' }
+Write-Output 'Verified multi-project discovery and reviewed update'
 $scene = & "$dir\relink-cli.exe" "$trial\Assets\Music" --root "$trial\Builder" --to "$trial\Assets\Songs" --apply --json | ConvertFrom-Json
-if ($LASTEXITCODE -or $scene.updates -ne 2) { throw 'Builder move failed' }
+if ($LASTEXITCODE -or $scene.updates -ne 3) { throw 'Builder move failed' }
 & "$dir\relink-cli.exe" --formats remove storyboard --json | Out-Null
 if ($LASTEXITCODE) { throw 'Cannot remove storyboard pack' }
 Test-RelinkUndo $zip $scene.id
@@ -218,7 +231,7 @@ if ($LASTEXITCODE -or $copied.findings.Count -ne 3 -or $copied.outgoing.Count -o
 $healthy = & "$dir\relink-cli.exe" --health $projectCopy --json | ConvertFrom-Json
 if ($LASTEXITCODE -or !$healthy.ready -or $healthy.links.Count -ne 3) { throw 'Web health check failed' }
 $external = Join-Path $env:RUNNER_TEMP 'Old song.wav'
-Set-Content -LiteralPath $external -Value 'Relink health check fixture 2.0.0' -Encoding utf8
+Set-Content -LiteralPath $external -Value 'Relink health check fixture 2.1.0' -Encoding utf8
 Copy-Item -LiteralPath $external -Destination $projectCopy
 Set-Content -LiteralPath "$projectCopy\Show.m3u8" -Value $external -Encoding utf8
 $healthBefore = Get-RelinkSnapshot $projectCopy
