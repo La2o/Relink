@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Relink.Core;
 
-internal sealed class Photoshop() : AdobeProject("Photoshop", ".psd", ".psb")
+internal sealed class Photoshop() : ReviewProject("Photoshop", ".psd", ".psb")
 {
     // PSB uses eight-byte lengths for selected additional layer information.
     static bool Wide(string tag) => tag is "LMsk" or "Lr16" or "Lr32" or "Layr" or "Mtrn" or "Mt16" or "Mt32"

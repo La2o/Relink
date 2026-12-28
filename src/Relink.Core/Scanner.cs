@@ -112,7 +112,7 @@ public class Scanner(params IProjectReader[] readers)
                                 if (issues.Count == 0 || issues[^1].Path != item.FullName)
                                 {
                                     if (DocumentPaths.Handles(link)) issues.Add(new(item.FullName, DocumentPaths.Warning(link)));
-                                    else if (reader is AdobeProject or OfficeProject)
+                                    else if (reader is ReviewProject or OfficeProject)
                                         issues.Add(new(item.FullName, $"Check this path in {reader.Format}. It may belong to another computer."));
                                 }
                                 continue;
@@ -129,7 +129,7 @@ public class Scanner(params IProjectReader[] readers)
                         }
                         if (key != null && cached == null && unique.Count <= 20000)
                             cache!.Remember(key, unique.ToArray());
-                        if (affected && reader is not (Blender or AdobeProject or FormatReader { Repair: false }) &&
+                        if (affected && reader is not (Blender or ReviewProject or FormatReader { Repair: false }) &&
                             (reader is not OfficeProject || unique.Any(link => !link.Uncertain)))
                         {
                             file.Position = 0;
@@ -165,7 +165,7 @@ public class Scanner(params IProjectReader[] readers)
         file.Position = 0;
         // Read only metadata in large creative projects. Skipped image and video
         // blocks do not count towards the budget. Every actual read still does.
-        if (reader is AdobeProject or OfficeProject) return new LimitedStream(file, 64L * 1024 * 1024, token, seekable: true);
+        if (reader is ReviewProject or OfficeProject) return new LimitedStream(file, 64L * 1024 * 1024, token, seekable: true);
         Stream data = file;
         if (reader is Premiere or Ableton or Blender)
         {

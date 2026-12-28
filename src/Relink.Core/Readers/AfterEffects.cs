@@ -29,7 +29,7 @@ internal sealed class ProjectBytes(Stream input, bool little = false)
     }
 }
 
-internal sealed class AfterEffects() : AdobeProject("After Effects", ".aep", ".aepx")
+internal sealed class AfterEffects() : ReviewProject("After Effects", ".aep", ".aepx")
 {
     public override IEnumerable<Reference> Read(Stream input)
     {
