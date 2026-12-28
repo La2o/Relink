@@ -241,7 +241,7 @@ Undo works even after you close Relink. If you’ve changed the files since the 
 
 ## More help
 
-[File types and limits](docs/Details.md) · [Command line](docs/Details.md#command-line) · [Build and test](docs/Details.md#build-and-test) · [Contribute](CONTRIBUTING.md)
+[File types and limits](docs/Details.md) · [Command line](docs/Details.md#command-line) · [Build and test](docs/Details.md#build-and-test) · [Contribute](CONTRIBUTING.md) · [Roadmap](https://github.com/La2o/Relink/blob/main/ROADMAP.md)
 
 ## Licensing and support
 
