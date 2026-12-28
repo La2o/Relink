@@ -20,9 +20,8 @@ internal static class ArtUrl
     }
 }
 
-internal sealed class Svg() : MediaXml("SVG", ".svg", "svg")
+internal sealed class Svg() : MediaXml("SVG", ".svg", "svg", "http://www.w3.org/2000/svg")
 {
-    internal static readonly XNamespace Namespace = "http://www.w3.org/2000/svg";
     static readonly XNamespace Xlink = "http://www.w3.org/1999/xlink";
 
     protected override IEnumerable<(Reference, XObject)> Select(XElement top)

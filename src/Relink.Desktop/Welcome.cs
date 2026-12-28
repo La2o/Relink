@@ -230,10 +230,12 @@ public sealed partial class MainWindow
                 Detail("Premiere Pro (.prproj), Kdenlive (.kdenlive), Shotcut (.mlt) and OBS Studio scene collections (.json)."),
                 Detail("For Final Cut Pro, export XML (.fcpxml) first. Relink checks that export. Your Final Cut library stays unchanged.")), pad: new(20, 16), border: Line),
             Box(Stack(8, Heading("Music and audio", 17),
-                Detail("Audition (.sesx), Ableton Live (.als), REAPER (.rpp), SFZ instruments (.sfz) and playlists (.m3u and .m3u8)."),
+                Detail("Audition (.sesx), Ableton Live (.als), REAPER (.rpp), SFZ instruments (.sfz) and playlists (.m3u, .m3u8 and .xspf)."),
+                Detail("Relink can also spot samples used by FL Studio (.flp). Fix these in FL Studio."),
                 Detail("If an SFZ instrument uses macros or includes other files, check it in your sampler.")), pad: new(20, 16), border: Line),
             Box(Stack(8, Heading("Design, web and 3D", 17),
                 Detail("SVG drawings (.svg), glTF 2.0 models (.gltf), Wavefront models (.obj) and materials (.mtl). Relink checks linked images, textures, materials and external model data."),
+                Detail("DXF drawings (.dxf). Relink checks linked images, PDF, DWF and DGN underlays and external drawings."),
                 Detail("HTML pages and CSS files. Relink can also spot possible links in Blender (.blend). Fix these in Blender.")), pad: new(20, 16), border: Line),
             Detail("Only supported local links are checked. Review skipped items and open your project after a repair.")));
         Footer(ActionButton("Back to start", Welcome, Back, flat: true), Row(8,

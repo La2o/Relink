@@ -5,7 +5,7 @@ namespace Relink.Core;
 
 // Scan and edit through the same node selections. Keep the original XML around
 // for byte-preserving edits, including the bare DOCTYPE used by SESX and FCPXML.
-internal abstract class MediaXml(string format, string extension, string root) : IProjectReader
+internal abstract class MediaXml(string format, string extension, string root, string? ns = null) : IProjectReader
 {
     public string Format => format;
     public string[] Extensions => [extension];
@@ -21,8 +21,7 @@ internal abstract class MediaXml(string format, string extension, string root) :
 
     internal IEnumerable<(Reference, XObject)> Fields(XDocument doc)
     {
-        if (doc.Root is not { } top || top.Name != root &&
-            !(this is Svg && top.Name == Svg.Namespace + "svg"))
+        if (doc.Root is not { } top || top.Name != root && (ns == null || top.Name != XName.Get(root, ns)))
             throw new InvalidDataException($"Expected a {Format} project.");
         if (top.DescendantsAndSelf().Attributes(XNamespace.Xml + "base").Any())
             throw new InvalidDataException("Projects with custom XML base addresses need manual review.");

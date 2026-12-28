@@ -10,7 +10,7 @@ public abstract class TextProject : IProjectReader
     internal abstract IEnumerable<Location> Locate(string text);
     internal virtual string Encode(Location location, string value) => value;
 
-    public IEnumerable<Reference> Read(Stream input)
+    public virtual IEnumerable<Reference> Read(Stream input)
     {
         using var reader = new StreamReader(input, new UTF8Encoding(false, true), detectEncodingFromByteOrderMarks: false, leaveOpen: true);
         var text = reader.ReadToEnd();

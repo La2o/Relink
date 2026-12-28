@@ -78,6 +78,7 @@ public static class Reports
     public static string? ReviewTip(string format) => format switch
     {
         "After Effects" => "Check the footage in the Project panel. If it’s missing, double-click it and choose the file in its new folder.",
+        "FL Studio" => "Open the project in FL Studio and play it. If a sample is missing, load it again from its new folder and save the project.",
         "Photoshop" => "Check the linked Smart Object in the Layers panel. If the file is missing, use Relink to File to choose its new location.",
         "Illustrator" => "Saved details can include old paths. Open Window → Links in Illustrator and use Relink for any missing artwork.",
         "InDesign" => "Open Window → Links in InDesign. Select a missing file and choose Relink. Save a fresh IDML export after making changes.",

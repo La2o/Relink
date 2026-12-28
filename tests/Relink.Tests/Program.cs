@@ -68,6 +68,7 @@ internal static partial class Program
             TestLibrary(root.FullName);
             TestMediaFormats(root.FullName);
             TestDesign(root.FullName);
+            TestRoadmapFormats(root.FullName);
             TestWriting(root.FullName);
             TestAdobe(root.FullName);
             TestOffice(root.FullName);
@@ -180,6 +181,8 @@ internal static partial class Program
         Click("Supported files");
         Frame("Supported files");
         Check(controls.Any(t => t.Text?.Contains(".fcpxml") == true), "explain the supported Final Cut export");
+        Check(controls.Any(t => t.Text?.Contains(".flp") == true) && controls.Any(t => t.Text?.Contains(".dxf") == true) &&
+            controls.Any(t => t.Text?.Contains(".xspf") == true), "list the newer music and drawing formats");
         Click("Try Adobe example");
         AwaitScreen("Preview a practice move");
         Frame("Creative");

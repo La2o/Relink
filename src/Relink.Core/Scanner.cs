@@ -10,13 +10,12 @@ public class Scanner(params IProjectReader[] readers)
 {
     public static readonly IProjectReader[] Builtins =
         [new Premiere(), new Ableton(), new Blender(), new WebFiles(), new WebFiles(true), new Obs(),
-         new Reaper(), new Playlist(), new Audition(), new Mlt(true), new Mlt(false), new FinalCut(), new Sfz(),
-         new Svg(), new Gltf(), new Wavefront(false), new Wavefront(true),
+         new Reaper(), new Playlist(), new Xspf(), new FlStudio(), new Audition(), new Mlt(true), new Mlt(false), new FinalCut(), new Sfz(),
+         new Svg(), new Gltf(), new Wavefront(false), new Wavefront(true), new Dxf(),
          new Notes(), new Godot(), new Latex(), new AfterEffects(), new InDesign(), new Illustrator(), new Photoshop(),
          .. OfficeProject.Readers()];
     internal static IProjectReader[] Available() =>
         [.. Builtins, .. FormatStore.Current.List().Select(f => new FormatReader(f))];
-
 
     public bool TraceDependencies { get; init; }
     internal bool IncludeAll { get; init; }
@@ -175,7 +174,7 @@ public class Scanner(params IProjectReader[] readers)
                 data = new ZstdSharp.DecompressionStream(file);
         }
         long limit = reader switch { Blender => 1024L, Premiere or Ableton => 256L,
-            Reaper or MediaXml or Gltf or Wavefront => 64L, _ => 16L };
+            Reaper or MediaXml or Gltf or Wavefront or Dxf => 64L, _ => 16L };
         return new LimitedStream(data, limit * 1024 * 1024, token);
     }
 

@@ -30,6 +30,9 @@ You can also [install a format pack](Formats.md) from **Supported files → Mana
 | Ableton Live | FileRef Path and project-relative RelativePath in plain or gzip .als sets | Relative paths use the set directory. Older sets with separate folder elements and sample names are for manual review. Nested sets, older encodings and pack paths may be missed. |
 | REAPER | Local FILE references in WAVE, VIDEO and VORBIS sources under track items in UTF-8 .rpp files, including nested SECTION sources | Leaves recording paths, plugin data and other source types alone. [Source blocks](https://github.com/ReaTeam/Doc/blob/master/State%20Chunk%20Definitions) and [quoting conventions](https://fileformats.org/audio/music-project/rpp/syntax/). |
 | M3U playlists | Local paths and file URIs in UTF-8 .m3u and .m3u8 files | Preserves comments, titles and remote URLs. Excludes [HLS playlists](https://datatracker.ietf.org/doc/html/rfc8216) with EXT-X tags. |
+| [XSPF playlists](https://www.xspf.org/spec) | Track locations and local artwork in `.xspf` | Titles, info pages and identifiers stay unchanged. Plain file paths and custom XML base folders need a manual check. |
+| [FL Studio](https://pyflp.readthedocs.io/en/latest/architecture/flp-format.html) | Channel samples in `.flp` | Check only. Skips the sounds that come with FL Studio. Samples loaded inside plugins, such as Fruity Slicer, are outside this check. Relink reports projects with samples in other FL Studio folders or, before version 11.5, file names with accents. |
+| [DXF drawings](https://ezdxf.readthedocs.io/en/stable/dxfinternals/index.html) | Images, PDF, DWF and DGN underlays and external drawings in ASCII `.dxf` | Relative paths start at the drawing’s folder. Relink does not use support file search paths. Drawings saved with a regional code page are for review only. Save binary DXF files as ASCII first. Fonts, materials, point clouds and .dwg files are outside this check. |
 | Blender | Candidate embedded paths in plain, gzip or Zstandard .blend files | Check only. Packed, stale or unused paths may appear. |
 | Web | HTML src, href, poster, object data, CSS url() and inline styles | Counts files individually. Skips custom HTML bases, root URLs, remote URLs and generated code. |
 | OBS Studio | Local source settings, slideshows and playlists in scene collection JSON | Counts collections. Relative paths use the collection directory. |
@@ -38,8 +41,7 @@ Repeated mentions of a stored value in the same field count once per project. Re
 
 **Office limits.** Relink reads external links saved in the document’s relationship tables. It skips internal parts, remote URLs, lock files starting with `~$` and links stored only in text or formulas. It does not run macros or refresh data. Signed files, macro-enabled .docm, .xlsm and .pptm files, linked objects and files over 64 MiB are for review only. Older binary formats (.doc, .xls, .ppt) and encrypted files are unsupported. Check custom hyperlink bases and non-UTF-8 link tables in Office. Link metadata is limited to 8 MiB per part, 64 MiB in total and 20,000 package entries. After a repair, open the documents and check their links.
 
-Scans recurse through the selected folders. Unsupported formats, .git, .svn, node_modules, .godot, .obsidian, links, offline items and network references are excluded. Scan limits after decompression are 16 MiB for Markdown, Godot, LaTeX, web, playlists, SFZ and JSON, 64 MiB for REAPER, Audition, MLT, Final Cut XML, SVG, glTF and Wavefront, 256 MiB for Premiere and Ableton and 1 GiB for Blender. Repair requires UTF-8 and limits project files and expanded XML to 64 MiB. The four Adobe readers above can read up to 64 MiB of metadata per file. IDML also has a 64 MiB expanded XML limit. A clean scan cannot rule out undetected dependencies.
-
+Scans recurse through the selected folders. Unsupported formats, .git, .svn, node_modules, .godot, .obsidian, links, offline items and network references are excluded. Scan limits after decompression are 16 MiB for Markdown, Godot, LaTeX, web, playlists, SFZ and JSON, 64 MiB for REAPER, Audition, MLT, Final Cut XML, XSPF, SVG, glTF, Wavefront and DXF, 256 MiB for Premiere and Ableton and 1 GiB for Blender. Repair requires UTF-8 and limits project files and expanded XML to 64 MiB. FL Studio and the four Adobe readers above can read up to 64 MiB of metadata per file. IDML also has a 64 MiB expanded XML limit. A clean scan cannot rule out undetected dependencies.
 
 ## Indirect connections
 
@@ -58,7 +60,7 @@ Relink reads supported projects in the chosen folder and resolves their links ag
 
 For duplicate detection Relink compares files of matching sizes by SHA-256. It can read files referenced outside the folder to verify copies. An outside file needs a single identical copy inside the folder with the same name before Relink suggests reconnecting it. Missing originals go through **Find missing files** instead. No duplicates are deleted.
 
-REAPER, M3U, SFZ and Wavefront file paths can be made relative to the project. Other formats keep their path style, so some repaired links still need the folder to stay in place. Relink rechecks the project and file contents before committing a repair and keeps the original projects for undo. Recent checks show the last five folders during the current session and disappear on exit. Reopening a folder runs a fresh check.
+REAPER, M3U, SFZ, Wavefront and DXF file paths can be made relative to the project. Other formats keep their path style, so some repaired links still need the folder to stay in place. Relink rechecks the project and file contents before committing a repair and keeps the original projects for undo. Recent checks show the last five folders during the current session and disappear on exit. Reopening a folder runs a fresh check.
 
 ## Duplicate media
 
@@ -74,7 +76,7 @@ Supported extensions for both features include WAV, AIF, AIFF, MP3, FLAC, OGG, M
 
 **Copy a project** collects one supported project and the local files found by its readers. It follows nested supported files, including linked style sheets and playlists. It handles cycles, copies a shared path once and numbers different files with the same name. The project goes at the top of a new folder with dependencies under `Media`. Read the source list carefully. A project can refer to files outside its own folder.
 
-Missing local files, linked or offline sources, unsupported Blender projects, unreadable projects and an occupied destination stop collection. After Effects, Photoshop, Illustrator and InDesign files cannot be the starting project for a copy. When another project uses one as an asset, Relink copies that file as it is. Check its own links separately. Only detected local links are covered. Relink leaves remote URLs alone. It cannot collect plugins, opaque data or links its readers cannot resolve. No source files are deleted or edited, so copies do not add undo records.
+Missing local files, linked or offline sources, unsupported Blender projects, unreadable projects and an occupied destination stop collection. FL Studio, After Effects, Photoshop, Illustrator and InDesign files cannot be the starting project for a copy. When another project uses one as an asset, Relink copies that file as it is. Check its own links separately. Only detected local links are covered. Relink leaves remote URLs alone. It cannot collect plugins, opaque data or links its readers cannot resolve. No source files are deleted or edited, so copies do not add undo records.
 
 The preview shows source sizes. Rewritten project sizes may differ. Relink rescans before copying, stages a new folder on the chosen volume, rewrites supported links for the final location and checks the copied file contents using SHA-256. It verifies rewritten projects against the intended bytes. The final folder appears after verification. Cancellation removes the partial copy where possible. A power loss can leave an unfinished folder named `.relink-` followed by random characters. Check the destination before retrying.
 
@@ -111,8 +113,6 @@ Relink rescans, checks project hashes, prepares and reparses each edit, and back
 Choose **Undo changes → Undo → Put files back** to put the files back and restore the original project bytes. Relink remembers moves after you close the app. Undo stops if the old location is occupied, a backup is damaged, or project or asset contents changed. For interrupted operations, close your editing applications and use **Finish restoring** under **Undo a move**. Do not discard backups if recovery stops. Undo restores the file contents. File dates, permissions and hard links may differ.
 
 Folder settings, trial copies and **History** are kept under `%LOCALAPPDATA%\Relink` on Windows, `~/Library/Application Support/Relink` on macOS and `$XDG_DATA_HOME/Relink` (normally `~/.local/share/Relink`) on Linux. The history folder contains private project backups and path records. It stays on disk after uninstall. Deleting it removes your ability to undo.
-
-
 
 ## Linux installation
 
@@ -232,8 +232,6 @@ dotnet publish tests/Relink.Tests -c Release -r win-x64 -o artifacts/native-test
 For a repeatable timing comparison on 120 synthetic compressed sets, run `.\artifacts\native-tests\Relink.Tests.exe --benchmark --native`. It uses a temporary workspace and checks that both scans find the same projects.
 
 On Windows x64, run `.\Publish-Windows.ps1` with PowerShell 7 to generate the installer, ZIP and SHA-256 checksums. The script can use a local NSIS compiler or fetch a checksum-verified portable copy.
-
-
 
 ### Windows signatures
 

@@ -12,6 +12,7 @@
 *.xlsx binary
 *.pptx binary
 *.ai binary
+*.flp binary
 *.ico binary
 *.sh text eol=lf
 *.py text eol=lf

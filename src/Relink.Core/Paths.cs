@@ -92,6 +92,7 @@ public static class Paths
                 || path.Contains(".mtl ", StringComparison.OrdinalIgnoreCase))) return null;
             return link.Value.Contains('\\') ? path : path.Replace('\\', '/');
         }
+        if (Dxf.Handles(link) && !Dxf.SafePath(path)) return null;
         if (link.Style == LinkStyle.Web)
         {
             if (Path.IsPathRooted(path)) return null;
