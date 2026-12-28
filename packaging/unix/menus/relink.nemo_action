@@ -1,0 +1,8 @@
+[Nemo Action]
+Name=What depends on this?
+Comment=Find the projects that use this item
+Exec=/usr/bin/relink %F
+Icon-Name=relink
+Selection=s
+Extensions=any;
+UriScheme=file

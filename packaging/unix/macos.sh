@@ -36,6 +36,13 @@ cat > "$app/Contents/Info.plist" <<EOF
 <key>LSMinimumSystemVersion</key><string>15.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSPrincipalClass</key><string>NSApplication</string>
+<key>NSServices</key><array><dict>
+<key>NSMenuItem</key><dict><key>default</key><string>What depends on this?</string></dict>
+<key>NSMessage</key><string>inspect</string>
+<key>NSPortName</key><string>Relink</string>
+<key>NSSendFileTypes</key><array><string>public.item</string></array>
+<key>NSRequiredContext</key><dict/>
+</dict></array>
 <key>NSDocumentsFolderUsageDescription</key><string>Check and repair links in projects you choose.</string>
 <key>NSDesktopFolderUsageDescription</key><string>Check projects and files you choose on your desktop.</string>
 <key>NSDownloadsFolderUsageDescription</key><string>Check files and projects you choose in Downloads.</string>

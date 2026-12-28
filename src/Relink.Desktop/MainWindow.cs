@@ -30,10 +30,13 @@ public sealed partial class MainWindow : Window
     string? available;
     Button? settingsButton;
     readonly CancellationTokenSource lifetime = new();
-    bool busy;
+    bool busy, started;
+    string? target;
 
     public MainWindow(string? target = null, bool autoStart = true, Migrations? service = null)
     {
+        this.target = target;
+        started = !autoStart;
         migrations = service ?? new();
         index = new ProjectIndex(Directory.GetParent(migrations.HistoryDirectory)!.FullName);
         updates = new(Directory.GetParent(migrations.HistoryDirectory)!.FullName);
@@ -80,12 +83,23 @@ public sealed partial class MainWindow : Window
         Closing += (_, e) => { if (busy) e.Cancel = true; };
         if (autoStart) Opened += (_, _) =>
         {
+            started = true;
             try { folders = Scope.Load(); }
             catch (Exception) { Welcome(); Message("I couldn’t read your saved folders. Choose them again to start a new search."); return; }
             if (updates.Due) CheckUpdates();
-            if (target != null) Select(target);
+            if (this.target is { } item) Select(item);
             else Welcome();
         };
+    }
+
+    /// <summary>Opens an item chosen in a file manager, before or after the first page is ready.</summary>
+    public void Inspect(string[] paths)
+    {
+        if (paths.Length == 1 && !started) target = paths[0];
+        else if (paths.Length == 1 && !busy) Select(paths[0]);
+        else Message(busy ? "Relink is still working. Try again when it finishes." : "Choose one file or folder at a time.");
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
     }
 
     void Message(string text = "", bool success = false)

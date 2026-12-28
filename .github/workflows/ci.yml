@@ -46,13 +46,23 @@ jobs:
       - name: Install, launch and remove the Debian package and test the AppImage
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get install -y ./artifacts/Relink-Linux-x64.deb
+          sudo apt-get install -y --install-recommends ./artifacts/Relink-Linux-x64.deb
           xvfb-run -a python3 packaging/unix/smoke.py /usr/bin/relink /usr/bin/relink-cli
+          xvfb-run -a dbus-run-session -- /usr/bin/python3 packaging/unix/menus.py
           sudo apt-get remove -y relink
+          test -z "$(find /usr/share/kio /usr/share/nemo /usr/share/nautilus-python -iname '*relink*' 2>/dev/null)"
           test ! -e /usr/bin/relink
           test ! -e /usr/bin/relink-cli
           image="$PWD/artifacts/Relink-Linux-x64.AppImage"
           xvfb-run -a python3 packaging/unix/smoke.py "$image" "$image"
+      - name: Install the Mac app and use its Finder service
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach -readonly -nobrowse -mountpoint artifacts/volume artifacts/Relink-macOS-*.dmg
+          ditto artifacts/volume/Relink.app /Applications/Relink.app
+          hdiutil detach artifacts/volume
+          /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/Relink.app
+          python3 packaging/unix/menus.py
       - name: Keep verified Unix packages
         if: runner.os != 'Windows' && github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v7

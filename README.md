@@ -33,11 +33,11 @@
 
 **Windows** · The installer includes the optional File Explorer menu. Close Relink before upgrading. Your folders and undo history stay in place. The Windows downloads are unsigned.
 
-**Mac** · Use macOS 15 or later. In **About This Mac**, choose the M-series download for an Apple chip or the Intel download for an Intel processor. These builds have local signatures only and are not Apple-notarized. macOS may block opening them. See [Apple’s guidance](https://support.apple.com/en-us/102445).
+**Mac** · Use macOS 15 or later. In **About This Mac**, choose the M-series download for an Apple chip or the Intel download for an Intel processor. These builds have local signatures only and are not Apple-notarized. macOS may block opening them. See [Apple’s guidance](https://support.apple.com/en-us/102445). Open Relink once to add its Finder menu.
 
-**Linux** · Tested on Ubuntu 24.04 x64 with X11. For an AppImage without FUSE, see [Linux installation](docs/Details.md#linux-installation).
+**Linux** · Tested on Ubuntu 24.04 x64 with X11. The Ubuntu package adds a menu to GNOME Files, Dolphin and Nemo. The AppImage does not. For an AppImage without FUSE, see [Linux installation](docs/Details.md#linux-installation).
 
-On every platform, try the example first and keep backups. Choose files in the app or drop them onto its window. The File Explorer shortcut is Windows-only. Projects using drive letters or absolute paths from a different operating system may need manual repair.
+On every platform, try the example first and keep backups. Choose files in the app, drop them onto its window or right-click them in your file manager. Projects using drive letters or absolute paths from a different operating system may need manual repair.
 
 <sub>GitHub counts repeat downloads and includes checksum files in the totals. Relink does not track what you do in the app.</sub>
 
@@ -220,7 +220,7 @@ Relink searches by the original file name, including the extension. If you renam
 
 **Start before you move anything.** Let Relink do the moving.
 
-1. **Pick what you want to move.** Drag a file or folder into Relink. You can also right-click it in File Explorer and choose **What depends on this?** On Windows 11, look under **Show more options**.
+1. **Pick what you want to move.** Drag a file or folder into Relink. You can also right-click it in File Explorer, Finder or a supported Linux file manager and choose **What depends on this?** On Windows 11, look under **Show more options**.
 2. **Tell Relink where to look.** Add the folders where you save your projects. If you’re moving a song used in a video, add the folder where you save your video edits. Click **Find projects**. Relink remembers these folders next time.
 3. **Check the results.** Click an app to see the project names. If something is missing, choose **Change search folders**. Relink can only check the folders you choose.
 4. **Click Plan a move.** Pick the folder you want to move the item into. To rename it where it is, just change the name. You can stop here or click **Save summary** to keep a list of the changes.

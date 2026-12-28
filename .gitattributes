@@ -17,3 +17,4 @@
 *.sh text eol=lf
 *.py text eol=lf
 *.desktop text eol=lf
+*.nemo_action text eol=lf

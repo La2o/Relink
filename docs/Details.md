@@ -118,13 +118,17 @@ Folder settings, trial copies and **History** are kept under `%LOCALAPPDATA%\Rel
 
 For Ubuntu 24.04 x64, open a terminal in the download folder and run `sudo apt install ./Relink-Linux-x64.deb`. Launch **Relink** from the app menu or run `relink`. The command line is `relink-cli`. To uninstall, run `sudo apt remove relink`.
 
+The package adds **What depends on this?** to the right-click menu in GNOME Files, Dolphin and Nemo. It works on one local file or folder at a time. GNOME Files needs the `python3-nautilus` package, which `apt` normally installs with Relink. If the entry is missing there, run `nautilus -q` and open Files again. The AppImage does not add a menu.
+
 For the portable AppImage, run `chmod +x Relink-Linux-x64.AppImage` and open it. If FUSE is unavailable, run `./Relink-Linux-x64.AppImage --appimage-extract-and-run`. To run the command line, use `./Relink-Linux-x64.AppImage --cli --help`. The desktop requires X11 or XWayland.
 
 ## macOS installation
 
 Use the DMG for your processor on macOS 15 or later. Drag Relink into Applications and eject the disk image. Launch it from Applications. The CLI is `/Applications/Relink.app/Contents/MacOS/relink-cli`. Local signatures check bundle integrity. There is no Developer ID signature or notarization. See [Apple’s app security guidance](https://support.apple.com/en-us/102445).
 
-On Mac and Linux, use the buttons or drag files onto the window. Only Windows has a File Explorer command. Use local paths in the examples below. Automatic translation of foreign drive letters and mount points is outside this release.
+After you open Relink once, right-click a file or folder in Finder and choose **What depends on this?** macOS may place it under **Services** or **Quick Actions**. If it is missing, look for it in **System Settings → Keyboard → Keyboard Shortcuts → Services**. Finder also shows the entry when several items are selected, but Relink checks one at a time.
+
+On Mac and Linux, you can also use the buttons or drag files onto the window. Use local paths in the examples below. Automatic translation of foreign drive letters and mount points is outside this release.
 
 ## Explorer menu for portable copies
 

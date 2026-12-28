@@ -155,6 +155,16 @@ internal static partial class Program
         var repeat = new MainWindow(autoStart: false, service: service);
         Check(application.ActualThemeVariant == ThemeVariant.Dark, "dark preference survives reopening");
         repeat.Close();
+        var menu = new MainWindow(autoStart: false, service: service);
+        menu.Show();
+        bool Says(string text) => menu.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == text);
+        menu.Inspect([scan.Target, dir]);
+        Dispatcher.UIThread.RunJobs();
+        Check(Says("Choose one file or folder at a time."), "file manager menu takes one item");
+        menu.Inspect([dir]);
+        Dispatcher.UIThread.RunJobs();
+        Check(Says("Search folders"), "file manager menu opens the chosen item");
+        menu.Close();
         var shortcut = window.GetVisualDescendants().OfType<Button>().First(b => AutomationProperties.GetName(b) == "Switch to light mode");
         var buttonPoint = shortcut.TranslatePoint(new Point(15, 15), window)!.Value;
         window.MouseMove(buttonPoint);

@@ -29,6 +29,7 @@ public sealed class App : Application
             bool probe = desktop.Args is ["--check-desktop"];
             var window = new MainWindow(probe ? null : desktop.Args?.FirstOrDefault(), autoStart: !probe);
             desktop.MainWindow = window;
+            if (OperatingSystem.IsMacOS() && !probe) FinderMenu.Register(window.Inspect);
             if (probe)
             {
                 // Exercise the installed OS window backend without loading user settings.
