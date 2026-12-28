@@ -37,7 +37,7 @@
 
 **Linux** · Tested on Ubuntu 24.04 x64 with X11. The Ubuntu package adds a menu to GNOME Files, Dolphin and Nemo. The AppImage does not. For an AppImage without FUSE, see [Linux installation](docs/Details.md#linux-installation).
 
-On every platform, try the example first and keep backups. Choose files in the app, drop them onto its window or right-click them in your file manager. Projects using drive letters or absolute paths from a different operating system may need manual repair.
+On every platform, try the example first and keep backups. Choose files in the app, drop them onto its window or right-click them in your file manager. Projects that came from another system can still hold its paths. See [Moving a library](#moving-a-library-or-switching-drives).
 
 <sub>GitHub counts repeat downloads and includes checksum files in the totals. Relink does not track what you do in the app.</sub>
 
@@ -157,6 +157,8 @@ Choose **Move a library**. To practice, click **Try reconnecting**. Two playlist
 | I already moved the files | **Reconnect a folder**. Enter the full old folder or drive and choose its new location. The subfolders and names should match. |
 | I want a copy on a different drive | **Copy and reconnect**. Add files and folders, pick a destination and name the new folder. Relink checks the free space and verifies the copy. Originals stay in place. |
 | I’m reorganizing one drive | **Move together**. Select files and folders, then choose an existing folder on that drive. You can also drop several items on the start screen. |
+
+**Coming from another system?** Choose **Reconnect a folder** and type the old location the way that system wrote it, such as `D:\Music` on a Mac or `/Users/ana/Music` on Windows. **Check project health** lists these old locations if you don’t remember them.
 
 Choose the folder where you keep your projects. Click **Preview library** and check the locations and skipped links. **Save report** creates a text summary that includes full file paths. Close your editing apps and keep a separate backup before continuing.
 

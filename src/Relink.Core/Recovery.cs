@@ -27,7 +27,7 @@ public sealed class Recovery
         SearchFolder = searchFolder;
         Files = files;
         UnavailableDrives = OperatingSystem.IsWindows()
-            ? files.Select(f => Path.GetPathRoot(f.Original)!).Distinct(Paths.Comparer)
+            ? files.Where(f => Paths.Foreign(f.Original) == null).Select(f => Path.GetPathRoot(f.Original)!).Distinct(Paths.Comparer)
                 .Where(root => !Directory.Exists(root)).ToArray() : [];
         // Bind confirmation to this search, including duplicates, file metadata and project contents.
         var snapshot = new List<string> { Projects, SearchFolder };
@@ -66,9 +66,10 @@ public sealed class Recovery
         var scan = new Scanner().Inspect(projects, [projects], token, progress, index);
         var groups = scan.Findings.Concat(scan.Outgoing).Where(f => !f.Exists)
             .GroupBy(f => f.Asset, Paths.Comparer).OrderBy(g => g.Key, Paths.Comparer).ToList();
-        var names = groups.GroupBy(g => Path.GetFileName(g.Key), Paths.Comparer)
-            .ToDictionary(g => g.Key, g => g.Count(), Paths.Comparer);
-        var found = new Dictionary<string, List<Candidate>>(Paths.Comparer);
+        // Names from another system can differ in case. Local names still have to match exactly.
+        var anyCase = StringComparer.OrdinalIgnoreCase;
+        var names = groups.ToLookup(g => Path.GetFileName(g.Key), anyCase);
+        var found = new Dictionary<string, List<Candidate>>(anyCase);
         var pending = new Stack<string>();
         if (groups.Count != 0) pending.Push(searchFolder);
         int count = 0;
@@ -91,7 +92,7 @@ public sealed class Recovery
                     {
                         if (entry.Name is not (".git" or ".svn" or "node_modules")) pending.Push(entry.FullName);
                     }
-                    else if (entry is FileInfo file && names.ContainsKey(file.Name))
+                    else if (entry is FileInfo file && names.Contains(file.Name))
                     {
                         if (!found.TryGetValue(file.Name, out var list)) found[file.Name] = list = [];
                         list.Add(new(file.FullName, file.Length, file.LastWriteTimeUtc));
@@ -103,12 +104,15 @@ public sealed class Recovery
                 scan.Issues.Add(new(dir, e.Message));
             }
         }
-        var matches = found.ToDictionary(kv => kv.Key, kv => kv.Value.OrderBy(c => c.Path, Paths.Comparer).ToArray(), Paths.Comparer);
+        var matches = found.ToDictionary(kv => kv.Key, kv => kv.Value.OrderBy(c => c.Path, Paths.Comparer).ToArray(), anyCase);
         var files = new List<MissingFile>();
         foreach (var group in groups)
         {
             var name = Path.GetFileName(group.Key);
-            files.Add(new(group.Key, group.ToList(), matches.GetValueOrDefault(name, []), names[name] > 1));
+            bool foreign = Paths.Foreign(group.Key) != null;
+            bool Same(string other) => foreign || Paths.Comparer.Equals(Path.GetFileName(other), name);
+            files.Add(new(group.Key, group.ToList(), matches.GetValueOrDefault(name, []).Where(c => Same(c.Path)).ToArray(),
+                names[name].Count(g => foreign || Paths.Foreign(g.Key) == null && Same(g.Key)) > 1));
         }
         return new(scan, searchFolder, files);
     }

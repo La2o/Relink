@@ -22,7 +22,7 @@ public sealed partial class MainWindow
         Body(Stack(14, Heading("Where are your files now?"),
             dropped == null ? Detail("Choose how to bring your projects and files together.") :
                 Detail($"{Plural(dropped.Count, "item")} selected. Choose Move or Copy to use this selection."),
-            Option("I already moved or copied my files", "Match the old and new folders, even if the old drive is gone.",
+            Option("I already moved or copied my files", "Match the old and new folders, even if the old drive is gone or the projects came from another system.",
                 "Reconnect a folder", LibraryMode.Reconnect),
             Option("I’m switching drives", "Copy files and folders, verify the copies and update project links. Keep the originals.",
                 "Copy and reconnect", LibraryMode.Copy),
@@ -100,7 +100,8 @@ public sealed partial class MainWindow
                 catch (Exception e) { Message(e.Message); }
             }, Folder);
             var from = reconnect ? Stack(6, Heading("Old folder or drive", 16),
-                Detail("If it’s disconnected, type the full location the projects used."), Columns("*,10,Auto", old,
+                Detail("If it’s gone, type the full location the projects used. A location from another system works too, such as " +
+                    (OperatingSystem.IsWindows() ? "/Users/ana/Music." : @"D:\Music.")), Columns("*,10,Auto", old,
                     new Border(), Pick("Browse", path => old.Text = path)))
                 : Stack(6, Heading(copy ? "Items to copy" : "Items to move", 16), selection,
                     Row(8, ActionButton("Add files", () => Add(false), Plus), ActionButton("Add folders", () => Add(true), Plus)));

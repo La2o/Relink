@@ -43,6 +43,8 @@ public sealed class ProjectIndex
     internal sealed class Session
     {
         const int Limit = 16 * 1024 * 1024;
+        // Change this when readers classify the same bytes differently.
+        internal const string Version = "2:";
         readonly ProjectIndex owner;
         readonly Dictionary<string, Reference[]> previous = new();
         readonly Dictionary<string, Reference[]> used = new();
@@ -65,7 +67,7 @@ public sealed class ProjectIndex
                 var entries = JsonSerializer.Deserialize(payload, IndexJson.Default.Entries);
                 if (entries == null || entries.Any(p => p.Value == null ||
                     p.Value.Any(r => r?.Value == null || r.Field == null || !Enum.IsDefined(r.Style)))) return;
-                previous = entries;
+                previous = entries.Where(p => p.Key.StartsWith(Version, StringComparison.Ordinal)).ToDictionary();
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
             {

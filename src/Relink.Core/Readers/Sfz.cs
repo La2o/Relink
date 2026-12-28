@@ -56,7 +56,7 @@ internal sealed class Sfz : LocalMedia
                     else if (key == "sample" && !value.StartsWith('*'))
                     {
                         if (header is not ("region" or "group" or "global" or "master") ||
-                            !SafePath(value) || value.Contains(":/", StringComparison.Ordinal) && !Path.IsPathFullyQualified(value))
+                            !SafePath(value) || value.Contains(":/", StringComparison.Ordinal) && !Path.IsPathFullyQualified(value) && Paths.Foreign(value) == null)
                             throw new InvalidDataException("Unsupported SFZ sample path. Check it in your sampler.");
                         var link = Paths.Local(value, Sample);
                         if (folder != null)

@@ -85,6 +85,8 @@ public sealed class ProjectPackage
         string Assign(string path)
         {
             if (paths.TryGetValue(path, out var existing)) return existing;
+            if (Paths.Foreign(path) != null)
+                throw new IOException($"This project uses a path from another system. Reconnect its files before copying. {path}");
             if (!File.Exists(path)) throw new IOException($"Missing or unavailable file. Check this link before copying. {path}");
             CheckPath(path);
             if (compact && DuplicateMedia.Kind(path) is { } kind && Reuse(path, kind) is { } match)

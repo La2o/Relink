@@ -41,6 +41,7 @@ public class Scanner(params IProjectReader[] readers)
         var graph = TraceDependencies ? new DependencyGraph(target) : null;
         var shortNames = new ShortWikiLinks(target, folder, IncludeAll, graph);
         var hashes = new Dictionary<string, string>(Paths.Comparer);
+        var elsewhere = new HashSet<string>(Paths.Comparer);
         var inspected = 0;
         int reused = 0;
         var cache = index is { Enabled: true } && readers.Length == 0 ? new ProjectIndex.Session(index) : null;
@@ -87,7 +88,7 @@ public class Scanner(params IProjectReader[] readers)
                         {
                             digest = Convert.ToHexString(SHA256.HashData(file));
                             file.Position = 0;
-                            key = (reader switch
+                            key = ProjectIndex.Session.Version + (reader switch
                             {
                                 FormatReader pack => "pack:" + pack.Key,
                                 Ableton => ".als-v2",
@@ -100,6 +101,7 @@ public class Scanner(params IProjectReader[] readers)
                         using var input = cached == null ? Open(file, reader, token) : null;
                         var affected = false;
                         var unique = new HashSet<Reference>();
+                        ScanIssue AnotherComputer() => new(item.FullName, $"Check this path in {reader.Format}. It may belong to another computer.");
                         foreach (var link in cached ?? reader.Read(input!))
                         {
                             token.ThrowIfCancellationRequested();
@@ -112,18 +114,25 @@ public class Scanner(params IProjectReader[] readers)
                                 {
                                     if (DocumentPaths.Handles(link)) issues.Add(new(item.FullName, DocumentPaths.Warning(link)));
                                     else if (reader is ReviewProject or OfficeProject)
-                                        issues.Add(new(item.FullName, $"Check this path in {reader.Format}. It may belong to another computer."));
+                                        issues.Add(AnotherComputer());
                                 }
                                 continue;
                             }
-                            var incoming = Paths.Inside(asset, target);
+                            bool foreign = Paths.Foreign(asset) != null;
+                            if (foreign)
+                            {
+                                if (!link.Uncertain) elsewhere.Add(item.FullName);
+                                if ((reader is ReviewProject || reader is OfficeProject && link.Uncertain) &&
+                                    (issues.Count == 0 || issues[^1].Path != item.FullName)) issues.Add(AnotherComputer());
+                            }
+                            var incoming = !foreign && Paths.Inside(asset, target);
                             if (!IncludeAll && !incoming && !Paths.Inside(item.FullName, target))
                             {
-                                if (graph != null && formats.ContainsKey(Path.GetExtension(asset)))
+                                if (graph != null && !foreign && formats.ContainsKey(Path.GetExtension(asset)))
                                     graph.Add(item.FullName, reader.Format, asset, link.Uncertain);
                                 continue;
                             }
-                            (incoming ? found : outgoing).Add(new(item.FullName, reader.Format, link, asset, Path.Exists(asset)));
+                            (incoming ? found : outgoing).Add(new(item.FullName, reader.Format, link, asset, !foreign && Path.Exists(asset)));
                             affected = true;
                         }
                         if (key != null && cached == null && unique.Count <= 20000)
@@ -154,6 +163,7 @@ public class Scanner(params IProjectReader[] readers)
         return new(target, folder, roots, inspected,
             found.OrderBy(f => f.Format).ThenBy(f => f.Project).ThenBy(f => f.Asset).ToList(),
             outgoing.OrderBy(f => f.Project).ThenBy(f => f.Asset).ToList(), issues) { Reused = reused, ProjectHashes = hashes,
+                OtherSystem = elsewhere.Except(found.Select(f => f.Project), Paths.Comparer).Count(),
                 Trace = graph?.Build(found, issues, token) };
     }
 

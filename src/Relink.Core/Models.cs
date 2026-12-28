@@ -30,6 +30,9 @@ public record Scan(string Target, bool Folder, string[] Roots, int Inspected,
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DependencyTrace? Trace { get; init; }
     [JsonIgnore] public int Reused { get; init; }
+    // Projects with paths from another system that may or may not lead to the selected item.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int OtherSystem { get; init; }
     [JsonIgnore] public Dictionary<string, string> ProjectHashes { get; init; } = new(Paths.Comparer);
     public int Projects => Findings.Select(f => f.Project).Distinct(Paths.Comparer).Count();
     public int Assets => Findings.Select(f => f.Asset).Distinct(Paths.Comparer).Count();

@@ -34,6 +34,7 @@ if (args.Length == 0 || args[0] is "--help" or "-h")
         No files move unless you include --apply. It moves the item and fixes supported links.
         Close your editing apps first. Use --allow-review to leave flagged links for you to fix.
         --library reconnect uses an old folder or drive and an existing new location.
+        The old folder can be written for another system, such as D:\Music or /Users/ana/Music.
         move puts items in an existing folder on the same drive. copy creates a new folder.
         --trust-paths accepts matches by folder structure when originals are unavailable.
         --allow-review leaves skipped links unchanged. Undo keeps verified copies.
@@ -446,6 +447,8 @@ try
         }
         if (scan.Outgoing.Count > 0)
             Console.WriteLine($"\n{scan.Outgoing.Count} additional links point outside the selection. Use --to to simulate them.");
+        if (scan.OtherSystem > 0)
+            Console.WriteLine($"\n{scan.OtherSystem} more projects have paths from another system. Use --library reconnect to match them to a folder here.");
         if (plan != null)
         {
             Console.WriteLine($"\nSimulated move to {plan.Destination}");

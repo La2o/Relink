@@ -16,7 +16,7 @@ internal sealed class Xspf() : MediaXml("XSPF playlist", ".xspf", "playlist", "h
             var field = node.Name.LocalName;
             // Some players write plain paths where the format expects a URL.
             var link = ArtUrl.Local(value, field) ??
-                (value.StartsWith('/') || Path.IsPathFullyQualified(value) ? Paths.Local(value, field, true) : null);
+                (value.StartsWith('/') || Path.IsPathFullyQualified(value) || Paths.Foreign(value) != null ? Paths.Local(value, field, true) : null);
             if (link == null) continue;
             if (node.FirstNode is not XText text || text is XCData || text.NextNode != null)
                 link = link with { Uncertain = true };

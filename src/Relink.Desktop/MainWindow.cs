@@ -305,6 +305,13 @@ public sealed partial class MainWindow : Window
         else if (scan.Projects > 0) summary.Children.Add(Detail("Choose an app below to see the project files and what they use."));
         if (scan.Outgoing.Count > 0)
             summary.Children.Add(Detail($"This item also has {Plural(scan.Outgoing.Count, "link")} to files elsewhere. We’ll check those before moving.", Blue));
+        if (scan.OtherSystem > 0)
+        {
+            var reconnect = ActionButton("Reconnect a folder", () => LibrarySetup(LibraryMode.Reconnect, [], folders.FirstOrDefault()), Arrow);
+            reconnect.HorizontalAlignment = HorizontalAlignment.Left;
+            summary.Children.Add(Detail($"{Plural(scan.OtherSystem, "project")} {(scan.OtherSystem == 1 ? "has" : "have")} file locations from another system. Relink can’t tell if this item is used there until you reconnect them.", Amber));
+            summary.Children.Add(reconnect);
+        }
         if (scan.Projects == 0)
         {
             list.Children.Clear();

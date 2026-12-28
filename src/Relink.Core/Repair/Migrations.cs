@@ -243,7 +243,7 @@ public sealed partial class Migrations(string? historyDirectory = null)
                                 throw new IOException($"Cannot verify the file. {path}");
                         }
                     }
-                    else if (Path.Exists(c.Original.Asset) || !File.Exists(c.AssetAfter))
+                    else if (Paths.Foreign(c.Original.Asset) == null && Path.Exists(c.Original.Asset) || !File.Exists(c.AssetAfter))
                         throw new IOException($"File locations changed. {c.Original.Asset}");
                 }
                 else if (!Path.Exists(c.AssetAfter)) throw new IOException($"Asset missing after move. {c.AssetAfter}");

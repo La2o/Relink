@@ -11,7 +11,7 @@ public record HealthLink(Finding Original, LinkHealth Status, string? Replacemen
 {
     public string Description => Status switch
     {
-        LinkHealth.Missing => "File missing",
+        LinkHealth.Missing => Paths.Foreign(Original.Asset) != null ? "Path from another system" : "File missing",
         LinkHealth.Outside => "Outside this folder",
         LinkHealth.FixedLocation => "Tied to this location",
         LinkHealth.Inside => "Travels with the folder",
@@ -186,7 +186,7 @@ public sealed class ProjectHealth
         var text = new StringBuilder().AppendLine("Relink project health check").AppendLine(Folder)
             .AppendLine(Summary).AppendLine("Only detected local links are checked. Test in the original app before sharing.")
             .AppendLine($"{Inspected} files checked for links, {Links.Length} links, {Fixes} suggested fixes.");
-        foreach (var g in Links.GroupBy(l => l.Status)) text.AppendLine($"{g.Count()}   {g.First().Description}");
+        foreach (var g in Links.GroupBy(l => l.Description)) text.AppendLine($"{g.Count()}   {g.First().Description}");
         foreach (var issue in Issues) text.AppendLine($"Incomplete check   {issue.Path}   {issue.Reason}");
         foreach (var project in Links.GroupBy(l => l.Original.Project, Paths.Comparer))
         {

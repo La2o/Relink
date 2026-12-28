@@ -100,6 +100,8 @@ Before editing, Relink repeats the search and compares missing locations, projec
 
 **Reconnect a folder** maps the part of each detected path below one old folder or drive to the new location. A missing target or a SHA-256 mismatch is skipped. When the old file is unavailable, a separate confirmation is required for matches based only on folder structure. If your folder layout changed, use **Find missing files** to choose replacements individually.
 
+The old folder can also come from another system. On Mac and Linux, Relink recognizes drive letters such as `D:\Music`. On Windows, it recognizes paths that start with a slash, such as `/Users/ana/Music`. It never looks these up on your disk, so they always count as missing and need the separate confirmation. Names may differ in upper and lower case or in how accents are stored. If two files are equally close, Relink skips the link. Network paths such as `\\server\music` and paths relative to a project folder on the other system need a manual check.
+
 **Move together** places the selected files and folders directly inside an existing destination on the same drive. Nested selections, duplicate destination names, linked or offline items and occupied paths are refused. A batch can include projects as well as their media. Relink previews all locations together, checks each moved item and records the batch in one undo entry. Changed or newly added files block undo. An interrupted batch can be restored from **Undo changes**.
 
 **Copy and reconnect** creates a new folder on a local or attached drive. All selected contents are included, even unreferenced files. Free space is compared with source sizes. Rewritten project sizes, allocation and backups can require more space. Relink stages and verifies the copy before updating projects outside the selection. It rewrites included projects in the copy and preserves the source versions. Undo restores changes to existing projects. The verified copy stays on disk. When only copied projects change there is no original edit to undo. A power loss can leave a temporary folder starting with `.relink-` at the destination.
@@ -128,7 +130,7 @@ Use the DMG for your processor on macOS 15 or later. Drag Relink into Applicatio
 
 After you open Relink once, right-click a file or folder in Finder and choose **What depends on this?** macOS may place it under **Services** or **Quick Actions**. If it is missing, look for it in **System Settings → Keyboard → Keyboard Shortcuts → Services**. Finder also shows the entry when several items are selected, but Relink checks one at a time.
 
-On Mac and Linux, you can also use the buttons or drag files onto the window. Use local paths in the examples below. Automatic translation of foreign drive letters and mount points is outside this release.
+On Mac and Linux, you can also use the buttons or drag files onto the window. Use local paths in the examples below. To use projects from Windows, see [Moving a library](#moving-a-library).
 
 ## Explorer menu for portable copies
 

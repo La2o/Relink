@@ -69,6 +69,7 @@ internal static partial class Program
             TestMediaFormats(root.FullName);
             TestDesign(root.FullName);
             TestRoadmapFormats(root.FullName);
+            TestCrossSystem(root.FullName);
             TestWriting(root.FullName);
             TestAdobe(root.FullName);
             TestOffice(root.FullName);
@@ -345,6 +346,13 @@ internal static partial class Program
         Check(Directory.GetFiles(Path.Combine(compact, "Media")).Length == 1 && ProjectHealth.Check(compact).Ready,
             "practice compact copy uses one media file");
         Click("Done");
+        window.ShowScan(scan with { OtherSystem = 2 });
+        Frame("Other system");
+        Check(controls.Any(t => t.Text?.StartsWith("2 projects have file locations from another system.") == true), "results mention other systems");
+        Click("Reconnect a folder");
+        Check(controls.Any(t => t.Text == "Old folder or drive"), "reconnect from the results");
+        Click("Back");
+        Click("Back");
         Click("Move a library");
         Frame("Library start");
         Click("Move together");

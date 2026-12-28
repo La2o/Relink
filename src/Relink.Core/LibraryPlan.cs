@@ -49,10 +49,12 @@ public sealed class LibraryPlan
         Projects = Local(projects);
         Destination = Local(destination);
         var input = sources.ToArray();
+        // An old location can be written the way another system spells it.
+        var foreign = mode == LibraryMode.Reconnect && input.Length == 1 ? Paths.Foreign(input[0]) : null;
         if (!Enum.IsDefined(mode) || input.Length == 0 || mode == LibraryMode.Reconnect &&
-            (input.Length != 1 || !Path.IsPathFullyQualified(input[0])))
+            (input.Length != 1 || foreign == null && !Path.IsPathFullyQualified(input[0])))
             throw new ArgumentException("Choose items to transfer or enter one full old folder location.");
-        Sources = input.Select(Local).ToArray();
+        Sources = foreign != null ? [foreign] : input.Select(Local).ToArray();
         if (!Directory.Exists(Projects)) throw new IOException("Choose an available folder to search for projects.");
         CheckPath(Projects);
         if (mode == LibraryMode.Copy)
@@ -77,6 +79,7 @@ public sealed class LibraryPlan
         foreach (var source in Sources)
         {
             token.ThrowIfCancellationRequested();
+            if (foreign != null) break;
             if (Paths.Inside(Destination, source) || routes.Keys.Any(other =>
                     Paths.Inside(source, other) || Paths.Inside(other, source)))
                 throw new IOException("Choose separate items. The destination cannot be inside a selected folder.");
@@ -108,6 +111,13 @@ public sealed class LibraryPlan
         var incomplete = scan.Issues.Select(i => i.Path).ToHashSet(Paths.Comparer);
         string Map(string path)
         {
+            if (foreign != null)
+            {
+                var prefix = foreign.EndsWith('/') ? foreign : foreign + "/";
+                var match = foreign[0] == '/' ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+                return Paths.Foreign(path) != null && (path + "/").StartsWith(prefix, match)
+                    ? Paths.Below(Destination, path[Math.Min(prefix.Length, path.Length)..]) : path;
+            }
             for (string? parent = path; parent != null; parent = Path.GetDirectoryName(parent))
                 if (routes.TryGetValue(parent, out var to))
                     return Paths.Comparer.Equals(parent, path) ? to : Path.Combine(to, Path.GetRelativePath(parent, path));
@@ -186,6 +196,7 @@ public sealed class LibraryPlan
 
     static bool Missing(string path)
     {
+        if (Paths.Foreign(path) != null) return true;
         try { File.GetAttributes(path); return false; }
         catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException or DriveNotFoundException)
         { return true; }
