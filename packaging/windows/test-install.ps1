@@ -71,10 +71,10 @@ try {
 Write-Output 'Blocked setup and uninstall with locked program files'
 Test-RelinkRemoval
 
-$prior = Join-Path $env:RUNNER_TEMP 'Relink-2.2.0.exe'
-Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v2.2.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
-if ((Get-FileHash -LiteralPath $prior).Hash -ne '2bcf6808e773f947286facf44bbc2a343b7ff8c3ad05e6cfd3cbe9214be38697') {
-    throw 'Wrong v2.2.0 installer checksum'
+$prior = Join-Path $env:RUNNER_TEMP 'Relink-2.3.0.exe'
+Invoke-WebRequest 'https://github.com/La2o/Relink/releases/download/v2.3.0/Relink-Windows-x64-Setup.exe' -OutFile $prior -MaximumRetryCount 3
+if ((Get-FileHash -LiteralPath $prior).Hash -ne 'abd15d6f66a6fcfb8aa406871b16e4116ac07e5fe0d4cbfe1a1223fdede5cca2') {
+    throw 'Wrong v2.3.0 installer checksum'
 }
 Invoke-RelinkSetup $prior
 $trial = Join-Path $env:RUNNER_TEMP 'trial with spaces'
@@ -97,7 +97,7 @@ if ($LASTEXITCODE) { throw 'Cannot remove prior pack' }
 # Add the new design examples after verifying the previous version’s undo.
 Copy-Item -Path "$dir\Examples\*" -Destination $trial -Recurse -Force
 $before = Get-RelinkSnapshot $trial
-Write-Output 'Upgraded from v2.2.0 and restored every original file'
+Write-Output 'Upgraded from v2.3.0 and restored every original file'
 foreach ($item in $owned) {
     if (-not (Test-Path -LiteralPath $item)) { throw "Missing installation item $item" }
 }

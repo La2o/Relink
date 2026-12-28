@@ -2,14 +2,6 @@
 
 What’s planned and what’s already done. The order can change. Finished work appears in the [release notes](https://github.com/La2o/Relink/releases).
 
-## Ready for the next release
-
-| Format | What Relink does |
-| --- | --- |
-| XSPF playlists (.xspf) | Finds songs and artwork and fixes their links |
-| DXF drawings (.dxf) | Finds images, PDF, DWF and DGN underlays and external drawings, and fixes their links |
-| FL Studio projects (.flp) | Finds samples to check by hand |
-
 ## Planned
 
 - **Finder and Linux file managers.** Add **What depends on this?** to the right-click menu, as in File Explorer on Windows.
@@ -29,6 +21,7 @@ What’s planned and what’s already done. The order can change. Finished work 
 
 | Version | Main addition |
 | --- | --- |
+| 2.4 | XSPF playlists, DXF drawings and FL Studio samples |
 | 2.3 | Projects that depend on a file through other files |
 | 2.0–2.2 | Format packs you can build, share and update |
 | 1.9 | Word, Excel and PowerPoint |
